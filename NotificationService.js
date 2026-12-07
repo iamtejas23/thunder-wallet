@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getBillingPeriod } from './BillsScreen';
+import { moneyAuto, moneyWhole } from './CurrencyContext';
 
 const NOTIF_ENABLED_KEY    = 'notificationsEnabled';
 const CHANNEL_DAILY        = 'thunder-daily-review';
@@ -100,8 +101,8 @@ export async function scheduleDailyReview(stats) {
     } else {
       const under = stats.dailyBudgetLeft > 0;
       body = under
-        ? `₹${Math.round(stats.todaySpend)} spent today. ₹${Math.round(stats.dailyBudgetLeft)} under budget — nice work.`
-        : `₹${Math.round(stats.todaySpend)} spent today. Over daily budget — plan better tomorrow.`;
+        ? `${moneyWhole.format(stats.todaySpend)} spent today. ${moneyWhole.format(stats.dailyBudgetLeft)} under budget — nice work.`
+        : `${moneyWhole.format(stats.todaySpend)} spent today. Over daily budget — plan better tomorrow.`;
     }
   }
 
@@ -181,7 +182,7 @@ export async function scheduleBillReminders(bills) {
 
   for (const bill of bills) {
     if (bill.isActive === false) continue;
-    const amtFmt = (bill.amount || 0).toLocaleString('en-IN');
+    const amtFmt = moneyAuto.format(bill.amount || 0);
 
     // Day-based cycles — schedule one-shot reminders for the next due date
     if (bill.cycleUnit === 'days') {
@@ -198,7 +199,7 @@ export async function scheduleBillReminders(bills) {
             identifier: `${BILL_PREFIX}${bill.id}_before`,
             content: {
               title: `Bill Due Tomorrow: ${bill.name}`,
-              body: `₹${amtFmt} due tomorrow. Tap to mark as paid.`,
+              body: `${amtFmt} due tomorrow. Tap to mark as paid.`,
               data: { type: 'bill_reminder', billId: bill.id },
             },
             trigger: {
@@ -214,7 +215,7 @@ export async function scheduleBillReminders(bills) {
             identifier: `${BILL_PREFIX}${bill.id}_due`,
             content: {
               title: `Bill Due Today: ${bill.name} ⚡`,
-              body: `₹${amtFmt} is due today. Don't forget to pay!`,
+              body: `${amtFmt} is due today. Don't forget to pay!`,
               data: { type: 'bill_reminder', billId: bill.id },
             },
             trigger: {
@@ -240,7 +241,7 @@ export async function scheduleBillReminders(bills) {
         identifier: `${BILL_PREFIX}${bill.id}_before`,
         content: {
           title: `Bill Due Tomorrow: ${bill.name}`,
-          body: `₹${amtFmt} due on the ${dueDay}${ordinalSuffix(dueDay)}. Tap to mark as paid.`,
+          body: `${amtFmt} due on the ${dueDay}${ordinalSuffix(dueDay)}. Tap to mark as paid.`,
           data: { type: 'bill_reminder', billId: bill.id },
         },
         // FIX: use SchedulableTriggerInputTypes.MONTHLY with channelId in trigger
@@ -258,7 +259,7 @@ export async function scheduleBillReminders(bills) {
         identifier: `${BILL_PREFIX}${bill.id}_due`,
         content: {
           title: `Bill Due Today: ${bill.name} ⚡`,
-          body: `₹${amtFmt} is due today. Don't forget to pay!`,
+          body: `${amtFmt} is due today. Don't forget to pay!`,
           data: { type: 'bill_reminder', billId: bill.id },
         },
         trigger: {

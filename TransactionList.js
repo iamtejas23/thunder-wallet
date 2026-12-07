@@ -19,9 +19,17 @@ import * as Print from 'expo-print';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from './ThemeContext';
+import { hasFraction, money, moneyCompact, moneyWhole, useCurrency } from './CurrencyContext';
 
-const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
-const compactCurrency = new Intl.NumberFormat('en-IN', { currency: 'INR', maximumFractionDigits: 0, notation: 'compact', style: 'currency' });
+// Formatters follow the user's currency preference (display only — never converts amounts).
+const currency = money;
+const compactCurrency = moneyCompact;
+
+// Strip currency symbols/codes and grouping from imported CSV amounts
+// ("₹1,200", "€ 45.50", "C$12", "CHF 1’234.50" → plain numeric strings).
+const cleanImportedAmount = (value) => String(value ?? '')
+  .replace(/CHF|INR|EUR|USD|GBP|CAD|AUD/gi, '')
+  .replace(/[CA]?\$|[₹€£,\s'’]/g, '');
 
 const filters = [
   { key: 'all', label: 'All', icon: 'apps-outline' },
@@ -159,12 +167,12 @@ const parseCsvTransactions = (text) => {
       if (rawDate && !Number.isNaN(parsed.getTime())) date = parsed;
     }
 
-    const rawAmount = valueAt(amountIdx).replace(/[₹,$\s]/g, '');
+    const rawAmount = cleanImportedAmount(valueAt(amountIdx));
     let amount = amountIdx >= 0 && rawAmount !== '' ? Number(rawAmount) : NaN;
     let typeText = valueAt(typeIdx).toLowerCase();
     if (!Number.isFinite(amount) && (debitIdx >= 0 || creditIdx >= 0)) {
-      const credit = Math.abs(Number(valueAt(creditIdx).replace(/[₹,$\s]/g, '')) || 0);
-      const debit = Math.abs(Number(valueAt(debitIdx).replace(/[₹,$\s]/g, '')) || 0);
+      const credit = Math.abs(Number(cleanImportedAmount(valueAt(creditIdx))) || 0);
+      const debit = Math.abs(Number(cleanImportedAmount(valueAt(debitIdx))) || 0);
       if (credit > 0 && debit === 0) { amount = credit; typeText = 'income'; }
       else if (debit > 0 && credit === 0) { amount = debit; typeText = 'expense'; }
       else amount = NaN;
@@ -335,6 +343,7 @@ const TransactionList = ({
   importTransactions,
 }) => {
   const { C } = useTheme();
+  const { symbol: currencySymbol } = useCurrency();
   const safeTransactions = Array.isArray(transactions) ? transactions : [];
   const [expandedMonths, setExpandedMonths] = useState(() => {
     const now = new Date();
@@ -544,7 +553,9 @@ const TransactionList = ({
       const catRows = Object.entries(catMap).sort(([, a], [, b]) => b - a).slice(0, 8);
 
       // ── Format helpers ──────────────────────────────────────────────────────
-      const fmt = (n) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n);
+      // Whole units unless the report contains amounts with cents/paise.
+      const reportHasCents = validTransactions.some((t) => hasFraction(t.amount));
+      const fmt = (n) => (reportHasCents ? money : moneyWhole).format(n);
       const fmtDate = (d) => {
         const dt = toLocalDate(d);
         return dt ? dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Invalid date';
@@ -1033,7 +1044,7 @@ const TransactionList = ({
           {parseDateFilter(dateFrom) && parseDateFilter(dateTo) && parseDateFilter(dateFrom) > parseDateFilter(dateTo) && (
             <Text style={[styles.filterError, { color: C.expense }]}>The start date must be on or before the end date.</Text>
           )}
-          <Text style={[styles.filterFieldLabel, { color: C.text2, marginTop: 12 }]}>AMOUNT (₹)</Text>
+          <Text style={[styles.filterFieldLabel, { color: C.text2, marginTop: 12 }]}>AMOUNT ({currencySymbol})</Text>
           <View style={styles.advancedFieldRow}>
             <TextInput
               style={[styles.advancedInput, { color: C.text1, backgroundColor: C.card, borderColor: invalidAmountRange ? C.expense : C.border }]}

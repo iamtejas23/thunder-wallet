@@ -14,6 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from './ThemeContext';
+import { formatMoney, useCurrency } from './CurrencyContext';
 
 const expenseCategories = [
   { icon: 'restaurant', label: 'Food', color: '#F87171' },
@@ -39,9 +40,15 @@ const incomeCategories = [
   { icon: 'ellipsis-horizontal-circle', label: 'Other', color: '#94A3B8' },
 ];
 
-const amountPresets = {
+// Quick-pick amounts. These are typing shortcuts only, sized for each currency's
+// everyday values; they never alter stored amounts.
+const AMOUNT_PRESETS_INR = {
   expense: ['100', '250', '500', '1000'],
   income: ['1000', '5000', '15000', '30000'],
+};
+const AMOUNT_PRESETS_DEFAULT = {
+  expense: ['10', '25', '50', '100'],
+  income: ['500', '1000', '2000', '3000'],
 };
 
 const RECURRING_OPTIONS = [
@@ -133,6 +140,8 @@ const TransactionModal = ({
   editingTransaction,
 }) => {
   const { C } = useTheme();
+  const { code: currencyCode, symbol: currencySymbol } = useCurrency();
+  const amountPresets = currencyCode === 'INR' ? AMOUNT_PRESETS_INR : AMOUNT_PRESETS_DEFAULT;
   const categories = transactionType === 'income' ? incomeCategories : expenseCategories;
   const isExpense = transactionType === 'expense';
   const typeColor = isExpense ? C.expense : C.income;
@@ -218,7 +227,7 @@ const TransactionModal = ({
             {/* Amount */}
             <Text style={[styles.label, { color: C.text1 }]}>Amount</Text>
             <View style={[styles.amountWrap, { backgroundColor: C.cardInner, borderColor: `${typeColor}45` }]}>
-              <Text style={[styles.rupee, { color: typeColor }]}>₹</Text>
+              <Text style={[styles.currencySign, { color: typeColor }]}>{currencySymbol}</Text>
               <TextInput
                 style={[styles.amountInput, { color: C.text1 }]}
                 placeholder="0.00"
@@ -243,7 +252,7 @@ const TransactionModal = ({
                     style={[styles.presetChip, { backgroundColor: C.cardInner, borderColor: C.border }, sel && { backgroundColor: typeBg, borderColor: `${typeColor}55` }]}
                     onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setTransactionAmount(amt); }}
                   >
-                    <Text style={[styles.presetText, { color: sel ? typeColor : C.text2 }]}>₹{amt}</Text>
+                    <Text style={[styles.presetText, { color: sel ? typeColor : C.text2 }]}>{formatMoney(amt, { code: currencyCode, maximumFractionDigits: 0 })}</Text>
                   </TouchableOpacity>
                 );
               })}
@@ -316,7 +325,7 @@ const styles = StyleSheet.create({
   catText: { fontSize: 13, fontFamily: 'DMSans_700Bold' },
   input: { borderRadius: 12, borderWidth: 1, fontSize: 15, marginBottom: 16, minHeight: 48, paddingHorizontal: 14, paddingVertical: 12 },
   amountWrap: { alignItems: 'center', borderRadius: 14, borderWidth: 2, flexDirection: 'row', marginBottom: 12, minHeight: 60, paddingHorizontal: 16 },
-  rupee: { fontSize: 22, fontFamily: 'DMSans_900Black', marginRight: 8 },
+  currencySign: { fontSize: 22, fontFamily: 'DMSans_900Black', marginRight: 8 },
   amountInput: { flex: 1, fontSize: 28, fontFamily: 'DMSans_900Black', letterSpacing: -0.5 },
   presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   presetChip: { alignItems: 'center', borderRadius: 20, borderWidth: 1, justifyContent: 'center', minHeight: 34, paddingHorizontal: 14 },

@@ -24,6 +24,7 @@ import MeshBackground from './MeshBackground';
 import UpdateModal from './UpdateModal';
 import PinScreen, { PIN_ENABLED_KEY, clearStoredPin } from './PinScreen';
 import { isNotificationsEnabled, setNotificationsEnabled, requestNotificationPermission } from './NotificationService';
+import { CURRENCIES, formatMoney, useCurrency } from './CurrencyContext';
 import {
   createBackupAndShare,
   formatLastBackupLabel,
@@ -82,10 +83,78 @@ function Row({ icon, iconColor, iconBg, label, sublabel, right, onPress, showSep
   );
 }
 
+// ── Currency picker ────────────────────────────────────────────────────────────
+
+const CURRENCY_PREVIEW_AMOUNT = 1234.5;
+
+function CurrencyPickerModal({ visible, onClose, selected, onSelect, C }) {
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
+        <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} accessibilityLabel="Close currency picker" />
+        <View style={{ backgroundColor: C.card, borderColor: C.border, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, borderBottomWidth: 0, maxHeight: '85%', paddingBottom: 28, paddingHorizontal: 18, paddingTop: 10 }}>
+          <View style={{ alignSelf: 'center', backgroundColor: C.text3, borderRadius: 3, height: 4, marginBottom: 18, width: 40 }} />
+          <View style={{ alignItems: 'center', flexDirection: 'row', marginBottom: 6 }}>
+            <Text style={{ color: C.text1, flex: 1, fontSize: 22, fontFamily: 'DMSans_900Black', letterSpacing: -0.3 }}>Currency</Text>
+            <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Close">
+              <View style={{ alignItems: 'center', backgroundColor: C.cardInner, borderColor: C.border, borderRadius: 16, borderWidth: 1, height: 32, justifyContent: 'center', width: 32 }}>
+                <Ionicons name="close" size={16} color={C.text2} />
+              </View>
+            </TouchableOpacity>
+          </View>
+          <View style={{ alignItems: 'flex-start', backgroundColor: C.amberBg, borderRadius: 12, flexDirection: 'row', gap: 8, marginBottom: 14, marginTop: 6, padding: 12 }}>
+            <Ionicons name="information-circle" size={16} color={C.amber} style={{ marginTop: 1 }} />
+            <Text style={{ color: C.text2, flex: 1, fontSize: 12, fontFamily: 'DMSans_500Medium', lineHeight: 17 }}>
+              Only the symbol and number format change. Existing amounts are not converted — 500 stays 500.
+            </Text>
+          </View>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {CURRENCIES.map((cur) => {
+              const active = cur.code === selected;
+              return (
+                <TouchableOpacity
+                  key={cur.code}
+                  onPress={() => onSelect(cur.code)}
+                  activeOpacity={0.75}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active }}
+                  accessibilityLabel={`${cur.name}, ${cur.code}`}
+                  style={{ alignItems: 'center', backgroundColor: active ? C.purpleBg : C.cardInner, borderColor: active ? C.purple : C.border, borderRadius: 16, borderWidth: active ? 1.5 : 1, flexDirection: 'row', marginBottom: 8, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10 }}
+                >
+                  <View style={{ alignItems: 'center', backgroundColor: active ? C.purple : C.accentBg, borderRadius: 13, height: 42, justifyContent: 'center', marginRight: 14, minWidth: 42, paddingHorizontal: 6 }}>
+                    <Text
+                      style={{ color: active ? '#fff' : C.text1, fontSize: cur.symbol.length > 2 ? 12 : cur.symbol.length > 1 ? 15 : 19, fontFamily: 'DMSans_900Black' }}
+                      numberOfLines={1}
+                    >
+                      {cur.symbol}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: C.text1, fontSize: 15, fontFamily: 'DMSans_700Bold' }}>{cur.name}</Text>
+                    <Text style={{ color: C.text3, fontSize: 12, fontFamily: 'DMSans_600SemiBold', letterSpacing: 0.3, marginTop: 2 }}>{cur.code} · {cur.region}</Text>
+                  </View>
+                  <Text style={{ color: active ? C.purple : C.text2, fontSize: 13, fontFamily: 'DMSans_800ExtraBold', marginLeft: 8 }} numberOfLines={1}>
+                    {formatMoney(CURRENCY_PREVIEW_AMOUNT, { code: cur.code })}
+                  </Text>
+                  <View style={{ alignItems: 'center', backgroundColor: active ? C.purple : 'transparent', borderColor: active ? C.purple : C.text3, borderRadius: 11, borderWidth: 1.5, height: 22, justifyContent: 'center', marginLeft: 12, width: 22 }}>
+                    {active && <Ionicons name="checkmark" size={13} color="#fff" />}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 // ── Main Screen ────────────────────────────────────────────────────────────────
 
 const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange, dailySpendLimit, onDailyLimitChange, onRestoreData }) => {
   const { C, toggleTheme, isDark } = useTheme();
+  const { code: currencyCode, info: currencyInfo, symbol: currencySymbol, setCurrency } = useCurrency();
+  const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
   const [notifEnabled, setNotifEnabled] = useState(false);
   const [pinEnabled, setPinEnabled] = useState(false);
   const [hideBalanceEnabled, setHideBalanceEnabled] = useState(hideBalanceFeature ?? false);
@@ -236,9 +305,12 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
         `${restore.goals.length} savings goals`,
         `${restore.savings.length} savings entries`,
       ].join(' · ');
+      const currencyLine = restore.currency && restore.currency !== currencyCode
+        ? `\nCurrency: ${restore.currency} (display only — amounts are not converted)`
+        : '';
       Alert.alert(
         'Review backup',
-        `Backup date: ${dateLabel}\nContains: ${summary}\n\nContinuing replaces your current transactions, budgets, bills, goals, and savings. This cannot be undone. Card details and your PIN are not included and will remain unchanged.`,
+        `Backup date: ${dateLabel}\nContains: ${summary}${currencyLine}\n\nContinuing replaces your current transactions, budgets, bills, goals, and savings. This cannot be undone. Card details and your PIN are not included and will remain unchanged.`,
         [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Replace my data', style: 'destructive', onPress: async () => {
@@ -252,6 +324,9 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
                 throw writeError;
               }
               onRestoreData?.(restore);
+              if (restore.currency) {
+                try { await setCurrency(restore.currency); } catch {}
+              }
               await refreshBackupLabel();
               Alert.alert('Restore complete', 'Your wallet data has been restored.');
             } catch {
@@ -279,6 +354,17 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
       onDailyLimitChange?.(val);
     }
     setShowDailyLimitModal(false);
+  };
+
+  const handleSelectCurrency = async (code) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setShowCurrencyPicker(false);
+    if (code === currencyCode) return;
+    try {
+      await setCurrency(code);
+    } catch {
+      Alert.alert('Could not change currency', 'Please try again.');
+    }
   };
 
   const handleReset = () => {
@@ -396,6 +482,24 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
         <SettingsCard C={C}>
           <Row
             C={C}
+            icon="cash"
+            iconColor={C.income}
+            iconBg={C.incomeBg}
+            label="Currency"
+            sublabel={`${currencyInfo.name} · ${formatMoney(CURRENCY_PREVIEW_AMOUNT)}`}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setShowCurrencyPicker(true); }}
+            right={
+              <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6 }}>
+                <View style={{ alignItems: 'center', backgroundColor: C.accentBg, borderColor: C.accentBorder, borderRadius: 10, borderWidth: 1, flexDirection: 'row', gap: 5, paddingHorizontal: 10, paddingVertical: 5 }}>
+                  <Text style={{ color: C.text1, fontSize: 13, fontFamily: 'DMSans_900Black' }}>{currencySymbol}</Text>
+                  <Text style={{ color: C.text2, fontSize: 12, fontFamily: 'DMSans_700Bold' }}>{currencyCode}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={C.text3} />
+              </View>
+            }
+          />
+          <Row
+            C={C}
             icon="notifications"
             iconColor={C.amber}
             iconBg={C.amberBg}
@@ -448,7 +552,7 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
             iconColor="#F97316"
             iconBg="rgba(249,115,22,0.12)"
             label="Daily Spending Limit"
-            sublabel={dailySpendLimit > 0 ? `Alert at ₹${dailySpendLimit.toLocaleString('en-IN')} / day` : 'Disabled'}
+            sublabel={dailySpendLimit > 0 ? `Alert at ${formatMoney(dailySpendLimit, { maximumFractionDigits: 'auto' })} / day` : 'Disabled'}
             showSep={pinEnabled}
             onPress={() => { setDailyLimitInput(dailySpendLimit > 0 ? String(dailySpendLimit) : ''); setShowDailyLimitModal(true); }}
             right={<Ionicons name="chevron-forward" size={16} color={C.text3} />}
@@ -608,6 +712,14 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
 
       </ScrollView>
 
+      <CurrencyPickerModal
+        visible={showCurrencyPicker}
+        onClose={() => setShowCurrencyPicker(false)}
+        selected={currencyCode}
+        onSelect={handleSelectCurrency}
+        C={C}
+      />
+
       <UpdateModal
         visible={!!updateResult}
         latestVersion={updateResult?.latestVersion}
@@ -625,7 +737,7 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
                 Get alerted when your daily expenses exceed this amount. Leave blank to disable.
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.cardInner, borderRadius: 12, borderWidth: 1, borderColor: C.border, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 20 }}>
-                <Text style={{ color: '#F97316', fontSize: 22, fontFamily: 'DMSans_900Black', marginRight: 6 }}>₹</Text>
+                <Text style={{ color: '#F97316', fontSize: 22, fontFamily: 'DMSans_900Black', marginRight: 6 }}>{currencySymbol}</Text>
                 <TextInput
                   style={{ flex: 1, color: C.text1, fontSize: 26, fontFamily: 'DMSans_900Black' }}
                   value={dailyLimitInput}

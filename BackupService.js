@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // SDK 57 moved the legacy URI functions behind the /legacy entry point.
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+import { getCurrencyCode, isSupportedCurrency } from './CurrencyContext';
 
 export const BACKUP_KEYS = [
   'transactions',
@@ -72,9 +73,12 @@ export async function createBackupAndShare() {
     throw new Error('Nothing to back up yet. Add a transaction first.');
   }
 
+  // `currency` is a top-level, display-only field. It sits outside `data` so
+  // older app versions (which reject unknown data keys) can still restore it.
   const payload = JSON.stringify({
     version: 1,
     exportedAt: new Date().toISOString(),
+    currency: getCurrencyCode(),
     data,
   }, null, 2);
 
@@ -147,11 +151,16 @@ export function parseRestorePayload(parsed) {
   };
   const pairs = BACKUP_KEYS.map((key) => [key, values[key]]);
 
+  // Backups made before currency support have no `currency` field; in that case
+  // the current setting is kept. An unknown code is ignored rather than rejected
+  // so the financial data is still restorable.
+  const currency = isSupportedCurrency(parsed.currency) ? parsed.currency : null;
+
   return {
     pairs,
     restore: {
       transactions, monthlyBudget, goals, categoryBudgets, bills, savings,
-      hideBalanceFeature, dailySpendLimit,
+      hideBalanceFeature, dailySpendLimit, currency,
     },
   };
 }

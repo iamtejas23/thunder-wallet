@@ -20,13 +20,14 @@ import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, G } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from './ThemeContext';
+import { getCurrencySymbol, moneyAuto, useCurrency } from './CurrencyContext';
 import MeshBackground from './MeshBackground';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const currency = new Intl.NumberFormat('en-IN', {
-  style: 'currency', currency: 'INR', maximumFractionDigits: 0,
-});
+// Follows the user's currency preference (display only). Whole amounts show no
+// decimals; amounts with cents (e.g. 9.99 subscriptions) keep them.
+const currency = moneyAuto;
 
 export const BILLS_KEY = 'bills_v2';
 
@@ -535,6 +536,7 @@ const billStyles = StyleSheet.create({
 // ─── Add / Edit Bill Modal ─────────────────────────────────────────────────────
 function AddBillModal({ visible, onClose, onAdd, onUpdate, editingBill = null }) {
   const { C } = useTheme();
+  useCurrency();
   const isEditing = !!editingBill;
   const [step,           setStep]           = useState('preset');
   const [selectedPreset, setSelectedPreset] = useState(null);
@@ -753,7 +755,7 @@ function AddBillModal({ visible, onClose, onAdd, onUpdate, editingBill = null })
               <View style={{ alignItems: 'center', marginBottom: 22 }}>
                 <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 8 }}>Amount</Text>
                 <View style={[formStyles.amountHero, { borderColor: `${preset.color}50` }]}>
-                  <Text style={{ color: preset.color, fontSize: 28, fontFamily: 'DMSans_900Black', letterSpacing: -0.5, marginRight: 4 }}>₹</Text>
+                  <Text style={{ color: preset.color, fontSize: 28, fontFamily: 'DMSans_900Black', letterSpacing: -0.5, marginRight: 4 }}>{getCurrencySymbol()}</Text>
                   <TextInput
                     style={{ color: C.text1, fontSize: 36, fontFamily: 'DMSans_900Black', letterSpacing: -0.5, minWidth: 80 }}
                     placeholder="0"
@@ -1021,6 +1023,7 @@ function EmptyState({ onAdd, C }) {
 // ─── Bills Screen ──────────────────────────────────────────────────────────────
 export default function BillsScreen({ bills, onAddBill, onUpdateBill, onDeleteBill, onMarkPaid, onMarkUnpaid }) {
   const { C }          = useTheme();
+  useCurrency();
   const [showModal, setShowModal] = useState(false);
   const [editingBill, setEditingBill] = useState(null);
   const [filter,    setFilter]    = useState('all');
@@ -1079,7 +1082,7 @@ export default function BillsScreen({ bills, onAddBill, onUpdateBill, onDeleteBi
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Alert.alert(
       `Mark "${bill.name}" as paid?`,
-      `₹${bill.amount.toLocaleString('en-IN')} will be logged as an expense.`,
+      `${currency.format(bill.amount)} will be logged as an expense.`,
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Mark Paid', onPress: () => onMarkPaid(bill) },

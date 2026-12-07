@@ -25,6 +25,7 @@ import { useNavigation } from '@react-navigation/native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 import MeshBackground from './MeshBackground';
 import { useTheme } from './ThemeContext';
+import { formatMoney, getCurrencySymbol, hasFraction, money, moneyCompact, useCurrency } from './CurrencyContext';
 import SettingsScreen from './SettingsScreen';
 import TransactionList from './TransactionList';
 import TransactionModal from './TransactionModal';
@@ -61,8 +62,9 @@ const GOAL_PRESETS = [
   { icon: 'gift', color: '#FCD34D', label: 'Gift' },
 ];
 
-const currency = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
-const compactCurrency = new Intl.NumberFormat('en-IN', { currency: 'INR', maximumFractionDigits: 0, notation: 'compact', style: 'currency' });
+// Formatters follow the user's currency preference (display only — never converts amounts).
+const currency = money;
+const compactCurrency = moneyCompact;
 
 const normalizeTransaction = (t) => {
   const hasType = t.type === 'income' || t.type === 'expense';
@@ -307,7 +309,9 @@ function AnimatedBalance({ value, color, fontSize = 38 }) {
     return () => animVal.removeListener(id);
   }, [value]);
 
-  const formatted = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(displayed);
+  // Whole-unit balances stay clean; balances with cents keep 2 decimals throughout
+  // the animation so the digits don't jump at the end.
+  const formatted = formatMoney(displayed, { maximumFractionDigits: hasFraction(value) ? 2 : 0 });
   return <Text style={{ color, fontSize, fontFamily: 'DMSans_900Black', letterSpacing: -0.5 }}>{formatted}</Text>;
 }
 
@@ -438,14 +442,14 @@ function AddGoalModal({ visible, onClose, onAdd }) {
             <View style={{ flex: 1 }}>
               <Text style={{ color: C.text2, fontSize: 11, fontFamily: 'DMSans_700Bold', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.6 }}>Target Amount</Text>
               <View style={{ alignItems: 'center', backgroundColor: C.cardInner, borderColor: `${GOAL_PRESETS[selectedPreset].color}40`, borderRadius: 12, borderWidth: 2, flexDirection: 'row', minHeight: 50, paddingHorizontal: 12 }}>
-                <Text style={{ color: GOAL_PRESETS[selectedPreset].color, fontSize: 18, fontFamily: 'DMSans_900Black', marginRight: 6 }}>₹</Text>
+                <Text style={{ color: GOAL_PRESETS[selectedPreset].color, fontSize: 18, fontFamily: 'DMSans_900Black', marginRight: 6 }}>{getCurrencySymbol()}</Text>
                 <TextInput style={{ color: C.text1, flex: 1, fontSize: 18, fontFamily: 'DMSans_800ExtraBold' }} placeholder="0" placeholderTextColor={C.text3} keyboardType="decimal-pad" value={target} onChangeText={setTarget} />
               </View>
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ color: C.text2, fontSize: 11, fontFamily: 'DMSans_700Bold', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.6 }}>Already Saved</Text>
               <View style={{ alignItems: 'center', backgroundColor: C.cardInner, borderColor: C.border, borderRadius: 12, borderWidth: 1, flexDirection: 'row', minHeight: 50, paddingHorizontal: 12 }}>
-                <Text style={{ color: C.text3, fontSize: 18, fontFamily: 'DMSans_900Black', marginRight: 6 }}>₹</Text>
+                <Text style={{ color: C.text3, fontSize: 18, fontFamily: 'DMSans_900Black', marginRight: 6 }}>{getCurrencySymbol()}</Text>
                 <TextInput style={{ color: C.text1, flex: 1, fontSize: 18, fontFamily: 'DMSans_800ExtraBold' }} placeholder="0" placeholderTextColor={C.text3} keyboardType="decimal-pad" value={savedAmount} onChangeText={setSavedAmount} />
               </View>
             </View>
@@ -502,7 +506,7 @@ function AddSavingsModal({ visible, type, onClose, onSave }) {
 
           <Text style={{ color: C.text2, fontSize: 11, fontFamily: 'DMSans_700Bold', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.6 }}>Amount</Text>
           <View style={{ alignItems: 'center', backgroundColor: C.cardInner, borderColor: `${accentColor}50`, borderRadius: 14, borderWidth: 2, flexDirection: 'row', minHeight: 56, paddingHorizontal: 14, marginBottom: 14 }}>
-            <Text style={{ color: accentColor, fontSize: 22, fontFamily: 'DMSans_900Black', marginRight: 8 }}>₹</Text>
+            <Text style={{ color: accentColor, fontSize: 22, fontFamily: 'DMSans_900Black', marginRight: 8 }}>{getCurrencySymbol()}</Text>
             <TextInput
               style={{ color: C.text1, flex: 1, fontSize: 22, fontFamily: 'DMSans_800ExtraBold' }}
               placeholder="0"
@@ -570,7 +574,7 @@ function CategoryBudgetModal({ visible, onClose, categoryBudgets, onSave, C }) {
               <View key={cat} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
                 <Text style={{ color: C.text1, fontSize: 14, fontFamily: 'DMSans_700Bold', width: 100 }}>{cat}</Text>
                 <View style={{ alignItems: 'center', backgroundColor: C.cardInner, borderColor: C.border, borderRadius: 10, borderWidth: 1, flex: 1, flexDirection: 'row', minHeight: 44, paddingHorizontal: 10 }}>
-                  <Text style={{ color: C.text3, fontSize: 16, fontFamily: 'DMSans_800ExtraBold', marginRight: 4 }}>₹</Text>
+                  <Text style={{ color: C.text3, fontSize: 16, fontFamily: 'DMSans_800ExtraBold', marginRight: 4 }}>{getCurrencySymbol()}</Text>
                   <TextInput
                     style={{ color: C.text1, flex: 1, fontSize: 16, fontFamily: 'DMSans_700Bold' }}
                     placeholder="No limit"
@@ -985,6 +989,7 @@ function CreditBalanceCard({ stats, visible, onToggleVisible }) {
 // ─── Dashboard Screen ─────────────────────────────────────────────────────────
 function DashboardScreen({ wallet }) {
   const { C } = useTheme();
+  useCurrency();
   const navigation = useNavigation();
   const { insight, monthlyBudget, stats, adjustMonthlyBudget, openTransactionModal, goals, deleteGoal, openGoalModal, categoryBudgets, openCategoryBudgetModal, hideBalanceFeature } = wallet;
   const healthScore = calculateHealthScore(stats, monthlyBudget);
@@ -1064,7 +1069,7 @@ function DashboardScreen({ wallet }) {
                 <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_700Bold', textTransform: 'uppercase', letterSpacing: 0.8 }}>Monthly Budget</Text>
                 {editingBudget && balanceVisible ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-                    <Text style={{ color: C.accent, fontSize: 22, fontFamily: 'DMSans_900Black' }}>₹</Text>
+                    <Text style={{ color: C.accent, fontSize: 22, fontFamily: 'DMSans_900Black' }}>{getCurrencySymbol()}</Text>
                     <TextInput
                       style={{ color: C.text1, fontSize: 22, fontFamily: 'DMSans_900Black', flex: 1 }}
                       value={budgetInput}
@@ -1279,13 +1284,14 @@ function DashboardScreen({ wallet }) {
 // ─── Analytics Screen ─────────────────────────────────────────────────────────
 function AnalyticsScreen({ wallet }) {
   const { C } = useTheme();
+  const { code: currencyCode } = useCurrency();
   const { monthlyBudget, stats, transactions, categoryBudgets } = wallet;
   const [selectedSegment, setSelectedSegment] = useState(null);
   const [simulateMode, setSimulateMode] = useState(false);
   const [simOverrides, setSimOverrides] = useState({});
   const [piePeriod, setPiePeriod] = useState('month'); // 'month' | 'all'
 
-  const smartInsights = useMemo(() => generateSmartInsights(transactions), [transactions]);
+  const smartInsights = useMemo(() => generateSmartInsights(transactions), [transactions, currencyCode]);
   const health = useMemo(() => getHealthScoreDetails(stats, monthlyBudget), [stats, monthlyBudget]);
   const scoreColor = health.score >= 70 ? C.income : health.score >= 40 ? C.amber : C.expense;
 
@@ -2065,6 +2071,7 @@ function CustomTabBar({ state, navigation }) {
 // ─── Main App ─────────────────────────────────────────────────────────────────
 function MainApp() {
   const { C } = useTheme();
+  const { code: currencyCode } = useCurrency();
   const { hasUpdate, latestVersion, downloadUrl, dismiss } = useUpdateChecker();
   const [transactions, setTransactions] = useState([]);
   const [goals, setGoals] = useState([]);
@@ -2131,16 +2138,18 @@ function MainApp() {
   }, [transactions.length, bills.length, goals.length]);
 
   const stats = useMemo(() => buildStats(transactions, monthlyBudget), [monthlyBudget, transactions]);
-  const insight = useMemo(() => buildInsight(stats, monthlyBudget, transactions.length), [monthlyBudget, stats, transactions.length]);
+  // currencyCode is a dependency because the insight text embeds formatted amounts.
+  const insight = useMemo(() => buildInsight(stats, monthlyBudget, transactions.length), [monthlyBudget, stats, transactions.length, currencyCode]);
   const streak = useMemo(() => calculateStreak(transactions, monthlyBudget), [transactions, monthlyBudget]);
 
+  // Re-schedule when the currency changes so notification text uses the new symbol.
   useEffect(() => {
     scheduleDailyReview(stats).catch(() => {});
-  }, [stats]);
+  }, [stats, currencyCode]);
 
   useEffect(() => {
     scheduleBillReminders(bills).catch(() => {});
-  }, [bills]);
+  }, [bills, currencyCode]);
 
   const resetForm = () => {
     setTransactionType('expense');

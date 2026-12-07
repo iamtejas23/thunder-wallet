@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { useFonts } from 'expo-font';
 import { ThemeProvider } from './ThemeContext';
+import { CurrencyProvider, loadCurrency } from './CurrencyContext';
 import MainApp from './MainApp';
 import OnboardingScreen from './OnboardingScreen';
 import PinScreen, { PIN_ENABLED_KEY } from './PinScreen';
@@ -377,6 +378,7 @@ export default function App() {
         const [onboarded, pinEnabled] = await Promise.all([
           AsyncStorage.getItem(ONBOARDING_KEY),
           AsyncStorage.getItem(PIN_ENABLED_KEY),
+          loadCurrency(),
         ]);
         if (!onboarded) setShowOnboarding(true);
         else if (pinEnabled === 'true') setShowPin(true);
@@ -391,13 +393,15 @@ export default function App() {
   if (showOnboarding) {
     return (
       <SafeAreaProvider>
-        <OnboardingScreen
-          onDone={async () => {
-            const pinEnabled = await AsyncStorage.getItem(PIN_ENABLED_KEY);
-            setShowOnboarding(false);
-            if (pinEnabled === 'true') setShowPin(true);
-          }}
-        />
+        <CurrencyProvider>
+          <OnboardingScreen
+            onDone={async () => {
+              const pinEnabled = await AsyncStorage.getItem(PIN_ENABLED_KEY);
+              setShowOnboarding(false);
+              if (pinEnabled === 'true') setShowPin(true);
+            }}
+          />
+        </CurrencyProvider>
       </SafeAreaProvider>
     );
   }
@@ -413,9 +417,11 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <NavigationContainer>
-          <MainApp />
-        </NavigationContainer>
+        <CurrencyProvider>
+          <NavigationContainer>
+            <MainApp />
+          </NavigationContainer>
+        </CurrencyProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
