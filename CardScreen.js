@@ -192,7 +192,14 @@ async function migrateFromLegacy() {
         number,
       }));
     }
-    await AsyncStorage.setItem(CARDS_META_KEY, JSON.stringify(meta));
+    // Merge with any cards saved since (never replace existing metadata), then
+    // drop the legacy copy only after the merged list is safely written.
+    const existingRaw = await AsyncStorage.getItem(CARDS_META_KEY);
+    const existing = existingRaw ? JSON.parse(existingRaw) : [];
+    if (!Array.isArray(existing)) return false;
+    const existingIds = new Set(existing.map((m) => normId(m.id)));
+    const merged = [...existing, ...meta.filter((m) => !existingIds.has(normId(m.id)))];
+    await AsyncStorage.setItem(CARDS_META_KEY, JSON.stringify(merged));
     await AsyncStorage.removeItem(CARDS_LEGACY_KEY);
     return true;
   } catch { return false; }

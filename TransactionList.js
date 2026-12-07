@@ -19,17 +19,12 @@ import * as Print from 'expo-print';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from './ThemeContext';
-import { hasFraction, money, moneyCompact, moneyWhole, useCurrency } from './CurrencyContext';
+import { hasFraction, money, moneyCompact, moneyWhole, parseAmount, useCurrency } from './CurrencyContext';
 
 // Formatters follow the user's currency preference (display only — never converts amounts).
 const currency = money;
 const compactCurrency = moneyCompact;
 
-// Strip currency symbols/codes and grouping from imported CSV amounts
-// ("₹1,200", "€ 45.50", "C$12", "CHF 1’234.50" → plain numeric strings).
-const cleanImportedAmount = (value) => String(value ?? '')
-  .replace(/CHF|INR|EUR|USD|GBP|CAD|AUD/gi, '')
-  .replace(/[CA]?\$|[₹€£,\s'’]/g, '');
 
 const filters = [
   { key: 'all', label: 'All', icon: 'apps-outline' },
@@ -167,12 +162,13 @@ const parseCsvTransactions = (text) => {
       if (rawDate && !Number.isNaN(parsed.getTime())) date = parsed;
     }
 
-    const rawAmount = cleanImportedAmount(valueAt(amountIdx));
-    let amount = amountIdx >= 0 && rawAmount !== '' ? Number(rawAmount) : NaN;
+    // parseAmount handles symbols (₹ € £ C$ A$ CHF) and both decimal marks
+    // ("1,234.56", "1.234,56", "12,50"); blank → NaN.
+    let amount = amountIdx >= 0 ? parseAmount(valueAt(amountIdx)) : NaN;
     let typeText = valueAt(typeIdx).toLowerCase();
     if (!Number.isFinite(amount) && (debitIdx >= 0 || creditIdx >= 0)) {
-      const credit = Math.abs(Number(cleanImportedAmount(valueAt(creditIdx))) || 0);
-      const debit = Math.abs(Number(cleanImportedAmount(valueAt(debitIdx))) || 0);
+      const credit = Math.abs(parseAmount(valueAt(creditIdx)) || 0);
+      const debit = Math.abs(parseAmount(valueAt(debitIdx)) || 0);
       if (credit > 0 && debit === 0) { amount = credit; typeText = 'income'; }
       else if (debit > 0 && credit === 0) { amount = debit; typeText = 'expense'; }
       else amount = NaN;
@@ -368,8 +364,8 @@ const TransactionList = ({
     const q = searchQuery.trim().toLowerCase();
     const from = parseDateFilter(dateFrom);
     const to = parseDateFilter(dateTo);
-    const min = minAmount.trim() === '' ? null : Number(minAmount);
-    const max = maxAmount.trim() === '' ? null : Number(maxAmount);
+    const min = minAmount.trim() === '' ? null : parseAmount(minAmount);
+    const max = maxAmount.trim() === '' ? null : parseAmount(maxAmount);
     const amountRangeValid = (min == null || (Number.isFinite(min) && min >= 0))
       && (max == null || (Number.isFinite(max) && max >= 0))
       && (min == null || max == null || min <= max);
@@ -387,8 +383,8 @@ const TransactionList = ({
 
   const invalidFrom = dateFrom.trim() !== '' && !parseDateFilter(dateFrom);
   const invalidTo = dateTo.trim() !== '' && !parseDateFilter(dateTo);
-  const parsedMin = minAmount.trim() === '' ? null : Number(minAmount);
-  const parsedMax = maxAmount.trim() === '' ? null : Number(maxAmount);
+  const parsedMin = minAmount.trim() === '' ? null : parseAmount(minAmount);
+  const parsedMax = maxAmount.trim() === '' ? null : parseAmount(maxAmount);
   const invalidAmountRange = (parsedMin != null && (!Number.isFinite(parsedMin) || parsedMin < 0))
     || (parsedMax != null && (!Number.isFinite(parsedMax) || parsedMax < 0))
     || (parsedMin != null && parsedMax != null && parsedMin > parsedMax);

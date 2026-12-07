@@ -118,6 +118,34 @@ export function formatMoney(value, { code, maximumFractionDigits = 2, compact = 
   }
 }
 
+/**
+ * Parse a user-typed or imported amount into a number (NaN if invalid).
+ * Accepts either decimal mark so European keyboards work:
+ *   "12.50", "12,50", "1,234.56", "1.234,56", "12,34,567" (Indian), "€ 45", "CHF 1’234.50", "-C$12".
+ * A lone comma followed by exactly three digits ("1,234") is read as grouping,
+ * matching existing INR behaviour. The value is not rounded or rescaled.
+ */
+export function parseAmount(input) {
+  if (typeof input === 'number') return Number.isFinite(input) ? input : NaN;
+  let s = String(input ?? '')
+    .replace(/CHF|INR|EUR|USD|GBP|CAD|AUD/gi, '')
+    .replace(/[CA]?\$|[₹€£\s'’  ]/g, '');
+  if (!s) return NaN;
+  const lastDot = s.lastIndexOf('.');
+  const lastComma = s.lastIndexOf(',');
+  if (lastDot >= 0 && lastComma >= 0) {
+    s = lastComma > lastDot
+      ? s.replace(/\./g, '').replace(',', '.') // 1.234,56
+      : s.replace(/,/g, '');                   // 1,234.56
+  } else if (lastComma >= 0) {
+    const commas = (s.match(/,/g) || []).length;
+    if (commas === 1 && !/^[-+]?\d{1,3},\d{3}$/.test(s)) s = s.replace(',', '.'); // 12,5
+    else s = s.replace(/,/g, '');                                                   // 1,234 / 12,34,567
+  }
+  if (!/^[-+]?(\d+(\.\d*)?|\.\d+)$/.test(s)) return NaN;
+  return Number(s);
+}
+
 // Drop-in replacements for the old module-level Intl.NumberFormat instances.
 // They always read the current preference, so callers never cache a stale currency.
 export const money = { format: (v) => formatMoney(v) };

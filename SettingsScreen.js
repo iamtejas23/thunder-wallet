@@ -24,7 +24,7 @@ import MeshBackground from './MeshBackground';
 import UpdateModal from './UpdateModal';
 import PinScreen, { PIN_ENABLED_KEY, clearStoredPin } from './PinScreen';
 import { isNotificationsEnabled, setNotificationsEnabled, requestNotificationPermission } from './NotificationService';
-import { CURRENCIES, formatMoney, useCurrency } from './CurrencyContext';
+import { CURRENCIES, formatMoney, parseAmount, useCurrency } from './CurrencyContext';
 import {
   createBackupAndShare,
   formatLastBackupLabel,
@@ -344,7 +344,7 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
   };
 
   const handleSaveDailyLimit = () => {
-    const val = Number.parseFloat(dailyLimitInput);
+    const val = parseAmount(dailyLimitInput);
     if (dailyLimitInput.trim() === '' || val === 0) {
       onDailyLimitChange?.(0);
     } else if (!Number.isFinite(val) || val <= 0) {

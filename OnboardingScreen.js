@@ -14,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requestNotificationPermission, setNotificationsEnabled } from './NotificationService';
-import { CURRENCIES, ensureCurrencyPersisted, formatMoney, getCurrencyInfo, useCurrency } from './CurrencyContext';
+import { CURRENCIES, ensureCurrencyPersisted, formatMoney, getCurrencyInfo, parseAmount, useCurrency } from './CurrencyContext';
 
 const { width } = Dimensions.get('window');
 const ONBOARDING_KEY = 'onboardingDone';
@@ -67,7 +67,7 @@ export default function OnboardingScreen({ onDone }) {
   const goNext = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (step === 1) {
-      const b = Number.parseFloat(budget);
+      const b = parseAmount(budget);
       const val = Number.isFinite(b) && b > 0 ? b : getCurrencyInfo(currencyCode).presets[2];
       await AsyncStorage.setItem(BUDGET_KEY, String(val));
       await ensureCurrencyPersisted();

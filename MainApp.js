@@ -25,7 +25,8 @@ import { useNavigation } from '@react-navigation/native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 import MeshBackground from './MeshBackground';
 import { useTheme } from './ThemeContext';
-import { formatMoney, getCurrencySymbol, hasFraction, money, moneyCompact, useCurrency } from './CurrencyContext';
+import { loadWalletData, WALLET_KEY_LABELS } from './WalletStorage';
+import { formatMoney, getCurrencySymbol, hasFraction, money, moneyCompact, parseAmount, useCurrency } from './CurrencyContext';
 import SettingsScreen from './SettingsScreen';
 import TransactionList from './TransactionList';
 import TransactionModal from './TransactionModal';
@@ -397,7 +398,7 @@ function AddGoalModal({ visible, onClose, onAdd }) {
 
   const handleAdd = () => {
     if (!name.trim()) { Alert.alert('Name required', 'Enter a goal name.'); return; }
-    const t = Number.parseFloat(target);
+    const t = parseAmount(target);
     if (!Number.isFinite(t) || t <= 0) { Alert.alert('Invalid target', 'Enter a valid amount.'); return; }
     let deadlineISO = null;
     if (deadline.trim()) {
@@ -407,7 +408,7 @@ function AddGoalModal({ visible, onClose, onAdd }) {
         if (!Number.isNaN(d.getTime())) deadlineISO = d.toISOString();
       }
     }
-    const saved = Number.parseFloat(savedAmount) || 0;
+    const saved = parseAmount(savedAmount) || 0;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     onAdd({ id: `${Date.now()}`, name: name.trim(), icon: GOAL_PRESETS[selectedPreset].icon, color: GOAL_PRESETS[selectedPreset].color, target: t, savedAmount: saved, deadline: deadlineISO, createdAt: new Date().toISOString() });
     reset();
@@ -483,7 +484,7 @@ function AddSavingsModal({ visible, type, onClose, onSave }) {
   const reset = () => { setAmount(''); setNote(''); };
 
   const handleSave = () => {
-    const amt = Number.parseFloat(amount);
+    const amt = parseAmount(amount);
     if (!Number.isFinite(amt) || amt <= 0) { Alert.alert('Invalid amount', 'Enter a valid amount greater than zero.'); return; }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     onSave({ id: `${Date.now()}`, type, amount: amt, note: note.trim(), date: new Date().toISOString() });
@@ -581,7 +582,7 @@ function CategoryBudgetModal({ visible, onClose, categoryBudgets, onSave, C }) {
                     placeholderTextColor={C.text3}
                     keyboardType="decimal-pad"
                     value={budgets[cat] ? String(budgets[cat]) : ''}
-                    onChangeText={(v) => setBudgets((b) => ({ ...b, [cat]: Number.parseFloat(v) || 0 }))}
+                    onChangeText={(v) => setBudgets((b) => ({ ...b, [cat]: parseAmount(v) || 0 }))}
                   />
                 </View>
               </View>
@@ -1006,7 +1007,7 @@ function DashboardScreen({ wallet }) {
   }, [hideBalanceFeature]);
 
   const commitBudget = async () => {
-    const val = Number.parseFloat(budgetInput);
+    const val = parseAmount(budgetInput);
     if (Number.isFinite(val) && val > 0) adjustMonthlyBudget(val);
     setEditingBudget(false);
   };
@@ -2098,32 +2099,50 @@ function MainApp() {
   const [dailySpendLimit, setDailySpendLimit] = useState(0);
   const [showBackupReminder, setShowBackupReminder] = useState(false);
 
+  // Saves are refused until stored data has loaded, and for any key that could
+  // not be read, so in-memory empty state can never overwrite real records.
+  const walletLoadedRef = useRef(false);
+  const blockedKeysRef = useRef(new Set());
+
+  const canWrite = (key) => {
+    if (!walletLoadedRef.current) {
+      Alert.alert('Still loading', 'Your wallet is still loading. Please try again in a moment.');
+      return false;
+    }
+    if (blockedKeysRef.current.has(key)) {
+      Alert.alert(
+        'Saving paused',
+        `${WALLET_KEY_LABELS[key] || 'This data'} could not be read, so saving to it is paused to protect your records. Restore a backup from Settings to recover.`,
+      );
+      return false;
+    }
+    return true;
+  };
+
   useEffect(() => {
     const load = async () => {
       try {
-        const [savedTx, savedBudget, savedGoals, savedCatBudgets, savedBills, savedSavings, savedHideBalance, savedDailyLimit] = await Promise.all([
-          AsyncStorage.getItem(STORAGE_KEY),
-          AsyncStorage.getItem(BUDGET_KEY),
-          AsyncStorage.getItem(GOALS_KEY),
-          AsyncStorage.getItem(CAT_BUDGETS_KEY),
-          AsyncStorage.getItem(BILLS_KEY),
-          AsyncStorage.getItem(SAVINGS_KEY),
-          AsyncStorage.getItem(HIDE_BALANCE_KEY),
-          AsyncStorage.getItem(DAILY_LIMIT_KEY),
-        ]);
-        if (savedTx) {
-          const parsed = JSON.parse(savedTx).map(normalizeTransaction);
-          setTransactions(parsed);
+        const { values, failedKeys } = await loadWalletData();
+        setTransactions(values.transactions.map(normalizeTransaction));
+        if (values.monthlyBudget != null) setMonthlyBudget(values.monthlyBudget);
+        setGoals(values.goals);
+        setCategoryBudgets(values.categoryBudgets);
+        setBills(values.bills);
+        setSavings(values.savings);
+        if (values.hideBalanceFeature != null) setHideBalanceFeature(values.hideBalanceFeature);
+        if (values.dailySpendLimit != null) setDailySpendLimit(values.dailySpendLimit);
+        blockedKeysRef.current = new Set(failedKeys);
+        walletLoadedRef.current = true;
+        if (failedKeys.length) {
+          Alert.alert(
+            'Some data could not be read',
+            `${failedKeys.map((k) => WALLET_KEY_LABELS[k] || k).join(', ')} could not be loaded. The stored data has been kept unchanged and a copy was saved. Saving to it is paused so nothing is overwritten — restore a backup from Settings to recover.`,
+          );
         }
-        const b = Number.parseFloat(savedBudget);
-        if (Number.isFinite(b) && b > 0) setMonthlyBudget(b);
-        if (savedGoals) setGoals(JSON.parse(savedGoals));
-        if (savedCatBudgets) setCategoryBudgets(JSON.parse(savedCatBudgets));
-        if (savedBills) setBills(JSON.parse(savedBills));
-        if (savedSavings) setSavings(JSON.parse(savedSavings));
-        if (savedHideBalance !== null) setHideBalanceFeature(savedHideBalance === 'true');
-        if (savedDailyLimit) { const dl = Number.parseFloat(savedDailyLimit); if (dl > 0) setDailySpendLimit(dl); }
-      } catch { Alert.alert('Load error', 'Could not load wallet data. Please restart the app.'); }
+      } catch {
+        // Storage itself failed: keep saving disabled so nothing is overwritten.
+        Alert.alert('Load error', 'Could not load wallet data. Your data has not been changed. Please restart the app.');
+      }
       // Request notification permission once so bill reminders can fire
       requestNotificationPermission().catch(() => {});
     };
@@ -2178,19 +2197,23 @@ function MainApp() {
   const openCategoryBudgetModal = () => setCategoryBudgetModalVisible(true);
 
   const persistTransactions = async (next) => {
+    if (!canWrite(STORAGE_KEY)) return false;
     setTransactions(next);
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    return true;
   };
   const importTransactions = async (incoming) => {
     const next = [...incoming.map(normalizeTransaction), ...transactions];
     await persistTransactions(next);
   };
   const persistGoals = async (next) => {
+    if (!canWrite(GOALS_KEY)) return false;
     setGoals(next);
     await AsyncStorage.setItem(GOALS_KEY, JSON.stringify(next));
   };
 
   const persistSavings = async (next) => {
+    if (!canWrite(SAVINGS_KEY)) return false;
     setSavings(next);
     await AsyncStorage.setItem(SAVINGS_KEY, JSON.stringify(next));
   };
@@ -2202,17 +2225,20 @@ function MainApp() {
   const openSavingsModal = (type) => { setSavingsModalType(type); setSavingsModalVisible(true); };
 
   const adjustMonthlyBudget = async (val) => {
+    if (!canWrite(BUDGET_KEY)) return;
     const next = Math.max(500, val);
     setMonthlyBudget(next);
     await AsyncStorage.setItem(BUDGET_KEY, String(next));
   };
 
   const saveCategoryBudgets = async (budgets) => {
+    if (!canWrite(CAT_BUDGETS_KEY)) return;
     setCategoryBudgets(budgets);
     await AsyncStorage.setItem(CAT_BUDGETS_KEY, JSON.stringify(budgets));
   };
 
   const persistBills = async (next) => {
+    if (!canWrite(BILLS_KEY)) return false;
     setBills(next);
     await AsyncStorage.setItem(BILLS_KEY, JSON.stringify(next));
   };
@@ -2226,15 +2252,17 @@ function MainApp() {
   };
 
   const deleteBill = async (id) => {
+    if (!canWrite(STORAGE_KEY) || !canWrite(BILLS_KEY)) return; // both keys change together
     // Remove every auto-created payment transaction for this bill (id: bill_<id>_YYYY-MM)
     const nextTx = transactions.filter((t) => !t.id.startsWith(`bill_${id}_`));
     if (nextTx.length !== transactions.length) {
-      await persistTransactions(nextTx);
+      if (!(await persistTransactions(nextTx))) return;
     }
     await persistBills(bills.filter((b) => b.id !== id));
   };
 
   const markBillPaid = async (bill) => {
+    if (!canWrite(STORAGE_KEY) || !canWrite(BILLS_KEY)) return; // both keys change together
     const { periodKey } = getBillingPeriod(bill);
     const now = new Date();
     const txId = `bill_${bill.id}_${periodKey}`;
@@ -2250,7 +2278,7 @@ function MainApp() {
       recurring: null,
     });
     const nextTx = [tx, ...transactions.filter((t) => t.id !== txId)];
-    await persistTransactions(nextTx);
+    if (!(await persistTransactions(nextTx))) return;
 
     // Mark bill as paid for the current billing period
     const nextBills = bills.map((b) =>
@@ -2262,12 +2290,13 @@ function MainApp() {
   };
 
   const markBillUnpaid = async (bill) => {
+    if (!canWrite(STORAGE_KEY) || !canWrite(BILLS_KEY)) return; // both keys change together
     const { periodKey } = getBillingPeriod(bill);
     const txId = bill.paidMonths?.[periodKey]?.txId;
 
     // Remove the auto-created transaction if it exists
     if (txId) {
-      await persistTransactions(transactions.filter((t) => t.id !== txId));
+      if (!(await persistTransactions(transactions.filter((t) => t.id !== txId)))) return;
     }
 
     // Remove this period from paidMonths
@@ -2280,7 +2309,7 @@ function MainApp() {
   };
 
   const addTransaction = async () => {
-    const amount = Number.parseFloat(transactionAmount);
+    const amount = parseAmount(transactionAmount);
     if (!transactionCategory.trim()) { Alert.alert('Missing category', 'Choose or type a category.'); return; }
     if (!Number.isFinite(amount) || amount <= 0) { Alert.alert('Invalid amount', 'Amount must be greater than zero.'); return; }
 
@@ -2301,7 +2330,7 @@ function MainApp() {
       } else {
         next = [txData, ...transactions];
       }
-      await persistTransactions(next);
+      if (!(await persistTransactions(next))) return; // keep the form so nothing typed is lost
       resetForm();
       setModalVisible(false);
 
@@ -2386,6 +2415,9 @@ function MainApp() {
       setSavings([]);
       setHideBalanceFeature(false);
       setDailySpendLimit(0);
+      // Keys were explicitly cleared by the user, so saving is safe again.
+      // (Any *__unreadable_backup copies are intentionally kept.)
+      blockedKeysRef.current = new Set();
     } catch { Alert.alert('Reset error', 'Could not reset data.'); }
   };
 
@@ -2401,6 +2433,9 @@ function MainApp() {
   };
 
   const onRestoreData = (data) => {
+    // A confirmed restore rewrote every wallet key, so saving is safe again.
+    blockedKeysRef.current = new Set();
+    walletLoadedRef.current = true;
     if (data.transactions) setTransactions(data.transactions.map(normalizeTransaction));
     if (data.monthlyBudget != null) setMonthlyBudget(data.monthlyBudget);
     if (data.goals) setGoals(data.goals);

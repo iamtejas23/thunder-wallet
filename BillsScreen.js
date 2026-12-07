@@ -20,7 +20,7 @@ import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, G } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from './ThemeContext';
-import { getCurrencySymbol, moneyAuto, useCurrency } from './CurrencyContext';
+import { getCurrencySymbol, moneyAuto, parseAmount, useCurrency } from './CurrencyContext';
 import MeshBackground from './MeshBackground';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -617,7 +617,7 @@ function AddBillModal({ visible, onClose, onAdd, onUpdate, editingBill = null })
   const handleSave = () => {
     const trimmedName = name.trim();
     if (!trimmedName) { Alert.alert('Name required', 'Enter a bill name.'); return; }
-    const amt = parseFloat(amount);
+    const amt = parseAmount(amount);
     if (!isFinite(amt) || amt <= 0) { Alert.alert('Invalid amount', 'Enter a valid amount.'); return; }
 
     let day = 1;
