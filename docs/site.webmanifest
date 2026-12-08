@@ -1,26 +1,18 @@
 {
-  "name": "Thunder Wallet – Offline Expense Manager",
+  "name": "Thunder Wallet: Offline Expense Tracker",
   "short_name": "Thunder Wallet",
-  "description": "Free offline expense manager and budget tracker for Android. Track expenses, bills, cards, and budgets — no account, no cloud, no ads.",
+  "description": "Free, offline-first expense tracker and budget app for Android. No account, no cloud sync and no ads.",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#07080F",
   "theme_color": "#07080F",
   "lang": "en",
+  "dir": "ltr",
   "categories": ["finance", "productivity"],
   "icons": [
-    {
-      "src": "/icon.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ]
 }

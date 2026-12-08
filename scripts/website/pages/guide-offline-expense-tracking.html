@@ -1,0 +1,118 @@
+<!--meta {
+ "path": "guides/offline-expense-tracking/",
+ "type": "article",
+ "h1": "Offline expense tracking: a private way to manage your money",
+ "title": "Offline Expense Tracking: Private Budgeting Without the Cloud",
+ "description": "What offline expense tracking is, how it protects your privacy, the trade-offs compared with bank-connected apps, and a five-minute routine for keeping accurate records.",
+ "nav": "guides",
+ "crumbs": [["Guides", "guides/"], ["Offline expense tracking", "guides/offline-expense-tracking/"]],
+ "published": "2026-12-08"
+} -->
+<article class="wrap narrow article page-hero">
+  {{crumbs}}
+  <span class="eyebrow">Guide</span>
+  <h1>Offline expense tracking: a private way to manage your money</h1>
+  <p class="meta">Published 8 December 2026 · about 7 minutes to read</p>
+  <p class="lead">Most budgeting apps want an account, a cloud copy of your data and often a connection to your bank. Offline expense tracking takes the opposite approach: your records stay on a device you control. Here is what that means in practice and how to make it work.</p>
+
+  <nav class="toc" aria-labelledby="toc-h">
+    <h2 id="toc-h">Contents</h2>
+    <ol>
+      <li><a href="#what">What "offline-first" means</a></li>
+      <li><a href="#why">Why people choose to track offline</a></li>
+      <li><a href="#tradeoffs">The trade-offs</a></li>
+      <li><a href="#routine">A five-minute daily routine</a></li>
+      <li><a href="#backup">Back up your records</a></li>
+      <li><a href="#thunder">Doing it in Thunder Wallet</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="what">What "offline-first" means</h2>
+  <p>An offline-first app stores and processes your data on your device. It does not need a network connection to work, and it does not upload your information to a company server in the background. You can add a coffee purchase on the Underground, in a rural area without signal or in flight mode, and it is saved immediately.</p>
+  <p>This is different from apps that only cache data offline and sync it to the cloud later. With a truly offline app, the copy on your phone is the only copy unless you choose to export one.</p>
+
+  <figure class="illus">
+    <svg viewBox="0 0 560 220" role="img" aria-labelledby="g1-t g1-d">
+      <title id="g1-t">Cloud-synced compared with offline-first</title>
+      <desc id="g1-d">Illustration. Left: a phone sends data to a cloud server, which may connect to a bank. Right: an offline-first phone keeps data on the device, and exports happen only when the user chooses.</desc>
+      <g font-family="DM Sans, sans-serif" font-size="13" text-anchor="middle">
+        <text x="140" y="24" fill="#C3CAD9" font-weight="700">Cloud-synced app</text>
+        <rect x="40" y="70" width="60" height="100" rx="10" fill="#0D0F1C" stroke="#9AA3B8" stroke-width="2"/>
+        <path d="M100 120h50" stroke="#9AA3B8" stroke-width="2"/>
+        <path d="M160 105a18 18 0 0 1 34-5 13 13 0 0 1 4 26h-40a12 12 0 0 1 2-21z" fill="none" stroke="#9AA3B8" stroke-width="2"/>
+        <text x="180" y="150" fill="#9AA3B8">Server</text>
+        <path d="M200 120h30" stroke="#9AA3B8" stroke-width="2" stroke-dasharray="4 4"/>
+        <text x="250" y="124" fill="#9AA3B8">Bank</text>
+        <text x="420" y="24" fill="#F5A623" font-weight="700">Offline-first app</text>
+        <rect x="390" y="60" width="60" height="110" rx="10" fill="#0D0F1C" stroke="#F5A623" stroke-width="2"/>
+        <rect x="402" y="80" width="36" height="7" rx="3" fill="#34D399"/>
+        <rect x="402" y="95" width="26" height="7" rx="3" fill="#F87171"/>
+        <rect x="402" y="110" width="32" height="7" rx="3" fill="#FCD34D"/>
+        <text x="420" y="195" fill="#F0F4FF">Data stays here</text>
+        <path d="M455 115h40" stroke="#34D399" stroke-width="2" stroke-dasharray="4 4"/>
+        <text x="520" y="112" fill="#34D399">Export</text>
+        <text x="520" y="128" fill="#34D399">if you</text>
+        <text x="520" y="144" fill="#34D399">choose</text>
+      </g>
+    </svg>
+    <figcaption>Illustration comparing the two approaches. Not an app screenshot.</figcaption>
+  </figure>
+
+  <h2 id="why">Why people choose to track offline</h2>
+  <h3>Less personal data in fewer places</h3>
+  <p>A list of your transactions reveals a lot: where you live, shop and travel, your health costs, your income and your habits. Every service that holds a copy is one more place that can be breached, misused or sold. Keeping the record on your own phone reduces that exposure.</p>
+  <h3>No account to manage</h3>
+  <p>There is no password to forget, no email newsletter and nothing to close when you stop using the app. You do not have to trust a company's future privacy policy, or worry about what happens to your history if the company shuts down or is bought.</p>
+  <h3>It works everywhere</h3>
+  <p>Recording a purchase straight away is the habit that makes budgeting accurate. An offline app is never waiting for a connection, so there is no reason to put it off.</p>
+  <h3>Manual entry builds awareness</h3>
+  <p>Automatic bank feeds are convenient, but many people find that typing in a purchase makes them notice it. That small moment of attention is often what changes spending habits.</p>
+
+  <h2 id="tradeoffs">The trade-offs</h2>
+  <p>Offline tracking is not right for everyone. Be honest about these limits before you choose it:</p>
+  <ul>
+    <li><strong>No automatic bank feed.</strong> You add transactions yourself or import a CSV file from your bank now and then. The <a href="{{root}}guides/csv-expense-tracking/">CSV guide</a> explains how.</li>
+    <li><strong>No automatic sync.</strong> Sharing a budget with a partner on two phones is harder.</li>
+    <li><strong>Backups are your job.</strong> If your phone is lost and you have no backup, the records are gone.</li>
+    <li><strong>Your phone's security matters.</strong> Use a screen lock, keep Android updated and turn on the app's own PIN.</li>
+  </ul>
+  <p>Many people mix the two: they keep the bank's own app for balances and payments, and use an offline tracker for budgeting and analysis.</p>
+
+  <h2 id="routine">A five-minute daily routine</h2>
+  <ol>
+    <li><strong>Record as you go.</strong> Add each purchase when you pay. It takes about ten seconds with an amount and a category.</li>
+    <li><strong>Evening check.</strong> Look at today's total once a day and add anything you missed, such as cash or a contactless tap.</li>
+    <li><strong>Weekly scan.</strong> Once a week, compare against your banking app or card statement and fix any gaps.</li>
+    <li><strong>Monthly review.</strong> At the end of the month, look at your categories and adjust next month's budget. The <a href="{{root}}guides/monthly-budget-planning/">monthly budget guide</a> covers this.</li>
+  </ol>
+  <p>Keep categories few and broad, such as Groceries, Rent, Bills, Transport and Eating out. Fewer choices make logging faster, and you can always add a note.</p>
+
+  <h2 id="backup">Back up your records</h2>
+  <p>Treat your expense history like your photos: if it only exists on one phone, it can disappear with that phone. A simple rule works well:</p>
+  <ul>
+    <li>Export a backup <strong>once a week</strong>, and always before changing or resetting your phone.</li>
+    <li>Keep the file somewhere <strong>private</strong>, such as an encrypted folder or a storage service you trust. Backup files often are not encrypted.</li>
+    <li>Keep at least <strong>two copies</strong> in different places, for example on a laptop and in personal cloud storage.</li>
+  </ul>
+
+  <h2 id="thunder">Doing it in Thunder Wallet</h2>
+  <p>Thunder Wallet was built for this way of working. It has no account system and no cloud sync, and it works fully offline. Its only network request is a check on GitHub for a newer version, which sends no wallet data.</p>
+  <ul>
+    <li>Add income and expenses from the Dashboard, with built-in categories and optional notes.</li>
+    <li>Turn on the <strong>Day in Review</strong> notification for a summary at 9 pm each evening.</li>
+    <li>Use the Activity tab's search and date filters for your weekly check, and the Analytics tab for your monthly review.</li>
+    <li>Use <strong>Settings → Backup Data</strong> to save a JSON backup. The app reminds you if a week passes without one.</li>
+    <li>Protect the app with a PIN and biometric unlock, and note that screenshots are blocked inside the app.</li>
+  </ul>
+  <p>Read the <a href="{{root}}privacy/">privacy page</a> for exactly what is stored and where.</p>
+
+  <div class="cta-box">
+    <h2>Start tracking offline today</h2>
+    <p>Thunder Wallet is free, has no ads and needs no account. It runs on {{min_android}} or later.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="{{apk_url}}" data-download="guide-offline">{{icon:download}} Download for Android</a>
+      <a class="btn btn-ghost" href="{{root}}features/">See all features</a>
+    </div>
+  </div>
+  <p class="meta">This guide is general information and is not financial advice.</p>
+</article>

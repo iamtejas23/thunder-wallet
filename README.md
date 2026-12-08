@@ -1,69 +1,87 @@
 # Thunder Wallet
 
-**Premium offline-first expense manager for Android.**  
-No cloud. No account. No ads. Your money stays on your device — always.
+![Thunder Wallet: free, offline-first expense tracker for Android](docs/assets/img/og-image.png)
 
-[![Latest Release](https://img.shields.io/github/v/release/iamtejas23/thunder-wallet?color=60A5FA&label=latest)](https://github.com/iamtejas23/thunder-wallet/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-34D399)](LICENSE)
-[![React Native](https://img.shields.io/badge/React%20Native-0.81-A78BFA)](https://reactnative.dev)
-[![Expo SDK](https://img.shields.io/badge/Expo%20SDK-54-60A5FA)](https://expo.dev)
+**Thunder Wallet is a free, offline-first personal finance and expense tracking app for Android.** Track income and expenses, manage budgets and recurring bills, explore spending analytics, export reports, and store card details in an on-device secure vault. No account, no cloud sync and no ads.
 
----
+[![Latest release](https://img.shields.io/github/v/release/iamtejas23/thunder-wallet?color=F5A623&label=latest)](https://github.com/iamtejas23/thunder-wallet/releases/latest)
+[![Android 10+](https://img.shields.io/badge/Android-10%2B-34D399)](https://thunder.cloudgrains.com/download/)
 
-## Download
+**Website:** [thunder.cloudgrains.com](https://thunder.cloudgrains.com/) · **Download:** [latest APK](https://github.com/iamtejas23/thunder-wallet/releases/latest) · **Install guide:** [thunder.cloudgrains.com/download](https://thunder.cloudgrains.com/download/) · **Privacy:** [what is stored and where](https://thunder.cloudgrains.com/privacy/)
 
-| Platform | Status | Link |
-|---|---|---|
-| Android | ✅ Available | [Latest APK →](https://github.com/iamtejas23/thunder-wallet/releases/latest) |
-| iOS | 🔜 Coming soon | Apple Developer account pending |
-
-> **Upgrading from v2.7.0 or older?** Back up in **Settings → Backup Data** before installing. If the update won’t install, you may need to uninstall the old app first — that **deletes all local data** unless you saved a backup file. v2.9.0+ uses a new release signing key.
+> Thunder Wallet is a budgeting app. It is **not** a cryptocurrency or Lightning wallet, and it does not connect to banks or move money.
 
 ---
 
-## Features
+## Download and install
 
-**Core**
-- Add income & expense transactions with category, note, and date
-- Monthly budget with daily breakdown and streak tracking
-- Financial Health Score (0–100) based on savings rate + budget adherence
-- Animated balance counter — you physically feel the money move
-- Swipe-to-edit / delete on any transaction row (no libraries, pure PanResponder)
+| Platform | Status |
+|---|---|
+| Android 10 or later | Available as an APK from [GitHub Releases](https://github.com/iamtejas23/thunder-wallet/releases/latest) |
+| Google Play | Not listed |
+| iOS | Not available |
 
-**Analytics**
-- Interactive donut chart by category
-- Day-of-week spending heatmap
-- Month vs. last month comparison
-- What-If Simulator — slide categories to see annual savings projection
-- Per-category budget bars with overspend warnings
+1. On your phone, download `thunder-wallet-vX.Y.Z.apk` from the [latest release](https://github.com/iamtejas23/thunder-wallet/releases/latest).
+2. Open the file and allow your browser or file manager to install unknown apps when Android asks.
+3. Tap **Install**. Play Protect may ask you to confirm, because the app is not from Google Play.
+4. To update later, install the new APK **over** the existing app. Do not uninstall first, because uninstalling deletes all local data.
+
+The [download page](https://thunder.cloudgrains.com/download/) lists the SHA-256 checksum and signing certificate for the current release.
+
+> **Before any update or phone change, back up:** **Settings → Backup Data**. If Android says "App not installed", the installed copy was signed with a different key. Back up, uninstall, install the new APK and use **Restore Data**. Card details are not part of backups.
+
+---
+
+## Features (v3.1.3)
+
+**Tracking**
+- Income and expense transactions with categories, notes, dates and optional daily, weekly or monthly repeats
+- Search, income/expense filters, and date-range and amount-range filters
+- Hide balance toggle; seven display currencies (GBP, EUR, CHF, USD, CAD, AUD, INR). There is no currency conversion
+
+**Budgets and goals**
+- Monthly budget, per-category budgets and a daily spending limit
+- Savings goals with progress tracking and a goal-reached notification, plus a savings tracker
 
 **Bills**
-- Track subscriptions (Netflix, Jio, Rent, etc.) with due dates
-- Local notifications fire 1 day before and on the due day — monthly, automatic
-- Tap "Pay" to instantly log the expense transaction
+- Recurring bills repeating every 1, 2, 3, 6 or 12 months, or every N days
+- Upcoming / Due soon / Overdue / Paid status; tapping **Pay** records the expense automatically
+- Local reminders the day before and on the due date
 
-**Cards Vault**
-- Store card numbers and CVVs in Android Keystore / iOS Secure Enclave
-- Biometric gate before revealing sensitive data
-- Card flip animation to show details
+**Analytics**
+- This month's summary, money flow, category breakdown, comparison with last month
+- Calendar spending heatmap, weekday spending, smart insights and a 0–100 financial health score
+- What-if simulator for category spending
 
-**Savings Goals**
-- Set named goals with target amounts and deadlines
-- Progress bars + confetti explosion when you hit a goal
+**Import and export**
+- CSV import (Date + Amount, or Debit/Credit columns; common bank headings recognised; duplicate detection)
+- CSV export and PDF reports
+- Local JSON backup and restore, with a weekly backup reminder. Backups are unencrypted and never include cards or the PIN
 
-**Security & Privacy**
-- 4-digit PIN + fingerprint/face unlock on app open
-- Card PAN/CVV in hardware-backed SecureStore; screenshots blocked on Cards tab
-- Android Auto Backup disabled; manual JSON backup excludes card secrets
-- Minimal network use: HTTPS update checks only (no wallet data transmitted)
-- 100% offline core functionality — works without internet forever
+**Security and privacy**
+- Card numbers and CVVs in `expo-secure-store` (encrypted with an Android Keystore key; hardware backing depends on the device), revealed only after biometric or device-credential authentication; copied numbers cleared from the clipboard after 30 seconds
+- Optional 4-digit PIN with biometric unlock, persistent increasing lockouts after repeated wrong PINs, and re-locking after 30 seconds in the background
+- Screenshots and screen recording blocked app-wide
+- Android Auto Backup disabled; no account, no analytics SDK, no ads
+- The only network request is a GitHub Releases version check, at most every six hours, and it sends no wallet data
 
-**App Experience**
-- Dark mesh grid background across all screens
-- Dark splash screen with breathing SVG mesh animation
-- Pure black bottom nav with circular spotlight active state
-- Full dark / light theme support
-- In-app update checker — notified when a new version drops
+No app can guarantee absolute security. Rooted or compromised devices weaken any app's protection.
+
+**Not included:** bank connections or sync, currency conversion, cloud backup or sync, iOS, Google Play distribution.
+
+---
+
+## Website
+
+The marketing site in [`docs/`](docs/) is served by GitHub Pages at <https://thunder.cloudgrains.com/>. Pages are generated from [`scripts/website/pages/`](scripts/website/pages/):
+
+```bash
+python3 scripts/website/build_site.py      # regenerate docs/*.html and sitemap.xml
+python3 scripts/website/validate_site.py   # links, canonicals, JSON-LD, sitemap, claims
+npm test                                   # includes calculator unit tests
+```
+
+When a new version is released, update `RELEASE` in `scripts/website/build_site.py` (version, date, APK URL, SHA-256, size), then rebuild. Marketing copy and launch drafts are in [`marketing/`](marketing/).
 
 ---
 
@@ -71,13 +89,13 @@ No cloud. No account. No ads. Your money stays on your device — always.
 
 | Layer | Technology |
 |---|---|
-| Framework | React Native 0.81.5 + Expo SDK 54 (New Architecture) |
-| Navigation | React Navigation v7 (Bottom Tabs) |
-| Storage | AsyncStorage + expo-secure-store (Keystore/Enclave) |
+| Framework | React Native 0.86 + Expo SDK 57 |
+| Navigation | React Navigation (Bottom Tabs) |
+| Storage | AsyncStorage + expo-secure-store (Android Keystore) |
 | Notifications | expo-notifications (calendar triggers, exact alarms) |
 | Biometrics | expo-local-authentication |
 | Graphics | react-native-svg (mesh backgrounds, splash) |
-| Build | GitHub Actions → APK, EAS Build → iOS |
+| Build | GitHub Actions → signed APK on GitHub Releases |
 
 ---
 
@@ -90,7 +108,7 @@ npm install
 npx expo start --clear
 ```
 
-> **Note:** Requires Node 18 or 20. Node 24 is not supported by Expo SDK 54.
+> **Note:** Use a Node version supported by Expo SDK 57 (the project is tested with Node 20).
 
 **Run on Android emulator:**
 ```bash
@@ -160,7 +178,9 @@ cd android && ./gradlew assembleRelease \
 
 ---
 
-## iOS Build (EAS)
+## iOS Build (EAS, experimental)
+
+There is no supported or distributed iOS version. These commands are for local experiments only.
 
 ```bash
 # Simulator build — no Apple Developer account needed
@@ -190,7 +210,9 @@ thunder-wallet/
 ├── SettingsScreen.js       # Settings + update checker
 ├── PinScreen.js            # PIN setup + verification
 ├── OnboardingScreen.js     # First-launch onboarding
-├── docs/                   # GitHub Pages landing page
+├── docs/                   # GitHub Pages website (generated, see scripts/website)
+├── scripts/website/        # Website builder, page sources and validator
+├── marketing/              # Launch copy, captions and social images (not published)
 └── .github/workflows/      # CI: Android APK build + release
 ```
 
@@ -198,10 +220,10 @@ thunder-wallet/
 
 ## Contributing
 
-Issues and PRs are welcome. The entire codebase is plain React Native — no unusual abstractions.
+Issues and pull requests are welcome. Please [open an issue](https://github.com/iamtejas23/thunder-wallet/issues) to report a bug or suggest a feature, and avoid posting personal financial data or card details in issues. The codebase is plain React Native with no unusual abstractions. Run `npm test` before opening a pull request.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+No license file has been added to this repository yet.
 
 Built by [@iamtejas23](https://github.com/iamtejas23)

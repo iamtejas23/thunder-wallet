@@ -1,49 +1,43 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
-          http://www.w3.org/2001/XMLSchema.xsd">
-
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://thunder.cloudgrains.com/</loc>
-    <lastmod>2026-10-15</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <lastmod>2026-12-08</lastmod>
   </url>
-
   <url>
-    <loc>https://thunder.cloudgrains.com/#about-thunder-wallet</loc>
-    <lastmod>2026-10-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
+    <loc>https://thunder.cloudgrains.com/download/</loc>
+    <lastmod>2026-12-08</lastmod>
   </url>
-
   <url>
-    <loc>https://thunder.cloudgrains.com/#features</loc>
-    <lastmod>2026-10-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <loc>https://thunder.cloudgrains.com/features/</loc>
+    <lastmod>2026-12-08</lastmod>
   </url>
-
   <url>
-    <loc>https://thunder.cloudgrains.com/#faq</loc>
-    <lastmod>2026-10-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <loc>https://thunder.cloudgrains.com/guides/</loc>
+    <lastmod>2026-12-08</lastmod>
   </url>
-
   <url>
-    <loc>https://thunder.cloudgrains.com/#security</loc>
-    <lastmod>2026-10-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <loc>https://thunder.cloudgrains.com/privacy/</loc>
+    <lastmod>2026-12-08</lastmod>
   </url>
-
   <url>
-    <loc>https://thunder.cloudgrains.com/#howitworks</loc>
-    <lastmod>2026-10-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
+    <loc>https://thunder.cloudgrains.com/tools/</loc>
+    <lastmod>2026-12-08</lastmod>
   </url>
-
+  <url>
+    <loc>https://thunder.cloudgrains.com/guides/csv-expense-tracking/</loc>
+    <lastmod>2026-12-08</lastmod>
+  </url>
+  <url>
+    <loc>https://thunder.cloudgrains.com/guides/monthly-budget-planning/</loc>
+    <lastmod>2026-12-08</lastmod>
+  </url>
+  <url>
+    <loc>https://thunder.cloudgrains.com/guides/offline-expense-tracking/</loc>
+    <lastmod>2026-12-08</lastmod>
+  </url>
+  <url>
+    <loc>https://thunder.cloudgrains.com/guides/recurring-bill-management/</loc>
+    <lastmod>2026-12-08</lastmod>
+  </url>
 </urlset>

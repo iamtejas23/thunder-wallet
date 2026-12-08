@@ -1,0 +1,217 @@
+<!--meta {
+ "path": "",
+ "title": "Thunder Wallet: Free Offline Expense Tracker & Budget App for Android",
+ "description": "Free, offline-first expense tracker for Android. Budgets, bills, analytics, CSV and PDF export, and an on-device card vault. No account, no cloud sync, no ads.",
+ "nav": "home",
+ "software": true
+} -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Free expense tracker for Android</span>
+      <h1>Track your money offline. No account, no cloud, no ads.</h1>
+      <p class="lead">{{positioning}}</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="{{apk_url}}" data-download="hero">{{icon:download}} Download for Android</a>
+        <a class="btn btn-ghost" href="{{root}}features/">Explore features</a>
+      </div>
+      <p class="cta-note">v{{version}} · APK, {{size}} · {{min_android}} or later · <a href="{{root}}download/">How to install</a></p>
+      <ul class="badges" aria-label="Key facts">
+        <li>Free</li><li>Works offline</li><li>No sign-up</li><li>No ads</li><li>Source code on GitHub</li>
+      </ul>
+    </div>
+    <picture class="hero-art">
+      <source srcset="{{root}}assets/img/logo-mark.webp" type="image/webp">
+      <img src="{{root}}assets/img/logo-mark.png" width="240" height="223" alt="Thunder Wallet logo: a gold lightning bolt">
+    </picture>
+  </div>
+</section>
+
+<section class="section-alt" aria-labelledby="what">
+  <div class="wrap narrow">
+    <h2 id="what">What is Thunder Wallet?</h2>
+    <p>Thunder Wallet is a personal budgeting and expense tracking app. You record what you earn and spend, set budgets, keep track of recurring bills and see where your money goes. Everything is saved on your phone, so the app works on a plane, in the Underground or anywhere else without a signal.</p>
+    <div class="note"><p><strong>Not a crypto wallet.</strong> Thunder Wallet does not hold, send or receive cryptocurrency, and it has nothing to do with Bitcoin or the Lightning Network. It also does not connect to your bank or move money. It is a private record of your own finances.</p></div>
+  </div>
+</section>
+
+<section aria-labelledby="privacy-h">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Privacy and offline use</span>
+      <h2 id="privacy-h">Your finances stay on your phone</h2>
+      <ul class="check">
+        <li>No account or email address: open the app and start.</li>
+        <li>No cloud sync and no Thunder Wallet server. Your transactions are stored on the device.</li>
+        <li>No ads, no analytics SDK and no tracking.</li>
+        <li>The only network request is a check on GitHub for a newer version. It sends no wallet data.</li>
+        <li>Files leave your phone only when you export a CSV, PDF or backup yourself.</li>
+      </ul>
+      <p><a href="{{root}}privacy/">Read exactly what is stored and where</a></p>
+    </div>
+    <figure class="illus">
+      <svg viewBox="0 0 520 320" role="img" aria-labelledby="flow-t flow-d">
+        <title id="flow-t">Where your data goes</title>
+        <desc id="flow-d">Diagram: transactions, budgets and bills are stored on your phone. Card details are kept in Android secure storage. Exports only happen when you choose. The app contacts GitHub only to check the latest version number.</desc>
+        <rect x="20" y="20" width="250" height="280" rx="28" fill="#0D0F1C" stroke="#F5A623" stroke-width="2"/>
+        <text x="145" y="52" fill="#F0F4FF" font-size="16" font-weight="700" text-anchor="middle" font-family="DM Sans, sans-serif">Your phone</text>
+        <rect x="40" y="72" width="210" height="64" rx="12" fill="#161F33"/>
+        <text x="145" y="98" fill="#F0F4FF" font-size="13" text-anchor="middle" font-family="DM Sans, sans-serif">Transactions, budgets,</text>
+        <text x="145" y="118" fill="#F0F4FF" font-size="13" text-anchor="middle" font-family="DM Sans, sans-serif">goals and bills</text>
+        <rect x="40" y="148" width="210" height="64" rx="12" fill="#161F33"/>
+        <text x="145" y="174" fill="#F0F4FF" font-size="13" text-anchor="middle" font-family="DM Sans, sans-serif">Card number and CVV</text>
+        <text x="145" y="194" fill="#FCD34D" font-size="12" text-anchor="middle" font-family="DM Sans, sans-serif">Android secure storage</text>
+        <rect x="40" y="224" width="210" height="56" rx="12" fill="#161F33"/>
+        <text x="145" y="257" fill="#F0F4FF" font-size="13" text-anchor="middle" font-family="DM Sans, sans-serif">PIN, biometrics, auto-lock</text>
+        <path d="M270 110 H360" stroke="#34D399" stroke-width="2" marker-end="url(#ah)"/>
+        <rect x="362" y="80" width="140" height="60" rx="12" fill="#111827" stroke="#34D399"/>
+        <text x="432" y="106" fill="#F0F4FF" font-size="13" text-anchor="middle" font-family="DM Sans, sans-serif">CSV, PDF, backup</text>
+        <text x="432" y="125" fill="#34D399" font-size="12" text-anchor="middle" font-family="DM Sans, sans-serif">only when you export</text>
+        <path d="M270 220 H360" stroke="#9BD8FF" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah2)"/>
+        <rect x="362" y="190" width="140" height="60" rx="12" fill="#111827" stroke="#9BD8FF"/>
+        <text x="432" y="216" fill="#F0F4FF" font-size="13" text-anchor="middle" font-family="DM Sans, sans-serif">GitHub</text>
+        <text x="432" y="235" fill="#9BD8FF" font-size="12" text-anchor="middle" font-family="DM Sans, sans-serif">version check only</text>
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#34D399"/></marker>
+          <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#9BD8FF"/></marker>
+        </defs>
+      </svg>
+      <figcaption>Illustration of how data is handled. Not an app screenshot.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section-alt" aria-labelledby="features-h">
+  <div class="wrap">
+    <span class="eyebrow">Available in v{{version}}</span>
+    <h2 id="features-h">Everything you need to understand your spending</h2>
+    <div class="grid grid-3">
+      <div class="card"><h3><span class="icon">{{icon:wallet}}</span>Income and expenses</h3><p>Add transactions in seconds with categories such as Food, Groceries, Rent and Bills. Search and filter by date or amount.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:file}}</span>CSV and PDF</h3><p>Import a CSV exported from your bank, export your transactions to CSV, or create a PDF report to keep or print.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:bell}}</span>Recurring bills</h3><p>Track rent, phone and subscriptions with due dates, paid status and reminders the day before and on the day.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:pie}}</span>Spending analytics</h3><p>See where your money goes by category, compare periods, spot patterns and try a what-if simulator.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:target}}</span>Budgets and goals</h3><p>Set a monthly budget, budgets per category and a daily limit. Track savings goals and get a note when you reach one.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:card}}</span>Card vault</h3><p>Keep card details in Android secure storage. Revealing a number needs your fingerprint, face or device PIN.</p></div>
+    </div>
+    <div class="cta-row"><a class="btn btn-ghost" href="{{root}}features/">See all features</a></div>
+  </div>
+</section>
+
+<section aria-labelledby="csv-h">
+  <div class="wrap grid grid-2">
+    <div class="card">
+      <span class="eyebrow">CSV import and export</span>
+      <h2 id="csv-h">Bring in your bank statement, take your data anywhere</h2>
+      <p>Thunder Wallet does not connect to your bank. Instead, download a CSV statement from your bank's website or app and import it. The importer understands common column names such as Date, Amount, Debit, Credit, Description and Memo, plus several date and number formats. Possible duplicates are flagged before anything is added.</p>
+      <p><a href="{{root}}guides/csv-expense-tracking/">Guide: track expenses with CSV files</a></p>
+    </div>
+    <div class="card">
+      <span class="eyebrow">Bills and analytics</span>
+      <h2>Know what is due and where money goes</h2>
+      <p>Add bills that repeat monthly, every two, three or six months, yearly or every set number of days. Each bill shows as upcoming, due soon, overdue or paid, and paying one records the expense for you. The Analytics tab shows this month at a glance, money flow, category breakdowns, comparisons and spending patterns.</p>
+      <p><a href="{{root}}guides/recurring-bill-management/">Guide: manage recurring bills</a></p>
+    </div>
+    <div class="card">
+      <span class="eyebrow">Goals and budgets</span>
+      <h2>Plan the month before it happens</h2>
+      <p>Set one monthly budget, add limits for the categories you overspend on, and set a daily spending limit if that suits you. Savings goals show your progress over time.</p>
+      <p><a href="{{root}}guides/monthly-budget-planning/">Guide: plan a monthly budget</a> · <a href="{{root}}tools/">Free budget calculators</a></p>
+    </div>
+    <div class="card">
+      <span class="eyebrow">Works anywhere</span>
+      <h2>Built for offline use</h2>
+      <p>No sign-in screen and no waiting for a server. Amounts can be shown in pounds, euros, Swiss francs, US, Canadian or Australian dollars or Indian rupees. Thunder Wallet shows amounts in the currency you pick. It does not convert between currencies.</p>
+      <p><a href="{{root}}guides/offline-expense-tracking/">Guide: why track expenses offline</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="section-alt" aria-labelledby="install-h">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Install guide</span>
+      <h2 id="install-h">Install in four steps</h2>
+      <ol class="steps">
+        <li><h3>Download the APK</h3><p>Get <code>thunder-wallet-v{{version}}.apk</code> from the official GitHub release.</p></li>
+        <li><h3>Allow the install</h3><p>When Android asks, allow your browser or file manager to install unknown apps.</p></li>
+        <li><h3>Open and install</h3><p>Tap the downloaded file, then Install. Google Play Protect may ask you to confirm.</p></li>
+        <li><h3>Start tracking</h3><p>Choose your currency, turn on the PIN lock in Settings and add your first transaction.</p></li>
+      </ol>
+      <p><a href="{{root}}download/">Full install and verification guide</a></p>
+    </div>
+    <div class="card" aria-labelledby="release-h">
+      <h3 id="release-h">Current release</h3>
+      <div class="table-wrap kv"><table>
+        <caption class="sr-only">Release details</caption>
+        <tbody>
+          <tr><th scope="row">Version</th><td>v{{version}}</td></tr>
+          <tr><th scope="row">Released</th><td>{{date_human}}</td></tr>
+          <tr><th scope="row">File</th><td>APK, {{size}}</td></tr>
+          <tr><th scope="row">Requires</th><td>{{min_android}} or later</td></tr>
+          <tr><th scope="row">Price</th><td>Free, no ads, no in-app purchases</td></tr>
+        </tbody>
+      </table></div>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="{{apk_url}}" data-download="home-release">{{icon:download}} Download v{{version}}</a>
+        <a class="btn btn-ghost" href="{{release_url}}" rel="noopener">Release notes</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="scope-h">
+  <div class="wrap grid grid-2">
+    <div class="card">
+      <h2 id="scope-h">Available today</h2>
+      <ul class="check">
+        <li>Income and expense tracking with search and filters</li>
+        <li>Monthly, category and daily budgets</li>
+        <li>Savings goals and a savings tracker</li>
+        <li>Recurring bills with reminders</li>
+        <li>Analytics, insights and a what-if simulator</li>
+        <li>CSV import and export, PDF reports</li>
+        <li>Card vault, app PIN, biometric unlock and auto-lock</li>
+        <li>Local JSON backup and restore</li>
+        <li>Dark and light themes, seven display currencies</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Not available</h2>
+      <ul class="check cross">
+        <li>Bank connections or automatic bank sync</li>
+        <li>Currency conversion or exchange rates</li>
+        <li>Cloud backup or sync between devices</li>
+        <li>An iPhone (iOS) version</li>
+        <li>A Google Play Store listing. The app is distributed through GitHub</li>
+      </ul>
+      <p>There is no published roadmap. If a feature matters to you, <a href="{{repo}}/issues" rel="noopener">suggest it on GitHub</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section-alt faq" aria-labelledby="faq-h">
+  <div class="wrap narrow">
+    <h2 id="faq-h">Frequently asked questions</h2>
+    <details><summary>Is Thunder Wallet really free?</summary><div><p>Yes. There is no price, no subscription, no ads and no in-app purchases.</p></div></details>
+    <details><summary>Is this a cryptocurrency wallet?</summary><div><p>No. Thunder Wallet is an expense tracker and budgeting app. It cannot store or send cryptocurrency.</p></div></details>
+    <details><summary>Do I need an account or an internet connection?</summary><div><p>No account is needed and every feature works offline. When a connection is available, the app checks GitHub for a newer version at most once every six hours. That request contains no wallet data.</p></div></details>
+    <details><summary>Can it connect to my bank?</summary><div><p>No. There is no bank sync. You can add transactions by hand or import a CSV file you download from your bank.</p></div></details>
+    <details><summary>Where is my data stored, and what if I lose my phone?</summary><div><p>Everything is stored on your phone only. Thunder Wallet is excluded from Android's automatic cloud backup, so there is no copy elsewhere unless you make one. Use <strong>Settings → Backup Data</strong> regularly and keep the file somewhere safe. The app reminds you if you have not backed up for a week.</p></div></details>
+    <details><summary>Which currencies are supported?</summary><div><p>You can show amounts in GBP, EUR, CHF, USD, CAD, AUD or INR. Thunder Wallet does not convert between currencies, so record each amount in the currency you chose.</p></div></details>
+    <details><summary>Is it on Google Play or the App Store?</summary><div><p>Not at the moment. Thunder Wallet is distributed as an APK through its official GitHub Releases page, and there is no iPhone version.</p></div></details>
+    <details><summary>Is installing an APK safe?</summary><div><p>Only download Thunder Wallet from the official GitHub repository linked on this site. You can check the file's SHA-256 checksum on the <a href="{{root}}download/">download page</a> before installing. Updates are signed with the same key, so they install over the existing app and keep your data.</p></div></details>
+    <details><summary>How secure is my card information?</summary><div><p>Card numbers and CVVs are kept in Android secure storage and are only shown after biometric or device-credential checks. Screenshots are blocked and the app locks itself after 30 seconds in the background. No app can promise absolute security. Keep your phone updated and avoid rooted or compromised devices. <a href="{{root}}privacy/">More on privacy and security</a>.</p></div></details>
+  </div>
+</section>
+
+<section aria-labelledby="gh-h">
+  <div class="wrap narrow">
+    <h2 id="gh-h">Built in the open</h2>
+    <p>The source code, release notes and issue tracker are on GitHub. You can read how the app stores data, follow new releases and report problems.</p>
+    <div class="cta-row">
+      <a class="btn btn-ghost" href="{{repo}}" rel="noopener">{{icon:github}} View source on GitHub</a>
+      <a class="btn btn-ghost" href="{{repo}}/releases" rel="noopener">All releases</a>
+      <a class="btn btn-ghost" href="{{repo}}/issues" rel="noopener">Report a problem</a>
+    </div>
+  </div>
+</section>

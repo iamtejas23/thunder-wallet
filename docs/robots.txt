@@ -1,3 +1,4 @@
+# Thunder Wallet website. All pages may be crawled.
 User-agent: *
 Allow: /
 

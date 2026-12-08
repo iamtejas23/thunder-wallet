@@ -1,0 +1,173 @@
+<!--meta {
+ "path": "features/",
+ "title": "Features: Budgets, Bills, Analytics, CSV & Card Vault | Thunder Wallet",
+ "description": "All Thunder Wallet features: expense tracking, budgets, savings goals, recurring bills, analytics, CSV import and export, PDF reports and a card vault.",
+ "nav": "features",
+ "software": true,
+ "crumbs": [["Features", "features/"]]
+} -->
+<div class="wrap page-hero">
+  {{crumbs}}
+  <span class="eyebrow">Features in v{{version}}</span>
+  <h1>Thunder Wallet features</h1>
+  <p class="lead">A complete, offline expense tracker for Android. Every feature listed here is in the current release, and everything runs on your phone.</p>
+  <div class="cta-row">
+    <a class="btn btn-primary" href="{{apk_url}}" data-download="features-top">{{icon:download}} Download for Android</a>
+    <a class="btn btn-ghost" href="{{root}}privacy/">How your data is handled</a>
+  </div>
+</div>
+
+<div class="wrap"><nav class="toc" aria-labelledby="toc-h">
+  <h2 id="toc-h">On this page</h2>
+  <ul>
+    <li><a href="#transactions">Tracking income and expenses</a></li>
+    <li><a href="#budgets">Budgets and savings goals</a></li>
+    <li><a href="#bills">Recurring bills and reminders</a></li>
+    <li><a href="#analytics">Analytics and insights</a></li>
+    <li><a href="#import-export">CSV import, CSV export and PDF reports</a></li>
+    <li><a href="#security">Card vault, PIN and app lock</a></li>
+    <li><a href="#backup">Backup and restore</a></li>
+    <li><a href="#personal">Currencies, themes and notifications</a></li>
+    <li><a href="#limits">What Thunder Wallet does not do</a></li>
+  </ul>
+</nav></div>
+
+<section id="transactions" aria-labelledby="t-h">
+  <div class="wrap split">
+    <div>
+      <h2 id="t-h">Tracking income and expenses</h2>
+      <p>The Dashboard shows your balance, income and spending for the month. Add a transaction with an amount, a category, a date and an optional note. You can also mark it as a daily, weekly or monthly repeat.</p>
+      <ul>
+        <li><strong>Expense categories:</strong> Food, Travel, Shopping, Bills, Rent, Health, Entertainment, Groceries, Education, Fuel, Savings and Other.</li>
+        <li><strong>Income categories:</strong> Salary, Freelance, Investment, Gift, Bonus and Other.</li>
+        <li><strong>Activity tab:</strong> search by note or category, filter income or expenses, and narrow results by date range or amount range.</li>
+        <li><strong>Hide balance:</strong> mask amounts on the Dashboard with an eye toggle when other people can see your screen.</li>
+      </ul>
+    </div>
+    <figure class="illus">
+      <svg viewBox="0 0 480 300" role="img" aria-labelledby="cat-t cat-d">
+        <title id="cat-t">Example category breakdown</title>
+        <desc id="cat-d">Bar chart illustration with example values: Rent 38 percent, Groceries 21 percent, Bills 14 percent, Travel 11 percent, Food 9 percent, Other 7 percent.</desc>
+        <g font-family="DM Sans, sans-serif" font-size="14" fill="#F0F4FF">
+          <text x="20" y="44">Rent</text><rect x="130" y="30" width="243" height="20" rx="6" fill="#60A5FA"/><text x="384" y="45" fill="#C3CAD9">38%</text>
+          <text x="20" y="88">Groceries</text><rect x="130" y="74" width="134" height="20" rx="6" fill="#FB923C"/><text x="275" y="89" fill="#C3CAD9">21%</text>
+          <text x="20" y="132">Bills</text><rect x="130" y="118" width="90" height="20" rx="6" fill="#FCD34D"/><text x="231" y="133" fill="#C3CAD9">14%</text>
+          <text x="20" y="176">Travel</text><rect x="130" y="162" width="70" height="20" rx="6" fill="#4ECDC4"/><text x="211" y="177" fill="#C3CAD9">11%</text>
+          <text x="20" y="220">Food</text><rect x="130" y="206" width="58" height="20" rx="6" fill="#F87171"/><text x="199" y="221" fill="#C3CAD9">9%</text>
+          <text x="20" y="264">Other</text><rect x="130" y="250" width="45" height="20" rx="6" fill="#94A3B8"/><text x="186" y="265" fill="#C3CAD9">7%</text>
+        </g>
+      </svg>
+      <figcaption>Illustration with example numbers, using the app's category colours. Not an app screenshot.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="budgets" class="section-alt" aria-labelledby="b-h">
+  <div class="wrap">
+    <h2 id="b-h">Budgets and savings goals</h2>
+    <div class="grid grid-3">
+      <div class="card"><h3><span class="icon">{{icon:wallet}}</span>Monthly budget</h3><p>Set one spending budget for the month and see how much is left as you go.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:pie}}</span>Category budgets</h3><p>Give the categories you tend to overspend on, such as Food or Entertainment, their own limits.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:calendar}}</span>Daily spending limit</h3><p>An optional daily limit helps you pace the month one day at a time.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:target}}</span>Savings goals</h3><p>Create goals from presets or your own ideas, track progress and get a notification when you reach one.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:chart}}</span>Savings tracker</h3><p>Record what you put aside so your savings are visible next to your spending.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:calc}}</span>Plan before you start</h3><p>Try our free <a href="{{root}}tools/">budget and savings calculators</a>, then enter the numbers in the app.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="bills" aria-labelledby="bl-h">
+  <div class="wrap narrow">
+    <h2 id="bl-h">Recurring bills and reminders</h2>
+    <p>The Bills tab lists regular payments such as rent, energy, phone contracts, insurance and streaming subscriptions.</p>
+    <ul>
+      <li>Repeat bills every month, every two, three or six months, every year, or every set number of days.</li>
+      <li>Each bill is labelled <strong>Upcoming</strong>, <strong>Due soon</strong>, <strong>Overdue</strong> or <strong>Paid</strong>.</li>
+      <li>Tap <strong>Pay</strong> to mark a bill as paid for the current period. The payment is added to your transactions as an expense automatically, and the next period starts unpaid.</li>
+      <li>Get local reminders the day before a bill is due and again on the due date.</li>
+    </ul>
+    <p><a href="{{root}}guides/recurring-bill-management/">Read the recurring bill management guide</a></p>
+  </div>
+</section>
+
+<section id="analytics" class="section-alt" aria-labelledby="a-h">
+  <div class="wrap narrow">
+    <h2 id="a-h">Analytics and insights</h2>
+    <p>The Analytics tab turns your transactions into charts and summaries:</p>
+    <ul>
+      <li><strong>This month:</strong> income, expenses, average spend per day, your top category and the number of transactions.</li>
+      <li><strong>Money flow</strong> and <strong>where your money goes</strong>, with a breakdown by category.</li>
+      <li><strong>Comparison</strong> with last month, a <strong>calendar heatmap</strong> of daily spending and spending by <strong>day of the week</strong>.</li>
+      <li><strong>Smart insights</strong> and a <strong>financial health score</strong> from 0 to 100, based on your own numbers.</li>
+      <li>A <strong>what-if simulator</strong>: lower a category's spending and see how much you would have saved this month.</li>
+    </ul>
+    <p>Insights are calculated on your phone from your data. They are general information, not financial advice.</p>
+  </div>
+</section>
+
+<section id="import-export" aria-labelledby="ie-h">
+  <div class="wrap narrow">
+    <h2 id="ie-h">CSV import, CSV export and PDF reports</h2>
+    <h3>Import a CSV</h3>
+    <p>Import transactions from a CSV file, for example a statement downloaded from your bank's website. The file needs a date column and either an amount column or separate debit and credit columns. Common headings such as <code>Date</code>, <code>Posted Date</code>, <code>Amount</code>, <code>Debit</code>, <code>Credit</code>, <code>Withdrawal</code>, <code>Deposit</code>, <code>Description</code>, <code>Memo</code>, <code>Merchant</code> and <code>Category</code> are recognised. Dates can be <code>DD/MM/YYYY</code> or <code>YYYY-MM-DD</code>, and amounts can use either <code>1,234.56</code> or <code>1.234,56</code>. Rows that look like duplicates are flagged, and you choose how to handle them.</p>
+    <h3>Export a CSV</h3>
+    <p>Export your transactions, or just the filtered list, to a CSV with date, type, amount, category, note and recurrence columns. It opens in Excel, LibreOffice Calc, Numbers and Google Sheets.</p>
+    <h3>PDF reports</h3>
+    <p>Create a PDF report of your transactions to save, print or share.</p>
+    <p><a href="{{root}}guides/csv-expense-tracking/">Read the CSV expense tracking guide</a></p>
+  </div>
+</section>
+
+<section id="security" class="section-alt" aria-labelledby="s-h">
+  <div class="wrap">
+    <h2 id="s-h">Card vault, PIN and app lock</h2>
+    <div class="grid grid-2">
+      <div class="card"><h3><span class="icon">{{icon:card}}</span>Card vault</h3><p>Card numbers and CVVs are stored with Android secure storage, which encrypts them with a key held by the Android Keystore. Whether that key is hardware-backed depends on your phone. Showing a full number needs your fingerprint, face or device PIN. Copied numbers are cleared from the clipboard after 30 seconds.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:lock}}</span>App PIN and biometrics</h3><p>Turn on a 4-digit PIN with optional fingerprint or face unlock. After five wrong PINs the app makes you wait, and each further lockout is longer, up to one hour. Lockouts still apply after the app restarts.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:refresh}}</span>Auto-lock</h3><p>When the lock is on, the app locks again after 30 seconds in the background.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:eye}}</span>Screenshot protection</h3><p>Screenshots and screen recording are blocked throughout the app, and its content is hidden in the recent apps view.</p></div>
+    </div>
+    <div class="note"><p>These features reduce risk, but no app can guarantee absolute security. A rooted, compromised or out-of-date phone weakens every app's protection. Do not store card details on a phone you do not trust.</p></div>
+  </div>
+</section>
+
+<section id="backup" aria-labelledby="bk-h">
+  <div class="wrap narrow">
+    <h2 id="bk-h">Backup and restore</h2>
+    <p><strong>Settings → Backup Data</strong> saves your transactions, budgets, goals, bills and savings to a JSON file. You can store or share it wherever you like, and bring it back with <strong>Restore Data</strong>. The app reminds you if you have not made a backup for seven days.</p>
+    <div class="note warn"><p><strong>Keep backup files private.</strong> A backup is a plain, unencrypted JSON file. Card details and your PIN are never included. Because Android cloud backup is turned off for Thunder Wallet, your own backup file is the only way to move data to a new phone.</p></div>
+  </div>
+</section>
+
+<section id="personal" class="section-alt" aria-labelledby="p-h">
+  <div class="wrap narrow">
+    <h2 id="p-h">Currencies, themes and notifications</h2>
+    <ul>
+      <li><strong>Seven display currencies:</strong> British pound, euro, Swiss franc, US dollar, Canadian dollar, Australian dollar and Indian rupee. The currency changes how amounts are shown. It does not convert amounts.</li>
+      <li><strong>Dark and light themes.</strong></li>
+      <li><strong>Day in Review:</strong> an optional summary of your spending every evening at 9 pm.</li>
+      <li><strong>Update notice:</strong> the app tells you when a newer version is on GitHub.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="limits" aria-labelledby="l-h">
+  <div class="wrap narrow">
+    <h2 id="l-h">What Thunder Wallet does not do</h2>
+    <ul class="check cross">
+      <li>It does not connect to banks or sync transactions automatically.</li>
+      <li>It does not convert currencies or fetch exchange rates.</li>
+      <li>It has no cloud backup and no sync between devices.</li>
+      <li>It is not available for iPhone or on Google Play. It is distributed through GitHub Releases.</li>
+      <li>It is not a cryptocurrency wallet and cannot hold or send money.</li>
+    </ul>
+    <div class="cta-box">
+      <h2>Try it on your Android phone</h2>
+      <p>Free, about {{size}}, {{min_android}} or later. No sign-up needed.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="{{apk_url}}" data-download="features-bottom">{{icon:download}} Download v{{version}}</a>
+        <a class="btn btn-ghost" href="{{root}}download/">Install guide</a>
+      </div>
+    </div>
+  </div>
+</section>

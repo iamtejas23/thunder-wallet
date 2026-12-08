@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy &amp; Data Storage: What Thunder Wallet Keeps on Your Phone</title>
+<meta name="description" content="How Thunder Wallet handles your data: everything stays on your device, card details use Android secure storage, and the only network request is a GitHub version check.">
+<link rel="canonical" href="https://thunder.cloudgrains.com/privacy/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#07080F">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="preload" href="../assets/fonts/DMSans_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../assets/css/site.css?v=80f61b3be3">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Thunder Wallet">
+<meta property="og:title" content="Privacy &amp; Data Storage: What Thunder Wallet Keeps on Your Phone">
+<meta property="og:description" content="How Thunder Wallet handles your data: everything stays on your device, card details use Android secure storage, and the only network request is a GitHub version check.">
+<meta property="og:url" content="https://thunder.cloudgrains.com/privacy/">
+<meta property="og:image" content="https://thunder.cloudgrains.com/assets/img/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Thunder Wallet logo with the text: free, offline-first expense tracker for Android">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Privacy &amp; Data Storage: What Thunder Wallet Keeps on Your Phone">
+<meta name="twitter:description" content="How Thunder Wallet handles your data: everything stays on your device, card details use Android secure storage, and the only network request is a GitHub version check.">
+<meta name="twitter:image" content="https://thunder.cloudgrains.com/assets/img/og-image.png">
+<meta name="twitter:image:alt" content="Thunder Wallet logo with the text: free, offline-first expense tracker for Android">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "Organization",
+   "@id": "https://thunder.cloudgrains.com/#organization",
+   "name": "Thunder Wallet",
+   "url": "https://thunder.cloudgrains.com/",
+   "logo": {
+    "@type": "ImageObject",
+    "url": "https://thunder.cloudgrains.com/assets/img/icon-512.png",
+    "width": 512,
+    "height": 512
+   },
+   "sameAs": [
+    "https://github.com/iamtejas23/thunder-wallet"
+   ]
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://thunder.cloudgrains.com/#website",
+   "url": "https://thunder.cloudgrains.com/",
+   "name": "Thunder Wallet",
+   "description": "Free, offline-first expense tracker for Android.",
+   "inLanguage": "en",
+   "publisher": {
+    "@id": "https://thunder.cloudgrains.com/#organization"
+   }
+  },
+  {
+   "@type": "WebPage",
+   "@id": "https://thunder.cloudgrains.com/privacy/#webpage",
+   "url": "https://thunder.cloudgrains.com/privacy/",
+   "name": "Privacy & Data Storage: What Thunder Wallet Keeps on Your Phone",
+   "description": "How Thunder Wallet handles your data: everything stays on your device, card details use Android secure storage, and the only network request is a GitHub version check.",
+   "inLanguage": "en",
+   "isPartOf": {
+    "@id": "https://thunder.cloudgrains.com/#website"
+   },
+   "primaryImageOfPage": {
+    "@type": "ImageObject",
+    "url": "https://thunder.cloudgrains.com/assets/img/og-image.png",
+    "width": 1200,
+    "height": 630
+   },
+   "breadcrumb": {
+    "@id": "https://thunder.cloudgrains.com/privacy/#breadcrumb"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "@id": "https://thunder.cloudgrains.com/privacy/#breadcrumb",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Home",
+     "item": "https://thunder.cloudgrains.com/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Privacy",
+     "item": "https://thunder.cloudgrains.com/privacy/"
+    }
+   ]
+  }
+ ]
+}
+</script>
+<script src="../assets/js/site.js?v=29206c1e5a" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <nav class="wrap nav" aria-label="Main">
+    <a class="brand" href="../"><img src="../assets/img/favicon-32.png" width="32" height="32" alt=""> Thunder Wallet</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <ul class="nav-links" id="nav-menu">
+      <li><a href="../features/">Features</a></li><li><a href="../privacy/" aria-current="page">Privacy</a></li><li><a href="../guides/">Guides</a></li><li><a href="../tools/">Tools</a></li><li><a class="btn btn-primary" href="../download/">Download</a></li>
+    </ul>
+  </nav>
+</header>
+<main id="main">
+<div class="wrap page-hero narrow">
+  <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li aria-current="page">Privacy</li></ol></nav>
+  <span class="eyebrow">Privacy</span>
+  <h1>Privacy and data storage</h1>
+  <p class="lead">Thunder Wallet has no account system, no server and no analytics. This page explains what the app and this website store, and the few cases where anything leaves your phone.</p>
+  <p class="meta">Applies to Thunder Wallet v3.1.3 and this website. Last updated 8 December 2026.</p>
+</div>
+
+<section aria-labelledby="sum-h" style="padding-top:0">
+  <div class="wrap split">
+    <div>
+      <h2 id="sum-h">In short</h2>
+      <ul class="check">
+        <li>Your financial data is stored on your phone only.</li>
+        <li>No sign-up, no email address and no personal profile.</li>
+        <li>No ads, no analytics, no crash-reporting service and no tracking.</li>
+        <li>No cloud sync. Android's automatic cloud backup is turned off for the app.</li>
+        <li>The app's only network request is a version check against GitHub.</li>
+      </ul>
+    </div>
+    <figure class="illus">
+      <svg viewBox="0 0 400 260" role="img" aria-labelledby="pv-t pv-d">
+        <title id="pv-t">Data stays on the device</title>
+        <desc id="pv-d">Illustration of a phone inside a shield. A crossed-out cloud shows that there is no cloud sync.</desc>
+        <path d="M200 20 300 55v70c0 60-45 95-100 115C145 220 100 185 100 125V55z" fill="#111827" stroke="#F5A623" stroke-width="3"/>
+        <rect x="170" y="70" width="60" height="110" rx="10" fill="#0D0F1C" stroke="#F0F4FF" stroke-width="2"/>
+        <rect x="180" y="88" width="40" height="8" rx="3" fill="#34D399"/>
+        <rect x="180" y="104" width="30" height="8" rx="3" fill="#F87171"/>
+        <rect x="180" y="120" width="36" height="8" rx="3" fill="#FCD34D"/>
+        <circle cx="200" cy="162" r="6" fill="#F5A623"/>
+        <g stroke="#9AA3B8" stroke-width="3" fill="none">
+          <path d="M318 110a22 22 0 0 1 42-6 16 16 0 0 1 4 32h-48a14 14 0 0 1 2-26z"/>
+          <path d="M310 96l64 52" stroke="#F87171"/>
+        </g>
+      </svg>
+      <figcaption>Illustration. Not an app screenshot.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section-alt" aria-labelledby="store-h">
+  <div class="wrap">
+    <h2 id="store-h">What the app stores, and where</h2>
+    <div class="table-wrap"><table>
+      <caption class="sr-only">Data stored by Thunder Wallet</caption>
+      <thead><tr><th scope="col">Data</th><th scope="col">Where it is stored</th><th scope="col">Leaves your phone?</th></tr></thead>
+      <tbody>
+        <tr><td>Transactions, budgets, savings goals, bills and settings</td><td>App storage on your phone</td><td>Only if you export a CSV, PDF or backup</td></tr>
+        <tr><td>Card numbers and CVVs</td><td>Android secure storage, encrypted with an Android Keystore key</td><td>Never. Cards are not included in backups or exports</td></tr>
+        <tr><td>App PIN and lockout state</td><td>Android secure storage and app storage</td><td>Never</td></tr>
+        <tr><td>Update check result (latest version number)</td><td>App storage, refreshed at most every six hours</td><td>No. It is downloaded from GitHub, not uploaded</td></tr>
+      </tbody>
+    </table></div>
+    <p>Uninstalling the app or using <strong>Settings → Reset All Data</strong> deletes this data from your phone. Because nothing is stored elsewhere, deleted data cannot be recovered unless you kept your own backup file.</p>
+  </div>
+</section>
+
+<section aria-labelledby="net-h">
+  <div class="wrap narrow">
+    <h2 id="net-h">Network access</h2>
+    <p>Thunder Wallet uses the internet for one purpose: checking whether a newer version has been published. When a connection is available, the app asks GitHub's public API (<code>api.github.com</code>) for the latest release of the Thunder Wallet repository. It does this at most once every six hours, and also when you tap <strong>Check for Updates</strong> in Settings.</p>
+    <p>That request contains no transactions, balances, cards or personal details. Like any web request, it reveals your IP address and basic device information to GitHub, which handles it under the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub Privacy Statement</a>. If you are offline, the check fails silently and the app keeps working.</p>
+    <p>If you choose to download an update, the APK opens in your browser from GitHub.</p>
+
+    <h2>Android permissions</h2>
+    <ul>
+      <li><strong>Internet:</strong> for the GitHub version check only.</li>
+      <li><strong>Notifications and vibration:</strong> for bill reminders, the optional Day in Review summary and savings goal alerts. These are created on the phone. There is no push notification service.</li>
+      <li><strong>Biometrics:</strong> Android's own fingerprint or face prompt, used to unlock the app and reveal card numbers. Thunder Wallet never receives your biometric data.</li>
+    </ul>
+    <p>Storage and media permissions are removed from the app. Files are imported and exported through Android's file picker and share sheet, so the app only sees files you choose.</p>
+
+    <h2>Exports and backups</h2>
+    <p>CSV exports, PDF reports and JSON backups are created on your phone and passed to the Android share sheet. Where they go next depends on the app you pick, such as Files, Google Drive or email. Backups are <strong>not encrypted</strong>, so store them somewhere private. Card details and your PIN are never included.</p>
+
+    <h2>Security measures and their limits</h2>
+    <p>Thunder Wallet offers an optional PIN with biometric unlock, increasing lockouts after repeated wrong PINs, automatic re-locking after 30 seconds in the background, blocked screenshots and a card vault that needs biometric or device-credential checks. These measures reduce risk, but no app can guarantee absolute security. A rooted, compromised or unpatched phone can undermine any app's protection. Whether Keystore keys are hardware-backed depends on your device.</p>
+    <p>To report a security problem, please open an issue on <a href="https://github.com/iamtejas23/thunder-wallet/issues" rel="noopener">GitHub</a> without including sensitive details, and ask for a private contact.</p>
+  </div>
+</section>
+
+<section class="section-alt" aria-labelledby="web-h">
+  <div class="wrap narrow">
+    <h2 id="web-h">This website</h2>
+    <ul>
+      <li>This site is hosted on GitHub Pages. GitHub receives standard request data, such as your IP address, when you visit. See the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub Privacy Statement</a>.</li>
+      <li>The site sets no cookies and uses no analytics, advertising pixels, third-party fonts or third-party scripts.</li>
+      <li>The <a href="../tools/">calculators</a> run entirely in your browser. Nothing you type is sent or saved.</li>
+      <li>Download links point to GitHub, which serves the APK file.</li>
+    </ul>
+    <p>If privacy-friendly, cookie-free visitor statistics are added in the future, this page will be updated before they are switched on.</p>
+    <div class="cta-box">
+      <h2>Private by design, free to try</h2>
+      <p>No account to create and nothing to opt out of.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/iamtejas23/thunder-wallet/releases/download/v3.1.3/thunder-wallet-v3.1.3.apk" data-download="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg> Download for Android</a>
+        <a class="btn btn-ghost" href="../guides/offline-expense-tracking/">Why offline tracking matters</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="../"><img src="../assets/img/favicon-32.png" width="32" height="32" alt=""> Thunder Wallet</a>
+        <p>Free, offline-first expense tracker for Android. No account, no cloud sync and no ads.</p>
+        <p>Thunder Wallet is a personal finance app. It is not a cryptocurrency or Lightning wallet.</p>
+      </div>
+      <div>
+        <h2>Product</h2>
+        <ul>
+          <li><a href="../features/">Features</a></li>
+          <li><a href="../download/">Download for Android</a></li>
+          <li><a href="../privacy/">Privacy</a></li>
+          <li><a href="../tools/">Free calculators</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Guides</h2>
+        <ul><li><a href="../guides/offline-expense-tracking/">Offline expense tracking</a></li><li><a href="../guides/monthly-budget-planning/">Monthly budget planning</a></li><li><a href="../guides/csv-expense-tracking/">CSV expense tracking</a></li><li><a href="../guides/recurring-bill-management/">Recurring bill management</a></li></ul>
+      </div>
+      <div>
+        <h2>Project</h2>
+        <ul>
+          <li><a href="https://github.com/iamtejas23/thunder-wallet" rel="noopener">Source code on GitHub</a></li>
+          <li><a href="https://github.com/iamtejas23/thunder-wallet/releases" rel="noopener">Release notes</a></li>
+          <li><a href="https://github.com/iamtejas23/thunder-wallet/issues" rel="noopener">Report a problem</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="legal">Current version: v3.1.3 (8 December 2026). The calculators and guides on this site are general information, not financial advice. &copy; 2026 Thunder Wallet.</p>
+  </div>
+</footer>
+</body>
+</html>

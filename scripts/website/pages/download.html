@@ -1,0 +1,106 @@
+<!--meta {
+ "path": "download/",
+ "title": "Download Thunder Wallet APK for Android (v3.1.3) | Install Guide",
+ "description": "Download the free Thunder Wallet APK v3.1.3 from GitHub. Install guide for Android 10 and later, SHA-256 checksum and safe update instructions.",
+ "nav": "download",
+ "software": true,
+ "crumbs": [["Download", "download/"]]
+} -->
+<div class="wrap page-hero">
+  {{crumbs}}
+  <div class="split">
+    <div>
+      <span class="eyebrow">Free download</span>
+      <h1>Download Thunder Wallet for Android</h1>
+      <p class="lead">Thunder Wallet is distributed as an APK file through its official GitHub Releases page. It is free, has no ads and needs {{min_android}} or later.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="{{apk_url}}" data-download="download-main">{{icon:download}} Download APK v{{version}}</a>
+        <a class="btn btn-ghost" href="{{latest}}" rel="noopener">Latest release on GitHub</a>
+      </div>
+      <p class="cta-note">{{size}} · released {{date_human}} · <a href="{{release_url}}" rel="noopener">release notes</a></p>
+    </div>
+    <figure class="illus">
+      <svg viewBox="0 0 420 220" role="img" aria-labelledby="dl-t dl-d">
+        <title id="dl-t">From GitHub to your phone</title>
+        <desc id="dl-d">Illustration: the APK file is downloaded from GitHub Releases and installed on an Android phone.</desc>
+        <rect x="20" y="60" width="130" height="100" rx="14" fill="#111827" stroke="#9BD8FF" stroke-width="2"/>
+        <text x="85" y="104" fill="#F0F4FF" font-size="15" font-weight="700" text-anchor="middle" font-family="DM Sans, sans-serif">GitHub</text>
+        <text x="85" y="126" fill="#9BD8FF" font-size="13" text-anchor="middle" font-family="DM Sans, sans-serif">Releases</text>
+        <path d="M155 110h95" stroke="#F5A623" stroke-width="3" stroke-dasharray="8 6"/>
+        <path d="m244 100 12 10-12 10" fill="none" stroke="#F5A623" stroke-width="3"/>
+        <text x="203" y="96" fill="#FCD34D" font-size="12" text-anchor="middle" font-family="DM Sans, sans-serif">.apk</text>
+        <rect x="270" y="20" width="110" height="180" rx="18" fill="#0D0F1C" stroke="#F0F4FF" stroke-width="2"/>
+        <rect x="300" y="70" width="50" height="50" rx="12" fill="#F5A623"/>
+        <path d="m328 78-12 20h9l-4 16 13-21h-9z" fill="#07080F"/>
+        <text x="325" y="150" fill="#F0F4FF" font-size="12" text-anchor="middle" font-family="DM Sans, sans-serif">Installed</text>
+      </svg>
+      <figcaption>Illustration. Not an app screenshot.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<section class="section-alt" aria-labelledby="det-h">
+  <div class="wrap narrow">
+    <h2 id="det-h">Release details</h2>
+    <div class="table-wrap kv"><table>
+      <caption class="sr-only">Thunder Wallet v{{version}} file details</caption>
+      <tbody>
+        <tr><th scope="row">Version</th><td>v{{version}}</td></tr>
+        <tr><th scope="row">Released</th><td>{{date_human}}</td></tr>
+        <tr><th scope="row">File name</th><td><code>thunder-wallet-v{{version}}.apk</code></td></tr>
+        <tr><th scope="row">Size</th><td>{{size}}</td></tr>
+        <tr><th scope="row">Requires</th><td>{{min_android}} or later</td></tr>
+        <tr><th scope="row">Package name</th><td><code>{{package}}</code></td></tr>
+        <tr><th scope="row">APK SHA-256</th><td><code>{{sha256}}</code></td></tr>
+        <tr><th scope="row">Signing certificate SHA-256</th><td><code>{{cert_sha256}}</code></td></tr>
+      </tbody>
+    </table></div>
+    <p>Only download Thunder Wallet from <a href="{{repo}}/releases" rel="noopener">github.com/iamtejas23/thunder-wallet/releases</a>. Copies on other websites may have been modified.</p>
+  </div>
+</section>
+
+<section aria-labelledby="inst-h">
+  <div class="wrap narrow">
+    <h2 id="inst-h">How to install the APK</h2>
+    <ol class="steps">
+      <li><h3>Download the file on your phone</h3><p>Tap <strong>Download APK</strong> above in your phone's browser. If the browser warns that the file type can be harmful, choose <strong>Download anyway</strong>.</p></li>
+      <li><h3>Open the downloaded file</h3><p>Tap the download notification or open it from <strong>Files → Downloads</strong>.</p></li>
+      <li><h3>Allow installs from this source</h3><p>Android asks for permission the first time. Tap <strong>Settings</strong>, turn on <strong>Allow from this source</strong> for your browser or file manager, then go back. The exact wording varies between phone makers.</p></li>
+      <li><h3>Tap Install</h3><p>Google Play Protect may show a warning because the app is not from the Play Store. Check that you downloaded it from the official GitHub page, then choose to install.</p></li>
+      <li><h3>Open Thunder Wallet</h3><p>Pick your currency, add a transaction and, if you like, turn on the PIN lock in Settings. You can turn the install permission off again afterwards.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section-alt" aria-labelledby="ver-h">
+  <div class="wrap narrow">
+    <h2 id="ver-h">Optional: verify the download</h2>
+    <p>To check that the file was not changed, compare its SHA-256 checksum with the value in the table above. On a computer:</p>
+    <ul>
+      <li><strong>Linux:</strong> <code>sha256sum thunder-wallet-v{{version}}.apk</code></li>
+      <li><strong>macOS:</strong> <code>shasum -a 256 thunder-wallet-v{{version}}.apk</code></li>
+      <li><strong>Windows (PowerShell):</strong> <code>Get-FileHash thunder-wallet-v{{version}}.apk -Algorithm SHA256</code></li>
+    </ul>
+    <p>Developers can also check the signing certificate with <code>apksigner verify --print-certs</code>. It should match the certificate SHA-256 shown above.</p>
+  </div>
+</section>
+
+<section aria-labelledby="upd-h">
+  <div class="wrap narrow">
+    <h2 id="upd-h">Updating</h2>
+    <p>Thunder Wallet tells you when a new version is available on GitHub. To update, download the new APK and install it over the existing app. <strong>Do not uninstall first</strong>: uninstalling deletes all your data. Releases are signed with the same key, so your transactions, budgets and cards are kept.</p>
+    <h3>If Android says "App not installed"</h3>
+    <p>This usually means the installed copy was signed with a different key, for example a test build. Back up first with <strong>Settings → Backup Data</strong> and keep the file safe. Card details are not part of backups, so note them separately. Then uninstall, install the new APK and use <strong>Restore Data</strong>. If you are unsure, <a href="{{repo}}/issues" rel="noopener">ask on GitHub</a> before uninstalling.</p>
+    <h3>Requirements and limitations</h3>
+    <ul>
+      <li>{{min_android}} or later. There is no iPhone version.</li>
+      <li>Not available on Google Play at the moment.</li>
+      <li>Every feature works offline after installation.</li>
+    </ul>
+    <div class="cta-box">
+      <h2>Ready to start?</h2>
+      <p>Read the <a href="{{root}}features/">feature overview</a> or the <a href="{{root}}privacy/">privacy details</a>, or install now.</p>
+      <div class="cta-row"><a class="btn btn-primary" href="{{apk_url}}" data-download="download-bottom">{{icon:download}} Download APK v{{version}}</a></div>
+    </div>
+  </div>
+</section>

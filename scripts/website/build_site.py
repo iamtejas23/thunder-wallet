@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+"""Build the static Thunder Wallet website into docs/ (served by GitHub Pages).
+
+Usage (from the repository root):  python3 scripts/website/build_site.py
+
+Page bodies live in scripts/website/pages/*.html. Each file starts with a
+metadata comment:   <!--meta { ...json... } -->
+The builder adds the shared <head>, SEO tags, JSON-LD, header and footer, and
+writes docs/<path>index.html. Only the Python standard library is used.
+
+To release a new app version, update RELEASE below, rebuild and commit docs/.
+"""
+import hashlib
+import json
+import re
+import sys
+from html import escape
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+PAGES = Path(__file__).resolve().parent / 'pages'
+DOCS = ROOT / 'docs'
+SITE = 'https://thunder.cloudgrains.com'
+REPO = 'https://github.com/iamtejas23/thunder-wallet'
+
+# Facts about the current production release. Verify against GitHub before changing.
+RELEASE = {
+    'version': '3.1.3',
+    'date': '2026-12-08',
+    'date_human': '8 December 2026',
+    'apk_url': f'{REPO}/releases/download/v3.1.3/thunder-wallet-v3.1.3.apk',
+    'release_url': f'{REPO}/releases/tag/v3.1.3',
+    'sha256': 'f530ad2c30aa6fb8fb3f98e465a3b71081669207d6e9126b4482b256b42adae9',
+    'cert_sha256': '9b8d9e6622c1d34613562a56f38b2158f62a3ff3d032b3e5ae3b06147ac9a324',
+    'size': '48.5 MB',
+    'min_android': 'Android 10',
+    'package': 'com.tejas8787.thunderwallet',
+}
+LATEST_URL = f'{REPO}/releases/latest'
+SEARCH_CONSOLE_TOKEN = 'EL7LhBf-fv5zMHBMOLp38OoUIS8XBA1Atx-Iv8m4waA'  # existing verification, keep
+POSITIONING = ('Thunder Wallet is a free, offline-first personal finance and expense tracking app for '
+               'Android. Track income and expenses, manage budgets and recurring bills, explore spending '
+               'analytics, export reports, and store card details in an on-device secure vault. No account, '
+               'no cloud sync and no ads.')
+
+ICONS = {
+    'offline': '<path d="M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5.1A15 15 0 0 1 22 8.8M5 12.6a10 10 0 0 1 5.2-2.6M16.8 10.9A10 10 0 0 1 19 12.6M8.5 16.4a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/>',
+    'shield': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+    'chart': '<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/>',
+    'pie': '<path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+    'file': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+    'bell': '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+    'target': '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    'card': '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+    'lock': '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    'download': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/>',
+    'github': '<path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3.1-.4 6.4-1.5 6.4-7A5.4 5.4 0 0 0 20 4.8 5 5 0 0 0 19.9 1S18.7.6 16 2.5a13.4 13.4 0 0 0-7 0C6.3.6 5.1 1 5.1 1A5 5 0 0 0 5 4.8a5.4 5.4 0 0 0-1.5 3.7c0 5.5 3.3 6.6 6.4 7A3.4 3.4 0 0 0 9 18.1V22"/>',
+    'wallet': '<path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.5"/>',
+    'calendar': '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    'calc': '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8"/>',
+    'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    'moon': '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',
+    'eye': '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    'refresh': '<path d="M21 12a9 9 0 0 1-15.4 6.4L3 16M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>',
+    'globe': '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/>',
+    'book': '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M6.5 17A2.5 2.5 0 0 0 4 19.5 2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+}
+
+
+def asset_version(rel):
+    """Short content hash so browsers fetch changed CSS/JS after a deploy."""
+    return hashlib.sha256((DOCS / rel).read_bytes()).hexdigest()[:10]
+
+
+def icon(name):
+    return ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'
+            f'{ICONS[name]}</svg>')
+
+
+NAV = [('features/', 'Features', 'features'), ('privacy/', 'Privacy', 'privacy'),
+       ('guides/', 'Guides', 'guides'), ('tools/', 'Tools', 'tools')]
+GUIDES = [
+    ('guides/offline-expense-tracking/', 'Offline expense tracking'),
+    ('guides/monthly-budget-planning/', 'Monthly budget planning'),
+    ('guides/csv-expense-tracking/', 'CSV expense tracking'),
+    ('guides/recurring-bill-management/', 'Recurring bill management'),
+]
+
+
+def header(root, active):
+    items = []
+    for href, label, key in NAV:
+        cur = ' aria-current="page"' if key == active else ''
+        items.append(f'<li><a href="{root}{href}"{cur}>{label}</a></li>')
+    cur = ' aria-current="page"' if active == 'download' else ''
+    items.append(f'<li><a class="btn btn-primary" href="{root}download/"{cur}>Download</a></li>')
+    return f'''<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <nav class="wrap nav" aria-label="Main">
+    <a class="brand" href="{root}"><img src="{root}assets/img/favicon-32.png" width="32" height="32" alt=""> Thunder Wallet</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <ul class="nav-links" id="nav-menu">
+      {"".join(items)}
+    </ul>
+  </nav>
+</header>'''
+
+
+def footer(root):
+    guides = ''.join(f'<li><a href="{root}{h}">{t}</a></li>' for h, t in GUIDES)
+    return f'''<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="{root}"><img src="{root}assets/img/favicon-32.png" width="32" height="32" alt=""> Thunder Wallet</a>
+        <p>Free, offline-first expense tracker for Android. No account, no cloud sync and no ads.</p>
+        <p>Thunder Wallet is a personal finance app. It is not a cryptocurrency or Lightning wallet.</p>
+      </div>
+      <div>
+        <h2>Product</h2>
+        <ul>
+          <li><a href="{root}features/">Features</a></li>
+          <li><a href="{root}download/">Download for Android</a></li>
+          <li><a href="{root}privacy/">Privacy</a></li>
+          <li><a href="{root}tools/">Free calculators</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Guides</h2>
+        <ul>{guides}</ul>
+      </div>
+      <div>
+        <h2>Project</h2>
+        <ul>
+          <li><a href="{REPO}" rel="noopener">Source code on GitHub</a></li>
+          <li><a href="{REPO}/releases" rel="noopener">Release notes</a></li>
+          <li><a href="{REPO}/issues" rel="noopener">Report a problem</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="legal">Current version: v{RELEASE['version']} ({RELEASE['date_human']}). The calculators and guides on this site are general information, not financial advice. &copy; 2026 Thunder Wallet.</p>
+  </div>
+</footer>'''
+
+
+def jsonld(meta, url):
+    org = {'@type': 'Organization', '@id': f'{SITE}/#organization', 'name': 'Thunder Wallet',
+           'url': f'{SITE}/', 'logo': {'@type': 'ImageObject', 'url': f'{SITE}/assets/img/icon-512.png',
+                                       'width': 512, 'height': 512},
+           'sameAs': [REPO]}
+    website = {'@type': 'WebSite', '@id': f'{SITE}/#website', 'url': f'{SITE}/', 'name': 'Thunder Wallet',
+               'description': 'Free, offline-first expense tracker for Android.', 'inLanguage': 'en',
+               'publisher': {'@id': f'{SITE}/#organization'}}
+    page = {'@type': 'WebPage', '@id': f'{url}#webpage', 'url': url, 'name': meta['title'],
+            'description': meta['description'], 'inLanguage': 'en',
+            'isPartOf': {'@id': f'{SITE}/#website'},
+            'primaryImageOfPage': {'@type': 'ImageObject', 'url': f'{SITE}/assets/img/og-image.png',
+                                   'width': 1200, 'height': 630}}
+    graph = [org, website, page]
+    if meta.get('crumbs') is not None:
+        items = [{'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': f'{SITE}/'}]
+        for i, (name, path) in enumerate(meta['crumbs'], start=2):
+            items.append({'@type': 'ListItem', 'position': i, 'name': name, 'item': f'{SITE}/{path}'})
+        graph.append({'@type': 'BreadcrumbList', '@id': f'{url}#breadcrumb', 'itemListElement': items})
+        page['breadcrumb'] = {'@id': f'{url}#breadcrumb'}
+    if meta.get('software'):
+        app = {'@type': 'SoftwareApplication', '@id': f'{SITE}/#app', 'name': 'Thunder Wallet',
+               'description': POSITIONING, 'applicationCategory': 'FinanceApplication',
+               'operatingSystem': f"{RELEASE['min_android']} or later",
+               'softwareVersion': RELEASE['version'], 'downloadUrl': RELEASE['apk_url'],
+               'installUrl': f'{SITE}/download/', 'fileSize': RELEASE['size'],
+               'releaseNotes': RELEASE['release_url'], 'isAccessibleForFree': True,
+               'image': f'{SITE}/assets/img/icon-512.png', 'url': f'{SITE}/',
+               'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'EUR'},
+               'publisher': {'@id': f'{SITE}/#organization'}}
+        graph.append(app)
+        page['about'] = {'@id': f'{SITE}/#app'}
+    if meta.get('type') == 'article':
+        art = {'@type': 'Article', '@id': f'{url}#article', 'headline': meta['h1'],
+               'description': meta['description'], 'datePublished': meta['published'],
+               'dateModified': meta.get('modified', meta['published']), 'inLanguage': 'en',
+               'image': f'{SITE}/assets/img/og-image.png', 'mainEntityOfPage': {'@id': f'{url}#webpage'},
+               'author': {'@id': f'{SITE}/#organization'}, 'publisher': {'@id': f'{SITE}/#organization'}}
+        graph.append(art)
+    return json.dumps({'@context': 'https://schema.org', '@graph': graph}, indent=1, ensure_ascii=False)
+
+
+def crumbs_html(meta, root):
+    if not meta.get('crumbs'):
+        return ''
+    parts = [f'<li><a href="{root}">Home</a></li>']
+    for i, (name, path) in enumerate(meta['crumbs']):
+        if i == len(meta['crumbs']) - 1:
+            parts.append(f'<li aria-current="page">{escape(name)}</li>')
+        else:
+            parts.append(f'<li><a href="{root}{path}">{escape(name)}</a></li>')
+    return f'<nav class="crumbs" aria-label="Breadcrumb"><ol>{"".join(parts)}</ol></nav>'
+
+
+def render(src):
+    m = re.match(r'\s*<!--meta\s*(\{.*?\})\s*-->\s*', src, re.S)
+    if not m:
+        raise SystemExit('missing metadata comment')
+    meta = json.loads(m.group(1))
+    body = src[m.end():]
+    path = meta['path']
+    is404 = meta.get('type') == '404'
+    root = '/' if is404 else ('../' * path.count('/') or './')
+    url = f'{SITE}/{path}'
+
+    def sub(mm):
+        key = mm.group(1)
+        if key == 'root':
+            return root
+        if key == 'latest':
+            return LATEST_URL
+        if key == 'repo':
+            return REPO
+        if key == 'positioning':
+            return POSITIONING
+        if key == 'crumbs':
+            return crumbs_html(meta, root)
+        if key.startswith('icon:'):
+            return icon(key[5:])
+        if key in RELEASE:
+            return RELEASE[key]
+        raise SystemExit(f'unknown placeholder {key} in {path}')
+    body = re.sub(r'\{\{([a-z0-9_:]+)\}\}', sub, body)
+
+    title, desc = escape(meta['title']), escape(meta['description'])
+    og_type = 'article' if meta.get('type') == 'article' else 'website'
+    canonical = '' if is404 else f'<link rel="canonical" href="{url}">\n'
+    verify = (f'<meta name="google-site-verification" content="{SEARCH_CONSOLE_TOKEN}">\n'
+              if path == '' else '')
+    article_meta = ''
+    if og_type == 'article':
+        article_meta = (f'<meta property="article:published_time" content="{meta["published"]}">\n'
+                        f'<meta property="article:modified_time" content="{meta.get("modified", meta["published"])}">\n')
+    ld = '' if is404 else f'<script type="application/ld+json">\n{jsonld(meta, url)}\n</script>\n'
+    extra_js = ''.join(f'<script src="{root}assets/js/{s}?v={asset_version("assets/js/" + s)}" defer></script>\n'
+                       for s in meta.get('scripts', []))
+    og_img = f'{SITE}/assets/img/og-image.png'
+    return f'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{desc}">
+{canonical}<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#07080F">
+<meta name="color-scheme" content="dark">
+{verify}<link rel="icon" href="{root}assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="{root}assets/img/apple-touch-icon.png">
+<link rel="manifest" href="{root}site.webmanifest">
+<link rel="preload" href="{root}assets/fonts/DMSans_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="{root}assets/css/site.css?v={asset_version('assets/css/site.css')}">
+<meta property="og:type" content="{og_type}">
+<meta property="og:site_name" content="Thunder Wallet">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{desc}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{og_img}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Thunder Wallet logo with the text: free, offline-first expense tracker for Android">
+<meta property="og:locale" content="en_GB">
+{article_meta}<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{title}">
+<meta name="twitter:description" content="{desc}">
+<meta name="twitter:image" content="{og_img}">
+<meta name="twitter:image:alt" content="Thunder Wallet logo with the text: free, offline-first expense tracker for Android">
+{ld}<script src="{root}assets/js/site.js?v={asset_version('assets/js/site.js')}" defer></script>
+{extra_js}</head>
+<body>
+{header(root, meta.get('nav'))}
+<main id="main">
+{body.strip()}
+</main>
+{footer(root)}
+</body>
+</html>
+''', meta
+
+
+def main():
+    built = []
+    for f in sorted(PAGES.glob('*.html')):
+        html, meta = render(f.read_text(encoding='utf-8'))
+        out = DOCS / '404.html' if meta.get('type') == '404' else DOCS / meta['path'] / 'index.html'
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(html, encoding='utf-8')
+        built.append((meta, out))
+        print(f'built {out.relative_to(ROOT)}')
+    # Sitemap: real canonical URLs only, no fragments, no 404 page.
+    urls = []
+    for meta, _ in built:
+        if meta.get('type') == '404':
+            continue
+        lastmod = meta.get('modified', meta.get('published', RELEASE['date']))
+        urls.append(f'  <url>\n    <loc>{SITE}/{meta["path"]}</loc>\n    <lastmod>{lastmod}</lastmod>\n  </url>')
+    urls.sort(key=lambda u: (u.count('/'), u))
+    (DOCS / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n'
+                                      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                                      + '\n'.join(urls) + '\n</urlset>\n', encoding='utf-8')
+    print(f'built docs/sitemap.xml ({len(urls)} URLs)')
+
+
+if __name__ == '__main__':
+    sys.exit(main())
