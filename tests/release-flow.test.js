@@ -220,14 +220,43 @@ describe('release scripts: static safety', () => {
   });
 });
 
-describe('android-release workflow: publishing gates', () => {
+// Helpers to read the workflow as text, split by job and by step.
+function wfJobs(wf) {
+  const body = wf.slice(wf.indexOf('\njobs:\n') + 7);
+  const jobs = {};
+  const re = /^ {2}([A-Za-z0-9_-]+):\n/gm;
+  const marks = [...body.matchAll(re)];
+  marks.forEach((m, i) => { jobs[m[1]] = body.slice(m.index, i + 1 < marks.length ? marks[i + 1].index : undefined); });
+  return jobs;
+}
+function wfStep(text, name) {
+  const start = text.indexOf(`- name: ${name}\n`);
+  assert.ok(start >= 0, `missing step ${name}`);
+  const next = text.indexOf('\n      - name: ', start + 1);
+  return text.slice(start, next < 0 ? undefined : next);
+}
+function wfRunScript(text, name) {
+  const lines = wfStep(text, name).split('\n');
+  const i = lines.findIndex((l) => /^\s*run: \|/.test(l));
+  assert.ok(i >= 0, `no run script in ${name}`);
+  const indent = lines[i].search(/\S/);
+  const out = [];
+  for (const l of lines.slice(i + 1)) {
+    if (l.trim() && l.search(/\S/) <= indent) break;
+    out.push(l.slice(indent + 2));
+  }
+  return out.join('\n');
+}
+
+describe('android-release workflow: jobs, tokens and publishing gates', () => {
   const wf = read(WORKFLOW);
-  const step = (name) => {
-    const start = wf.indexOf(`- name: ${name}\n`);
-    assert.ok(start > 0, `missing step ${name}`);
-    const next = wf.indexOf('\n      - name: ', start + 1);
-    return wf.slice(start, next < 0 ? undefined : next);
-  };
+  const jobs = wfJobs(wf);
+  const build = jobs['build-release-apk'];
+  const publish = jobs['publish-release'];
+
+  test('exactly two jobs: build and publish', () => {
+    assert.deepEqual(Object.keys(jobs), ['build-release-apk', 'publish-release']);
+  });
 
   test('triggers only on vX.Y.Z tags; manual runs take no release input', () => {
     assert.match(wf, /push:\n {4}tags:\n {6}- 'v\[0-9\]\+\.\[0-9\]\+\.\[0-9\]\+'\n/);
@@ -235,54 +264,79 @@ describe('android-release workflow: publishing gates', () => {
     assert.doesNotMatch(wf, /branches:/);
     assert.doesNotMatch(wf, /release_tag|inputs\./);
     assert.match(wf, /^ {2}workflow_dispatch:\n\n/m);
-  });
-
-  test('default token permission is read-only and runs are serialised per ref', () => {
-    assert.match(wf, /^permissions:\n {2}contents: read\n/m);
     assert.match(wf, /concurrency:\n {2}group: android-release-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: false/);
   });
 
-  test('eligibility is verified before dependencies or signing secrets are used', () => {
-    const order = ['Checkout repository', 'Verify release eligibility', 'Verify release version matches tag', 'Setup Node.js', 'Install dependencies', 'Configure release signing', 'Build lightweight APK', 'Publish APK to GitHub Release']
-      .map((n) => wf.indexOf(`- name: ${n}\n`));
+  test('token permissions: read by default, read in build, write only in publish', () => {
+    assert.match(wf, /^permissions:\n {2}contents: read\n\n/m);
+    assert.match(build, /\n {4}permissions:\n {6}contents: read\n\n/);
+    assert.match(publish, /\n {4}permissions:\n {6}contents: write\n\n/);
+    const code = wf.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+    assert.equal((code.match(/: write\b/g) || []).length, 1, 'only one write scope in the whole workflow');
+    assert.doesNotMatch(wf, /write-all|read-all|id-token|actions: write|packages: write/);
+  });
+
+  test('build checkout does not persist the token; publish has no checkout', () => {
+    assert.match(wfStep(build, 'Checkout repository'), /fetch-depth: 0\n\s+# [^\n]*\n\s+persist-credentials: false/);
+    assert.equal((wf.match(/actions\/checkout@/g) || []).length, 1);
+    assert.doesNotMatch(publish, /actions\/checkout|actions\/cache|setup-node|setup-java/);
+  });
+
+  test('publish job never runs project code and never sees signing secrets', () => {
+    assert.doesNotMatch(publish, /\bnpm\b|\bnpx\b|\bnode\b|gradlew|\byarn\b|\.\/|bash scripts|scripts\/|require\(/);
+    assert.doesNotMatch(publish, /RELEASE_KEY|keystore/i);
+    assert.doesNotMatch(publish, /git (tag|push|fetch|clone|config)/);
+    for (const name of ['RELEASE_KEYSTORE_BASE64', 'RELEASE_KEYSTORE_PASSWORD', 'RELEASE_KEY_ALIAS', 'RELEASE_KEY_PASSWORD']) {
+      assert.match(build, new RegExp(`${name}: \\$\\{\\{ secrets\\.${name} \\}\\}`));
+    }
+    // GITHUB_TOKEN is handed only to the two GitHub API steps of the publish job.
+    assert.doesNotMatch(build, /GITHUB_TOKEN|GH_TOKEN|github\.token/);
+    assert.equal((publish.match(/GH_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}/g) || []).length, 2);
+  });
+
+  test('publish runs only after build, only for pushed tags', () => {
+    assert.match(publish, /\n {4}needs: build-release-apk\n {4}if: github\.event_name == 'push' && startsWith\(github\.ref, 'refs\/tags\/'\)\n/);
+    assert.doesNotMatch(build, /Publish APK|gh release/);
+  });
+
+  test('build uploads only the APK and exports its hash and versions', () => {
+    const upload = wfStep(build, 'Upload APK artifact');
+    assert.match(upload, /name: thunder-wallet-release-apk\n\s+path: release\/\*\.apk\n\s+if-no-files-found: error/);
+    assert.match(build, /- name: Prepare APK asset[\s\S]*mkdir -p release\n\s+cp android\/app\/build\/outputs\/apk\/release\/app-release\.apk "release\/\$\{APK_NAME\}"/);
+    for (const out of ['commit', 'tag', 'apk_name', 'apk_sha256', 'version_code', 'version_name']) {
+      assert.match(build, new RegExp(`\\n {6}${out}: \\$\\{\\{ steps\\.\\w+\\.outputs\\.${out} \\}\\}`), out);
+      assert.match(publish, new RegExp(`: \\$\\{\\{ needs\\.build-release-apk\\.outputs\\.${out} \\}\\}`), out);
+    }
+    assert.match(wfStep(publish, 'Download APK artifact'), /actions\/download-artifact@[0-9a-f]{40} # v4\.3\.0\n\s+with:\n\s+name: thunder-wallet-release-apk\n\s+path: release/);
+  });
+
+  test('eligibility runs on every run, before dependencies or secrets', () => {
+    const s = wfStep(build, 'Verify release eligibility');
+    assert.doesNotMatch(s, /\n\s+if:/, 'must not be skipped for manual runs');
+    const order = ['Checkout repository', 'Verify release eligibility', 'Verify release version matches tag', 'Setup Node.js', 'Install dependencies', 'Configure release signing', 'Build lightweight APK', 'Upload APK artifact', 'Remove signing material']
+      .map((n) => build.indexOf(`- name: ${n}\n`));
     assert.ok(order.every((i) => i > 0), JSON.stringify(order));
     assert.deepEqual([...order].sort((a, b) => a - b), order);
+    const script = wfRunScript(build, 'Verify release eligibility');
+    assert.ok(script.indexOf('merge-base --is-ancestor "$RUN_COMMIT"') < script.indexOf('refs/tags/*'), 'master check comes before the tag-only branch');
   });
 
-  test('eligibility step checks tag format, tag commit, master ancestry and versionCode increase', () => {
-    const s = step('Verify release eligibility');
-    assert.match(s, /if: startsWith\(github\.ref, 'refs\/tags\/'\)/);
-    assert.match(s, /\^v\(0\|\[1-9\]\[0-9\]\*\)\\\.\(0\|\[1-9\]\[0-9\]\*\)\\\.\(0\|\[1-9\]\[0-9\]\*\)\$/);
-    assert.match(s, /TAG_COMMIT" != "\$RUN_COMMIT"/);
-    assert.match(s, /git fetch --no-tags origin \+refs\/heads\/master:refs\/remotes\/origin\/master/);
-    assert.match(s, /git merge-base --is-ancestor "\$RUN_COMMIT" refs\/remotes\/origin\/master/);
-    assert.match(s, /\(\( CODE <= PREV_CODE \)\)/);
-    assert.match(s, /is not newer than the latest release/);
-    assert.match(s, /does not contain the previous release/);
-  });
-
-  test('publishing happens only for pushed tags and never creates or moves tags', () => {
-    const s = step('Publish APK to GitHub Release');
-    assert.match(s, /if: github\.event_name == 'push' && startsWith\(github\.ref, 'refs\/tags\/'\)/);
-    assert.doesNotMatch(wf, /git tag (?!--list 'v\*' \|)|git push|git config user|gh release (delete|edit)/);
-    assert.match(s, /git ls-remote --tags origin/);
-    assert.match(s, /REMOTE_COMMIT" != "\$RUN_COMMIT"/);
-    assert.match(s, /--verify-tag/);
-    assert.doesNotMatch(s, /--target/);
+  test('publish steps keep the overwrite refusal and --verify-tag', () => {
+    const s = wfStep(publish, 'Publish APK to GitHub Release');
     assert.match(s, /Refusing to overwrite a published APK/);
+    assert.match(s, /--verify-tag/);
+    assert.doesNotMatch(s, /--target|--clobber/);
   });
 
-  test('signing identity, package and secrets safeguards are unchanged', () => {
-    assert.match(wf, /EXPECTED_SIGNING_CERT_SHA256: 9b8d9e6622c1d34613562a56f38b2158f62a3ff3d032b3e5ae3b06147ac9a324/);
-    assert.match(wf, /EXPECTED_APPLICATION_ID: com\.tejas8787\.thunderwallet/);
-    for (const name of ['RELEASE_KEYSTORE_BASE64', 'RELEASE_KEYSTORE_PASSWORD', 'RELEASE_KEY_ALIAS', 'RELEASE_KEY_PASSWORD']) {
-      assert.match(wf, new RegExp(`${name}: \\$\\{\\{ secrets\\.${name} \\}\\}`));
-    }
-    assert.match(step('Verify APK signer, package and version'), /apksigner/);
-    assert.match(wf, /name: Remove signing material\n\s+if: always\(\)/);
+  test('signing identity, package and cleanup safeguards are unchanged', () => {
+    assert.equal((wf.match(/EXPECTED_SIGNING_CERT_SHA256: 9b8d9e6622c1d34613562a56f38b2158f62a3ff3d032b3e5ae3b06147ac9a324\n/g) || []).length, 2);
+    assert.equal((wf.match(/EXPECTED_APPLICATION_ID: com\.tejas8787\.thunderwallet\n/g) || []).length, 2);
+    assert.match(wfStep(build, 'Verify APK signer, package and version'), /apksigner/);
+    assert.match(build, /name: Remove signing material\n\s+if: always\(\)/);
+    assert.ok(build.indexOf('- name: Remove signing material') > build.indexOf('- name: Upload APK artifact'));
   });
 
-  test('workflow run scripts are valid bash', () => {
+  test('all workflow run scripts are valid bash', () => {
     const lines = wf.split('\n');
     let buf = null; let indent = 0; const scripts = [];
     for (const line of lines) {
@@ -292,10 +346,237 @@ describe('android-release workflow: publishing gates', () => {
       if (buf) buf.push(line);
     }
     if (buf) scripts.push(buf.join('\n'));
-    assert.ok(scripts.length >= 8);
+    assert.ok(scripts.length >= 11, String(scripts.length));
     for (const s of scripts) {
       const r = spawnSync('bash', ['-n'], { input: s, encoding: 'utf8' });
       assert.equal(r.status, 0, `${r.stderr}\n${s}`);
+    }
+  });
+});
+
+// The workflow's own bash, executed against temp repos and stub tools.
+describe('android-release workflow: scripts executed', () => {
+  const wf = read(WORKFLOW);
+  const jobs = wfJobs(wf);
+  let tmp;
+  before(() => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tw-release-wf-')); });
+  after(() => { if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
+  const git = (cwd, args) => execFileSync('git', args, { cwd, env: GIT_ENV, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const bash = (script, cwd, env) => {
+    const r = spawnSync('bash', ['-c', script], { cwd, env: { ...GIT_ENV, ...env }, encoding: 'utf8' });
+    return { status: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+  const writeVersion = (dir, version, code) => {
+    const files = fixtureFiles(version, code);
+    for (const [k, f] of Object.entries(lib.VERSION_FILES)) {
+      fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+      fs.writeFileSync(path.join(dir, f), files[k]);
+    }
+  };
+
+  describe('eligibility (tag and manual runs)', () => {
+    let runner; let main; let side; let bumped;
+    const eligibility = wfRunScript(jobs['build-release-apk'], 'Verify release eligibility');
+    const run = (ref, sha) => {
+      const output = path.join(runner, '..', 'gh-output');
+      fs.writeFileSync(output, '');
+      git(runner, ['checkout', '-q', '--detach', sha]);
+      const r = bash(eligibility, runner, {
+        GITHUB_REF: ref, GITHUB_REF_NAME: ref.replace(/^refs\/(heads|tags)\//, ''), GITHUB_SHA: sha, GITHUB_OUTPUT: output,
+      });
+      return { ...r, output: fs.readFileSync(output, 'utf8') };
+    };
+
+    before(() => {
+      const dir = path.join(tmp, 'elig');
+      const work = path.join(dir, 'work');
+      fs.mkdirSync(work, { recursive: true });
+      git(dir, ['init', '--bare', '-q', '-b', 'master', 'origin.git']);
+      git(work, ['init', '-q', '-b', 'master']);
+      writeVersion(work, '3.1.3', 33);
+      git(work, ['add', '.']);
+      git(work, ['commit', '-qm', '3.1.3']);
+      git(work, ['tag', '-a', 'v3.1.3', '-m', 'v3.1.3']);
+      writeVersion(work, '3.1.4', 34);
+      git(work, ['commit', '-qam', '3.1.4']);
+      bumped = git(work, ['rev-parse', 'HEAD']);
+      git(work, ['tag', '-a', 'v3.1.4', '-m', 'v3.1.4']);
+      git(work, ['switch', '-qc', 'feature']);
+      fs.writeFileSync(path.join(work, 'x.txt'), 'unreviewed\n');
+      git(work, ['add', '.']);
+      git(work, ['commit', '-qm', 'unreviewed']);
+      side = git(work, ['rev-parse', 'HEAD']);
+      git(work, ['push', '-q', path.join(dir, 'origin.git'), 'master', 'feature', '--tags']);
+      main = bumped;
+      // Like actions/checkout with fetch-depth 0: all branches and tags.
+      runner = path.join(dir, 'runner');
+      git(dir, ['clone', '-q', 'origin.git', 'runner']);
+    });
+
+    test('manual run on a master commit builds (artifact only) and exports the commit', () => {
+      const r = run('refs/heads/master', main);
+      assert.equal(r.status, 0, r.out);
+      assert.match(r.out, /APK artifact only, nothing is published/);
+      assert.equal(r.output.trim(), `commit=${main}`);
+    });
+
+    test('manual run on an unmerged branch is refused before anything is built', () => {
+      const r = run('refs/heads/feature', side);
+      assert.equal(r.status, 1, r.out);
+      assert.match(r.out, /is not on master/);
+      assert.equal(r.output, '');
+    });
+
+    test('manual run fails closed when origin/master is missing', () => {
+      git(runner, ['update-ref', '-d', 'refs/remotes/origin/master']);
+      try {
+        const r = run('refs/heads/master', main);
+        assert.equal(r.status, 1);
+        assert.match(r.out, /origin\/master is not available/);
+      } finally {
+        git(runner, ['update-ref', 'refs/remotes/origin/master', main]);
+      }
+    });
+
+    test('tag run on a merged, newer commit is eligible', () => {
+      const r = run('refs/tags/v3.1.4', main);
+      assert.equal(r.status, 0, r.out);
+      assert.match(r.out, /Release eligibility verified: v3\.1\.4 at [0-9a-f]{40} \(previous: v3\.1\.3, versionCode 34\)/);
+    });
+
+    test('tag run on an unmerged commit is refused', () => {
+      git(runner, ['tag', 'v3.1.5', side]);
+      try {
+        const r = run('refs/tags/v3.1.5', side);
+        assert.equal(r.status, 1);
+        assert.match(r.out, /is not on master/);
+      } finally {
+        execFileSync('git', ['tag', '-d', 'v3.1.5'], { cwd: runner, env: GIT_ENV, stdio: 'ignore' }); // temp repo only
+      }
+    });
+
+    test('tag run whose tag points elsewhere is refused', () => {
+      const first = git(runner, ['rev-parse', 'v3.1.3^{commit}']);
+      const r = run('refs/tags/v3.1.4', first);
+      assert.equal(r.status, 1);
+      assert.match(r.out, /points at/);
+    });
+
+    test('tag run for an older version is refused', () => {
+      const first = git(runner, ['rev-parse', 'v3.1.3^{commit}']);
+      git(runner, ['tag', 'v3.1.2', first]);
+      try {
+        const r = run('refs/tags/v3.1.2', first);
+        assert.equal(r.status, 1);
+        assert.match(r.out, /v3\.1\.2 is not newer than the latest release v3\.1\.4/);
+      } finally {
+        execFileSync('git', ['tag', '-d', 'v3.1.2'], { cwd: runner, env: GIT_ENV, stdio: 'ignore' }); // temp repo only
+      }
+    });
+  });
+
+  describe('publish: artifact verification', () => {
+    const script = wfRunScript(jobs['publish-release'], 'Verify APK artifact');
+    const CERT = '9b8d9e6622c1d34613562a56f38b2158f62a3ff3d032b3e5ae3b06147ac9a324';
+    let n = 0;
+
+    function setup({ signer = CERT, pkg = 'com.tejas8787.thunderwallet', code = '34', name = '3.1.4', extraFile = false } = {}) {
+      n += 1;
+      const dir = path.join(tmp, `artifact-${n}`);
+      const tools = path.join(dir, 'sdk', 'build-tools', '35.0.0');
+      fs.mkdirSync(tools, { recursive: true });
+      fs.mkdirSync(path.join(dir, 'release'));
+      fs.writeFileSync(path.join(tools, 'apksigner'), `#!/bin/sh\n[ "$2" = "--print-certs" ] && echo "Signer #1 certificate SHA-256 digest: ${signer}"\nexit 0\n`, { mode: 0o755 });
+      fs.writeFileSync(path.join(tools, 'aapt2'), `#!/bin/sh\necho "package: name='${pkg}' versionCode='${code}' versionName='${name}' platformBuildVersionName='15'"\n`, { mode: 0o755 });
+      const apk = path.join(dir, 'release', 'thunder-wallet-v3.1.4.apk');
+      fs.writeFileSync(apk, 'fake apk bytes');
+      if (extraFile) fs.writeFileSync(path.join(dir, 'release', 'keystore.properties'), 'x');
+      const sha = execFileSync('sha256sum', [apk], { encoding: 'utf8' }).split(' ')[0];
+      return { dir, sha };
+    }
+    const env = (dir, sha, over = {}) => ({
+      ANDROID_HOME: path.join(dir, 'sdk'),
+      GITHUB_REF_NAME: 'v3.1.4',
+      EXPECTED_SIGNING_CERT_SHA256: CERT,
+      EXPECTED_APPLICATION_ID: 'com.tejas8787.thunderwallet',
+      BUILT_COMMIT: 'a'.repeat(40),
+      TAG_NAME: 'v3.1.4',
+      APK_NAME: 'thunder-wallet-v3.1.4.apk',
+      APK_SHA256: sha,
+      VERSION_CODE: '34',
+      VERSION_NAME: '3.1.4',
+      ...over,
+    });
+
+    test('accepts the APK the build job produced', () => {
+      const { dir, sha } = setup();
+      const r = bash(script, dir, env(dir, sha));
+      assert.equal(r.status, 0, r.out);
+      assert.match(r.out, /Artifact verified/);
+    });
+
+    const refusals = [
+      ['hash differs from the build output', {}, { APK_SHA256: '0'.repeat(64) }, /differs from the built APK/],
+      ['extra file in the artifact', { extraFile: true }, {}, /must contain only/],
+      ['tag output differs from this run', {}, { TAG_NAME: 'v3.1.5', APK_NAME: 'thunder-wallet-v3.1.5.apk', VERSION_NAME: '3.1.5' }, /does not match this tag run/],
+      ['missing commit output', {}, { BUILT_COMMIT: '' }, /did not report the verified commit/],
+      ['unexpected APK name', {}, { APK_NAME: 'other.apk' }, /do not match/],
+      ['wrong signer', { signer: 'f'.repeat(64) }, {}, /do not match the established certificate/],
+      ['wrong package', { pkg: 'com.example.other' }, {}, /Package com\.example\.other/],
+      ['versionCode differs', { code: '33' }, {}, /versionCode 33 != built 34/],
+      ['versionName differs', { name: '3.1.3' }, {}, /versionName 3\.1\.3 != built 3\.1\.4/],
+    ];
+    for (const [label, opts, over, re] of refusals) {
+      test(`refuses: ${label}`, () => {
+        const { dir, sha } = setup(opts);
+        const r = bash(script, dir, env(dir, sha, over));
+        assert.equal(r.status, 1, r.out);
+        assert.match(r.out, re);
+      });
+    }
+  });
+
+  describe('publish: tag and commit re-verified on GitHub', () => {
+    const script = wfRunScript(jobs['publish-release'], 'Verify tag and commit on GitHub');
+    const COMMIT = 'c'.repeat(40);
+    function stubGh({ ref = `commit ${COMMIT}`, tagObj = `commit ${COMMIT}`, status = 'ahead', fail = false } = {}) {
+      const dir = fs.mkdtempSync(path.join(tmp, 'gh-'));
+      fs.writeFileSync(path.join(dir, 'gh'), [
+        '#!/bin/sh',
+        fail ? 'echo "HTTP 404" >&2; exit 1' : '',
+        'case "$2" in',
+        `  */git/ref/tags/*) echo "${ref}" ;;`,
+        `  */git/tags/*) echo "${tagObj}" ;;`,
+        `  */compare/*) echo "${status}" ;;`,
+        '  *) exit 9 ;;',
+        'esac',
+      ].join('\n'), { mode: 0o755 });
+      return dir;
+    }
+    const runWith = (gh) => bash(script, tmp, {
+      PATH: `${gh}:${process.env.PATH}`, GITHUB_REPOSITORY: 'owner/repo', TAG_NAME: 'v3.1.4', BUILT_COMMIT: COMMIT,
+    });
+
+    test('accepts a lightweight or annotated tag on the built commit that is on master', () => {
+      for (const opts of [{}, { ref: `tag ${'d'.repeat(40)}` }, { status: 'identical' }]) {
+        const r = runWith(stubGh(opts));
+        assert.equal(r.status, 0, r.out);
+      }
+    });
+
+    const refusals = [
+      ['tag moved to another commit', { ref: `commit ${'e'.repeat(40)}` }, /not the built commit/],
+      ['annotated tag peels to another commit', { ref: `tag ${'d'.repeat(40)}`, tagObj: `commit ${'e'.repeat(40)}` }, /not the built commit/],
+      ['commit no longer on master', { status: 'diverged' }, /no longer on master/],
+      ['commit ahead of master', { status: 'behind' }, /no longer on master/],
+      ['GitHub API failure', { fail: true }, /Could not read tag v3\.1\.4 from GitHub\. Not publishing/],
+    ];
+    for (const [label, opts, re] of refusals) {
+      test(`refuses: ${label}`, () => {
+        const r = runWith(stubGh(opts));
+        assert.equal(r.status, 1, r.out);
+        assert.match(r.out, re);
+      });
     }
   });
 });
