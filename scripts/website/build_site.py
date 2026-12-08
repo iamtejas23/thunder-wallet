@@ -98,7 +98,7 @@ def header(root, active):
     return f'''<a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <nav class="wrap nav" aria-label="Main">
-    <a class="brand" href="{root}"><img src="{root}assets/img/favicon-32.png" width="32" height="32" alt=""> Thunder Wallet</a>
+    <a class="brand" href="{root}"><img src="{root}assets/img/favicon-32.png" srcset="{root}assets/img/favicon-32.png 1x, {root}assets/img/icon-64.webp 2x, {root}assets/img/icon-96.webp 3x" width="32" height="32" alt=""> Thunder Wallet</a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
     <ul class="nav-links" id="nav-menu">
       {"".join(items)}
@@ -113,7 +113,7 @@ def footer(root):
   <div class="wrap">
     <div class="foot-grid">
       <div>
-        <a class="brand" href="{root}"><img src="{root}assets/img/favicon-32.png" width="32" height="32" alt=""> Thunder Wallet</a>
+        <a class="brand" href="{root}"><img src="{root}assets/img/favicon-32.png" srcset="{root}assets/img/favicon-32.png 1x, {root}assets/img/icon-64.webp 2x, {root}assets/img/icon-96.webp 3x" width="32" height="32" alt=""> Thunder Wallet</a>
         <p>Free, offline-first expense tracker for Android. No account, no cloud sync and no ads.</p>
         <p>Thunder Wallet is a personal finance app. It is not a cryptocurrency or Lightning wallet.</p>
       </div>
@@ -254,7 +254,8 @@ def render(src):
 {verify}<link rel="icon" href="{root}assets/img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="{root}assets/img/apple-touch-icon.png">
 <link rel="manifest" href="{root}site.webmanifest">
-<link rel="preload" href="{root}assets/fonts/DMSans_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="{root}assets/fonts/DMSans_400Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{root}assets/fonts/DMSans_700Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{root}assets/css/site.css?v={asset_version('assets/css/site.css')}">
 <meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="Thunder Wallet">

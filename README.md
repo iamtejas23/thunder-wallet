@@ -24,11 +24,17 @@
 1. On your phone, download `thunder-wallet-vX.Y.Z.apk` from the [latest release](https://github.com/iamtejas23/thunder-wallet/releases/latest).
 2. Open the file and allow your browser or file manager to install unknown apps when Android asks.
 3. Tap **Install**. Play Protect may ask you to confirm, because the app is not from Google Play.
-4. To update later, install the new APK **over** the existing app. Do not uninstall first, because uninstalling deletes all local data.
+4. To update from **v3.1.1 or later**, install the new APK **over** the existing app. Do not uninstall: uninstalling deletes all local data.
 
 The [download page](https://thunder.cloudgrains.com/download/) lists the SHA-256 checksum and signing certificate for the current release.
 
-> **Before any update or phone change, back up:** **Settings → Backup Data**. If Android says "App not installed", the installed copy was signed with a different key. Back up, uninstall, install the new APK and use **Restore Data**. Card details are not part of backups.
+> **Upgrading from v3.1.0 or earlier?** Those versions were signed with different certificates, so the current APK cannot be installed over them ("App not installed"). Uninstalling **permanently deletes all app data**, so in this order:
+> 1. In the old version, use **Settings → Backup Data** and save the file outside the app.
+> 2. Check that the backup file exists and is not empty.
+> 3. Record your card details separately. Cards and the PIN are **not** included in backups.
+> 4. Only then uninstall, install the new APK and use **Settings → Restore Data**.
+>
+> v3.1.1, v3.1.2 and v3.1.3 share the current release certificate, so updates from v3.1.1 onwards install in place.
 
 ---
 
@@ -41,7 +47,7 @@ The [download page](https://thunder.cloudgrains.com/download/) lists the SHA-256
 
 **Budgets and goals**
 - Monthly budget, per-category budgets and a daily spending limit
-- Savings goals with progress tracking and a goal-reached notification, plus a savings tracker
+- Savings goals with progress tracking and an in-app celebration screen when a goal is reached, plus a savings tracker
 
 **Bills**
 - Recurring bills repeating every 1, 2, 3, 6 or 12 months, or every N days
@@ -92,7 +98,7 @@ When a new version is released, update `RELEASE` in `scripts/website/build_site.
 | Framework | React Native 0.86 + Expo SDK 57 |
 | Navigation | React Navigation (Bottom Tabs) |
 | Storage | AsyncStorage + expo-secure-store (Android Keystore) |
-| Notifications | expo-notifications (calendar triggers, exact alarms) |
+| Notifications | expo-notifications (scheduled local notifications) |
 | Biometrics | expo-local-authentication |
 | Graphics | react-native-svg (mesh backgrounds, splash) |
 | Build | GitHub Actions → signed APK on GitHub Releases |

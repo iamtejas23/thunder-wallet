@@ -90,7 +90,7 @@
       <div class="card"><h3><span class="icon">{{icon:file}}</span>CSV and PDF</h3><p>Import a CSV exported from your bank, export your transactions to CSV, or create a PDF report to keep or print.</p></div>
       <div class="card"><h3><span class="icon">{{icon:bell}}</span>Recurring bills</h3><p>Track rent, phone and subscriptions with due dates, paid status and reminders the day before and on the day.</p></div>
       <div class="card"><h3><span class="icon">{{icon:pie}}</span>Spending analytics</h3><p>See where your money goes by category, compare periods, spot patterns and try a what-if simulator.</p></div>
-      <div class="card"><h3><span class="icon">{{icon:target}}</span>Budgets and goals</h3><p>Set a monthly budget, budgets per category and a daily limit. Track savings goals and get a note when you reach one.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:target}}</span>Budgets and goals</h3><p>Set a monthly budget, budgets per category and a daily limit. Track savings goals and celebrate in the app when you reach one.</p></div>
       <div class="card"><h3><span class="icon">{{icon:card}}</span>Card vault</h3><p>Keep card details in Android secure storage. Revealing a number needs your fingerprint, face or device PIN.</p></div>
     </div>
     <div class="cta-row"><a class="btn btn-ghost" href="{{root}}features/">See all features</a></div>
@@ -139,7 +139,7 @@
       </ol>
       <p><a href="{{root}}download/">Full install and verification guide</a></p>
     </div>
-    <div class="card" aria-labelledby="release-h">
+    <section class="card" aria-labelledby="release-h">
       <h3 id="release-h">Current release</h3>
       <div class="table-wrap kv"><table>
         <caption class="sr-only">Release details</caption>
@@ -155,7 +155,7 @@
         <a class="btn btn-primary" href="{{apk_url}}" data-download="home-release">{{icon:download}} Download v{{version}}</a>
         <a class="btn btn-ghost" href="{{release_url}}" rel="noopener">Release notes</a>
       </div>
-    </div>
+    </section>
   </div>
 </section>
 
@@ -199,7 +199,7 @@
     <details><summary>Where is my data stored, and what if I lose my phone?</summary><div><p>Everything is stored on your phone only. Thunder Wallet is excluded from Android's automatic cloud backup, so there is no copy elsewhere unless you make one. Use <strong>Settings → Backup Data</strong> regularly and keep the file somewhere safe. The app reminds you if you have not backed up for a week.</p></div></details>
     <details><summary>Which currencies are supported?</summary><div><p>You can show amounts in GBP, EUR, CHF, USD, CAD, AUD or INR. Thunder Wallet does not convert between currencies, so record each amount in the currency you chose.</p></div></details>
     <details><summary>Is it on Google Play or the App Store?</summary><div><p>Not at the moment. Thunder Wallet is distributed as an APK through its official GitHub Releases page, and there is no iPhone version.</p></div></details>
-    <details><summary>Is installing an APK safe?</summary><div><p>Only download Thunder Wallet from the official GitHub repository linked on this site. You can check the file's SHA-256 checksum on the <a href="{{root}}download/">download page</a> before installing. Updates are signed with the same key, so they install over the existing app and keep your data.</p></div></details>
+    <details><summary>Is installing an APK safe?</summary><div><p>Only download Thunder Wallet from the official GitHub repository linked on this site. You can check the file's SHA-256 checksum on the <a href="{{root}}download/">download page</a> before installing. If you already have v3.1.1 or later, new versions install over the existing app and keep your data. Versions 3.1.0 and earlier were signed with different certificates and cannot be updated in place: back up first, record your card details separately (they are not in backups), and read the <a href="{{root}}download/#older-versions">upgrade steps for older versions</a> before uninstalling, because uninstalling deletes all app data.</p></div></details>
     <details><summary>How secure is my card information?</summary><div><p>Card numbers and CVVs are kept in Android secure storage and are only shown after biometric or device-credential checks. Screenshots are blocked and the app locks itself after 30 seconds in the background. No app can promise absolute security. Keep your phone updated and avoid rooted or compromised devices. <a href="{{root}}privacy/">More on privacy and security</a>.</p></div></details>
   </div>
 </section>

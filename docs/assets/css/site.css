@@ -1,6 +1,6 @@
 /* Thunder Wallet website — shared styles. No framework, no external requests. */
-@font-face{font-family:'DM Sans';src:url('../fonts/DMSans_400Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'DM Sans';src:url('../fonts/DMSans_700Bold.ttf') format('truetype');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'DM Sans';src:url('../fonts/DMSans_400Regular.woff2') format('woff2'),url('../fonts/DMSans_400Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'DM Sans';src:url('../fonts/DMSans_700Bold.woff2') format('woff2'),url('../fonts/DMSans_700Bold.ttf') format('truetype');font-weight:700;font-style:normal;font-display:swap}
 
 :root{
   --bg:#07080F;--bg1:#0D0F1C;--card:#111827;--card2:#161F33;--line:rgba(240,244,255,.10);
@@ -76,8 +76,8 @@ section{padding:72px 0}
 
 /* Cards and grids */
 .grid{display:grid;gap:20px}
-.grid-2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-.grid-3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid-2{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+.grid-3{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px}
 .card h3{display:flex;align-items:center;gap:10px}
 .card p:last-child,.card ul:last-child{margin-bottom:0}
@@ -117,7 +117,7 @@ tr:last-child td{border-bottom:0}
 .steps{counter-reset:step;list-style:none;padding:0}
 .steps>li{counter-increment:step;position:relative;padding:0 0 20px 56px;margin:0}
 .steps>li::before{content:counter(step);position:absolute;left:0;top:0;width:38px;height:38px;border-radius:50%;background:var(--gold);color:#111;font-weight:700;display:grid;place-items:center}
-.steps h3{margin:.3em 0 .3em}
+.steps h3,.steps h4{margin:.3em 0 .3em;font-size:1.1rem;color:var(--t1)}
 
 /* FAQ */
 .faq details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px}

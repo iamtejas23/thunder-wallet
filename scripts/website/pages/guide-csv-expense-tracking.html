@@ -76,8 +76,8 @@
   <p>The importer accepts either one <code>Amount</code> column, where negative numbers are expenses, or separate <code>Debit</code> and <code>Credit</code> (or <code>Withdrawal</code> and <code>Deposit</code>) columns. Common currency symbols such as £, € and CHF are ignored, and both <code>1,234.56</code> and <code>1.234,56</code> are understood. An optional <code>Type</code> column can say income, credit, deposit, expense, debit or withdrawal.</p>
   <h3>4. The header row</h3>
   <p>The first row must contain column names. Recognised names include:</p>
-  <div class="table-wrap"><table>
-    <caption class="sr-only">Column names recognised by the importer</caption>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Column names recognised by the importer"><table>
+      <caption class="sr-only">Column names recognised by the importer</caption>
     <thead><tr><th scope="col">Field</th><th scope="col">Accepted column names</th></tr></thead>
     <tbody>
       <tr><td>Date (required)</td><td>Date, Transaction Date, Txn Date, Posted Date</td></tr>

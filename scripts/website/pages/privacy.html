@@ -49,7 +49,7 @@
 <section class="section-alt" aria-labelledby="store-h">
   <div class="wrap">
     <h2 id="store-h">What the app stores, and where</h2>
-    <div class="table-wrap"><table>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Data stored by Thunder Wallet"><table>
       <caption class="sr-only">Data stored by Thunder Wallet</caption>
       <thead><tr><th scope="col">Data</th><th scope="col">Where it is stored</th><th scope="col">Leaves your phone?</th></tr></thead>
       <tbody>
@@ -70,13 +70,31 @@
     <p>That request contains no transactions, balances, cards or personal details. Like any web request, it reveals your IP address and basic device information to GitHub, which handles it under the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub Privacy Statement</a>. If you are offline, the check fails silently and the app keeps working.</p>
     <p>If you choose to download an update, the APK opens in your browser from GitHub.</p>
 
-    <h2>Android permissions</h2>
-    <ul>
-      <li><strong>Internet:</strong> for the GitHub version check only.</li>
-      <li><strong>Notifications and vibration:</strong> for bill reminders, the optional Day in Review summary and savings goal alerts. These are created on the phone. There is no push notification service.</li>
-      <li><strong>Biometrics:</strong> Android's own fingerprint or face prompt, used to unlock the app and reveal card numbers. Thunder Wallet never receives your biometric data.</li>
-    </ul>
-    <p>Storage and media permissions are removed from the app. Files are imported and exported through Android's file picker and share sheet, so the app only sees files you choose.</p>
+    <h2 id="permissions">Android permissions</h2>
+    <p>This list comes from the manifest of the released v{{version}} APK. Some permissions are added automatically by the open-source libraries the app is built with, even where Thunder Wallet does not use the feature behind them. The only permission Android asks you to approve is <strong>notifications</strong>, on Android 13 and later. The rest are granted at install without a prompt.</p>
+    <h3>Used by Thunder Wallet</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Permissions used by Thunder Wallet"><table>
+      <thead><tr><th scope="col">Permission</th><th scope="col">What it is used for</th></tr></thead>
+      <tbody>
+        <tr><td>Internet</td><td>The GitHub version check only.</td></tr>
+        <tr><td>Post notifications, vibrate</td><td>Bill reminders and the optional Day in Review summary. Notifications are scheduled on the phone.</td></tr>
+        <tr><td>Run at start-up (receive boot completed), wake lock</td><td>Added by the notification library so scheduled reminders still fire after the phone restarts.</td></tr>
+        <tr><td>Use biometrics, use fingerprint</td><td>Android's own fingerprint or face prompt, used to unlock the app and reveal card numbers. Thunder Wallet never receives your biometric data.</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Declared by libraries but not used</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Permissions declared by libraries but not used"><table>
+      <thead><tr><th scope="col">Permission</th><th scope="col">Where it comes from, and why it is inactive</th></tr></thead>
+      <tbody>
+        <tr><td>Receive cloud messages (<code>com.google.android.c2dm.permission.RECEIVE</code>)</td><td>Firebase Cloud Messaging, bundled with the notification library for push messages. Thunder Wallet has no Firebase configuration and never requests a push token, so it cannot receive push messages.</td></tr>
+        <tr><td>Play Install Referrer service</td><td>Bundled with the Expo application library. Thunder Wallet never asks for install-referrer information.</td></tr>
+        <tr><td>Access network state</td><td>Declared by the over-the-air update library. Over-the-air updates are switched off in Thunder Wallet.</td></tr>
+        <tr><td>Detect screen capture</td><td>Declared by the screen-capture library for screenshot detection (Android 14 and later). Thunder Wallet blocks screenshots instead and does not listen for them.</td></tr>
+        <tr><td>Launcher badge permissions (Samsung, Huawei, OPPO, HTC, Sony and others)</td><td>Bundled with the notification library to show unread-count badges on some launchers. The app does not set badge counts.</td></tr>
+      </tbody>
+    </table></div>
+    <p>The APK also declares an internal permission that only Thunder Wallet itself can hold, which Android uses to protect the app's own broadcast receivers.</p>
+    <p>Storage, media and location permissions are not declared. Files are imported and exported through Android's file picker and share sheet, so the app only sees files you choose.</p>
 
     <h2>Exports and backups</h2>
     <p>CSV exports, PDF reports and JSON backups are created on your phone and passed to the Android share sheet. Where they go next depends on the app you pick, such as Files, Google Drive or email. Backups are <strong>not encrypted</strong>, so store them somewhere private. Card details and your PIN are never included.</p>

@@ -51,7 +51,10 @@ class Page(HTMLParser):
         if tag in ('img', 'source', 'script', 'link'):
             for k in ('src', 'srcset', 'href'):
                 if k in a and not (tag == 'link' and a.get('rel') == 'canonical'):
-                    self.srcs.append(a[k])
+                    if k == 'srcset':  # "url 1x, url 2x": check every candidate URL
+                        self.srcs.extend(c.strip().split()[0] for c in a[k].split(',') if c.strip())
+                    else:
+                        self.srcs.append(a[k])
         if re.fullmatch(r'h[1-6]', tag):
             self.heads.append(int(tag[1]))
         if tag == 'meta':

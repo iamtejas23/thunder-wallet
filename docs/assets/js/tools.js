@@ -87,7 +87,7 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
   function val(form, name) { var el = form.elements[name]; return el ? el.value : ''; }
   function show(out, html) { out.innerHTML = html; }
-  function err(msg) { return '<p class="bad" role="alert">' + esc(msg) + '</p>'; }
+  function err(msg) { return '<p class="bad">' + esc(msg) + '</p>'; }  // the result box is already aria-live
 
   function bind(id, run) {
     var form = document.getElementById(id);

@@ -33,6 +33,9 @@ def font(weight, size):
 for size, name in [(512, 'icon-512.png'), (192, 'icon-192.png'), (180, 'apple-touch-icon.png'), (32, 'favicon-32.png')]:
     icon.resize((size, size), Image.LANCZOS).save(IMG / name, optimize=True)
 icon.resize((512, 512), Image.LANCZOS).save(IMG / 'icon-512.webp', quality=86, method=6)
+# Header logo at 2x and 3x pixel density (shown at 32x32 CSS px).
+for size in (64, 96):
+    icon.resize((size, size), Image.LANCZOS).save(IMG / f'icon-{size}.webp', quality=88, method=6)
 
 # Transparent logo mark for page headers.
 m = mark.copy()
