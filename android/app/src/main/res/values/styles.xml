@@ -5,6 +5,9 @@
     <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
     <item name="colorPrimary">@color/colorPrimary</item>
     <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+    <!-- Keep the splash composition visible until React Native draws its first
+         frame (prevents a light flash between the launch screen and the app). -->
+    <item name="android:windowBackground">@drawable/splashscreen</item>
   </style>
   <style name="ResetEditText" parent="@android:style/Widget.EditText">
     <item name="android:padding">0dp</item>
