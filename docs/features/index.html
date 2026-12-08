@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>document.documentElement.classList.add('js')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Features: Budgets, Bills, Analytics, CSV &amp; Card Vault | Thunder Wallet</title>
 <meta name="description" content="All Thunder Wallet features: expense tracking, budgets, savings goals, recurring bills, analytics, CSV import and export, PDF reports and a card vault.">
@@ -12,9 +13,9 @@
 <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
-<link rel="preload" href="../assets/fonts/DMSans_400Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../assets/fonts/DMSans_700Bold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/css/site.css?v=7bd908f129">
+<link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/site.css?v=d2c87a46d7">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Thunder Wallet">
 <meta property="og:title" content="Features: Budgets, Bills, Analytics, CSV &amp; Card Vault | Thunder Wallet">
@@ -129,19 +130,27 @@
  ]
 }
 </script>
-<script src="../assets/js/site.js?v=29206c1e5a" defer></script>
+<script src="../assets/js/site.js?v=14bee12aa3" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header">
-  <nav class="wrap nav" aria-label="Main">
-    <a class="brand" href="../"><img src="../assets/img/favicon-32.png" srcset="../assets/img/favicon-32.png 1x, ../assets/img/icon-64.webp 2x, ../assets/img/icon-96.webp 3x" width="32" height="32" alt=""> Thunder Wallet</a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
-    <ul class="nav-links" id="nav-menu">
-      <li><a href="../features/" aria-current="page">Features</a></li><li><a href="../privacy/">Privacy</a></li><li><a href="../guides/">Guides</a></li><li><a href="../tools/">Tools</a></li><li><a class="btn btn-primary" href="../download/">Download</a></li>
-    </ul>
-  </nav>
+<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+<header class="site-nav" id="nav">
+  <div class="nav-left">
+    <a class="nav-brand" href="../"><span class="nav-brand-bolt" aria-hidden="true">&#9889;</span><span class="nav-brand-name">Thunder Wallet</span></a>
+    <nav class="nav-links" aria-label="Main"><a href="../features/" aria-current="page">Features</a><a href="../privacy/">Privacy</a><a href="../guides/">Guides</a><a href="../tools/">Tools</a></nav>
+  </div>
+  <div class="nav-right">
+    <a class="nav-gh" href="https://github.com/iamtejas23/thunder-wallet" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2C6.48 2 2 6.48 2 12.02c0 4.42 2.87 8.18 6.84 9.5.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.56 9.56 0 0 1 12 6.84c.85 0 1.7.12 2.5.34 1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.86v2.75c0 .27.18.58.69.48A10.02 10.02 0 0 0 22 12.02C22 6.48 17.52 2 12 2z"/></svg> GitHub</a>
+    <a class="nav-dl" href="../download/" aria-label="Download v3.1.3"><span class="nav-dl-word">Download </span>v3.1.3 <span aria-hidden="true">&darr;</span></a>
+    <button class="nav-burger" id="nav-burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span><span></span></button>
+  </div>
 </header>
+<nav class="mobile-menu" id="mobile-menu" aria-label="Mobile">
+  <a href="../features/" aria-current="page">Features <span class="arrow" aria-hidden="true">&rarr;</span></a><a href="../privacy/">Privacy <span class="arrow" aria-hidden="true">&rarr;</span></a><a href="../guides/">Guides <span class="arrow" aria-hidden="true">&rarr;</span></a><a href="../tools/">Tools <span class="arrow" aria-hidden="true">&rarr;</span></a>
+  <a href="https://github.com/iamtejas23/thunder-wallet" rel="noopener">Source code on GitHub <span class="arrow" aria-hidden="true">&rarr;</span></a>
+  <a class="mm-cta" href="../download/">&#9889; Download v3.1.3 for Android</a>
+</nav>
 <main id="main">
 <div class="wrap page-hero">
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="../">Home</a></li><li aria-current="page">Features</li></ol></nav>
@@ -185,7 +194,7 @@
       <svg viewBox="0 0 480 300" role="img" aria-labelledby="cat-t cat-d">
         <title id="cat-t">Example category breakdown</title>
         <desc id="cat-d">Bar chart illustration with example values: Rent 38 percent, Groceries 21 percent, Bills 14 percent, Travel 11 percent, Food 9 percent, Other 7 percent.</desc>
-        <g font-family="DM Sans, sans-serif" font-size="14" fill="#F0F4FF">
+        <g font-family="Inter, sans-serif" font-size="14" fill="#F0F4FF">
           <text x="20" y="44">Rent</text><rect x="130" y="30" width="243" height="20" rx="6" fill="#60A5FA"/><text x="384" y="45" fill="#C3CAD9">38%</text>
           <text x="20" y="88">Groceries</text><rect x="130" y="74" width="134" height="20" rx="6" fill="#FB923C"/><text x="275" y="89" fill="#C3CAD9">21%</text>
           <text x="20" y="132">Bills</text><rect x="130" y="118" width="90" height="20" rx="6" fill="#FCD34D"/><text x="231" y="133" fill="#C3CAD9">14%</text>
@@ -310,36 +319,41 @@
 </section>
 </main>
 <footer class="site-footer">
-  <div class="wrap">
-    <div class="foot-grid">
-      <div>
-        <a class="brand" href="../"><img src="../assets/img/favicon-32.png" srcset="../assets/img/favicon-32.png 1x, ../assets/img/icon-64.webp 2x, ../assets/img/icon-96.webp 3x" width="32" height="32" alt=""> Thunder Wallet</a>
-        <p>Free, offline-first expense tracker for Android. No account, no cloud sync and no ads.</p>
-        <p>Thunder Wallet is a personal finance app. It is not a cryptocurrency or Lightning wallet.</p>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="footer-brand-row" href="../"><span class="nav-brand-bolt" aria-hidden="true">&#9889;</span><span class="footer-brand-name">Thunder Wallet</span></a>
+        <p class="footer-tagline">Free, offline-first expense tracker for Android. No account, no cloud sync and no ads.</p>
+        <p class="footer-tagline">Thunder Wallet is a personal finance app. It is not a cryptocurrency or Lightning wallet.</p>
       </div>
-      <div>
-        <h2>Product</h2>
-        <ul>
-          <li><a href="../features/">Features</a></li>
-          <li><a href="../download/">Download for Android</a></li>
-          <li><a href="../privacy/">Privacy</a></li>
-          <li><a href="../tools/">Free calculators</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Guides</h2>
-        <ul><li><a href="../guides/offline-expense-tracking/">Offline expense tracking</a></li><li><a href="../guides/monthly-budget-planning/">Monthly budget planning</a></li><li><a href="../guides/csv-expense-tracking/">CSV expense tracking</a></li><li><a href="../guides/recurring-bill-management/">Recurring bill management</a></li></ul>
-      </div>
-      <div>
-        <h2>Project</h2>
-        <ul>
-          <li><a href="https://github.com/iamtejas23/thunder-wallet" rel="noopener">Source code on GitHub</a></li>
-          <li><a href="https://github.com/iamtejas23/thunder-wallet/releases" rel="noopener">Release notes</a></li>
-          <li><a href="https://github.com/iamtejas23/thunder-wallet/issues" rel="noopener">Report a problem</a></li>
-        </ul>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h2>Product</h2>
+          <ul>
+            <li><a href="../features/">Features</a></li>
+            <li><a href="../download/">Download for Android</a></li>
+            <li><a href="../privacy/">Privacy</a></li>
+            <li><a href="../tools/">Free calculators</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2>Guides</h2>
+          <ul><li><a href="../guides/offline-expense-tracking/">Offline expense tracking</a></li><li><a href="../guides/monthly-budget-planning/">Monthly budget planning</a></li><li><a href="../guides/csv-expense-tracking/">CSV expense tracking</a></li><li><a href="../guides/recurring-bill-management/">Recurring bill management</a></li></ul>
+        </div>
+        <div class="footer-col">
+          <h2>Project</h2>
+          <ul>
+            <li><a href="https://github.com/iamtejas23/thunder-wallet" rel="noopener">Source code on GitHub</a></li>
+            <li><a href="https://github.com/iamtejas23/thunder-wallet/releases" rel="noopener">Release notes</a></li>
+            <li><a href="https://github.com/iamtejas23/thunder-wallet/issues" rel="noopener">Report a problem</a></li>
+          </ul>
+        </div>
       </div>
     </div>
-    <p class="legal">Current version: v3.1.3 (8 December 2026). The calculators and guides on this site are general information, not financial advice. &copy; 2026 Thunder Wallet.</p>
+    <div class="footer-bottom">
+      <p class="footer-copy">&copy; 2026 Thunder Wallet &middot; Current version <span class="ver">v3.1.3</span> (8 December 2026)</p>
+      <p class="footer-made">The calculators and guides on this site are general information, not financial advice.</p>
+    </div>
   </div>
 </footer>
 </body>

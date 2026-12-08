@@ -88,58 +88,80 @@ GUIDES = [
 ]
 
 
+GH_MARK = ('<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2C6.48 2 2 6.48 2 '
+           '12.02c0 4.42 2.87 8.18 6.84 9.5.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47'
+           '-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11'
+           '-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.56 9.56 0 0 1 12 6.84c.85 0 1.7.12 '
+           '2.5.34 1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92'
+           '.68 1.86v2.75c0 .27.18.58.69.48A10.02 10.02 0 0 0 22 12.02C22 6.48 17.52 2 12 2z"/></svg>')
+
+
 def header(root, active):
-    items = []
+    links, mobile = [], []
     for href, label, key in NAV:
         cur = ' aria-current="page"' if key == active else ''
-        items.append(f'<li><a href="{root}{href}"{cur}>{label}</a></li>')
+        links.append(f'<a href="{root}{href}"{cur}>{label}</a>')
+        mobile.append(f'<a href="{root}{href}"{cur}>{label} <span class="arrow" aria-hidden="true">&rarr;</span></a>')
     cur = ' aria-current="page"' if active == 'download' else ''
-    items.append(f'<li><a class="btn btn-primary" href="{root}download/"{cur}>Download</a></li>')
+    version = RELEASE['version']
     return f'''<a class="skip" href="#main">Skip to content</a>
-<header class="site-header">
-  <nav class="wrap nav" aria-label="Main">
-    <a class="brand" href="{root}"><img src="{root}assets/img/favicon-32.png" srcset="{root}assets/img/favicon-32.png 1x, {root}assets/img/icon-64.webp 2x, {root}assets/img/icon-96.webp 3x" width="32" height="32" alt=""> Thunder Wallet</a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
-    <ul class="nav-links" id="nav-menu">
-      {"".join(items)}
-    </ul>
-  </nav>
-</header>'''
+<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+<header class="site-nav" id="nav">
+  <div class="nav-left">
+    <a class="nav-brand" href="{root}"><span class="nav-brand-bolt" aria-hidden="true">&#9889;</span><span class="nav-brand-name">Thunder Wallet</span></a>
+    <nav class="nav-links" aria-label="Main">{"".join(links)}</nav>
+  </div>
+  <div class="nav-right">
+    <a class="nav-gh" href="{REPO}" rel="noopener">{GH_MARK} GitHub</a>
+    <a class="nav-dl" href="{root}download/" aria-label="Download v{version}"{cur}><span class="nav-dl-word">Download </span>v{version} <span aria-hidden="true">&darr;</span></a>
+    <button class="nav-burger" id="nav-burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span><span></span></button>
+  </div>
+</header>
+<nav class="mobile-menu" id="mobile-menu" aria-label="Mobile">
+  {"".join(mobile)}
+  <a href="{REPO}" rel="noopener">Source code on GitHub <span class="arrow" aria-hidden="true">&rarr;</span></a>
+  <a class="mm-cta" href="{root}download/"{cur}>&#9889; Download v{version} for Android</a>
+</nav>'''
 
 
 def footer(root):
     guides = ''.join(f'<li><a href="{root}{h}">{t}</a></li>' for h, t in GUIDES)
     return f'''<footer class="site-footer">
-  <div class="wrap">
-    <div class="foot-grid">
-      <div>
-        <a class="brand" href="{root}"><img src="{root}assets/img/favicon-32.png" srcset="{root}assets/img/favicon-32.png 1x, {root}assets/img/icon-64.webp 2x, {root}assets/img/icon-96.webp 3x" width="32" height="32" alt=""> Thunder Wallet</a>
-        <p>Free, offline-first expense tracker for Android. No account, no cloud sync and no ads.</p>
-        <p>Thunder Wallet is a personal finance app. It is not a cryptocurrency or Lightning wallet.</p>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="footer-brand-row" href="{root}"><span class="nav-brand-bolt" aria-hidden="true">&#9889;</span><span class="footer-brand-name">Thunder Wallet</span></a>
+        <p class="footer-tagline">Free, offline-first expense tracker for Android. No account, no cloud sync and no ads.</p>
+        <p class="footer-tagline">Thunder Wallet is a personal finance app. It is not a cryptocurrency or Lightning wallet.</p>
       </div>
-      <div>
-        <h2>Product</h2>
-        <ul>
-          <li><a href="{root}features/">Features</a></li>
-          <li><a href="{root}download/">Download for Android</a></li>
-          <li><a href="{root}privacy/">Privacy</a></li>
-          <li><a href="{root}tools/">Free calculators</a></li>
-        </ul>
-      </div>
-      <div>
-        <h2>Guides</h2>
-        <ul>{guides}</ul>
-      </div>
-      <div>
-        <h2>Project</h2>
-        <ul>
-          <li><a href="{REPO}" rel="noopener">Source code on GitHub</a></li>
-          <li><a href="{REPO}/releases" rel="noopener">Release notes</a></li>
-          <li><a href="{REPO}/issues" rel="noopener">Report a problem</a></li>
-        </ul>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h2>Product</h2>
+          <ul>
+            <li><a href="{root}features/">Features</a></li>
+            <li><a href="{root}download/">Download for Android</a></li>
+            <li><a href="{root}privacy/">Privacy</a></li>
+            <li><a href="{root}tools/">Free calculators</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h2>Guides</h2>
+          <ul>{guides}</ul>
+        </div>
+        <div class="footer-col">
+          <h2>Project</h2>
+          <ul>
+            <li><a href="{REPO}" rel="noopener">Source code on GitHub</a></li>
+            <li><a href="{REPO}/releases" rel="noopener">Release notes</a></li>
+            <li><a href="{REPO}/issues" rel="noopener">Report a problem</a></li>
+          </ul>
+        </div>
       </div>
     </div>
-    <p class="legal">Current version: v{RELEASE['version']} ({RELEASE['date_human']}). The calculators and guides on this site are general information, not financial advice. &copy; 2026 Thunder Wallet.</p>
+    <div class="footer-bottom">
+      <p class="footer-copy">&copy; 2026 Thunder Wallet &middot; Current version <span class="ver">v{RELEASE['version']}</span> ({RELEASE['date_human']})</p>
+      <p class="footer-made">The calculators and guides on this site are general information, not financial advice.</p>
+    </div>
   </div>
 </footer>'''
 
@@ -241,10 +263,12 @@ def render(src):
     extra_js = ''.join(f'<script src="{root}assets/js/{s}?v={asset_version("assets/js/" + s)}" defer></script>\n'
                        for s in meta.get('scripts', []))
     og_img = f'{SITE}/assets/img/og-image.png'
+    body_class = ' class="home"' if path == '' else ''
     return f'''<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>document.documentElement.classList.add('js')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
@@ -254,8 +278,8 @@ def render(src):
 {verify}<link rel="icon" href="{root}assets/img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="{root}assets/img/apple-touch-icon.png">
 <link rel="manifest" href="{root}site.webmanifest">
-<link rel="preload" href="{root}assets/fonts/DMSans_400Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{root}assets/fonts/DMSans_700Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{root}assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{root}assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{root}assets/css/site.css?v={asset_version('assets/css/site.css')}">
 <meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="Thunder Wallet">
@@ -275,7 +299,7 @@ def render(src):
 <meta name="twitter:image:alt" content="Thunder Wallet logo with the text: free, offline-first expense tracker for Android">
 {ld}<script src="{root}assets/js/site.js?v={asset_version('assets/js/site.js')}" defer></script>
 {extra_js}</head>
-<body>
+<body{body_class}>
 {header(root, meta.get('nav'))}
 <main id="main">
 {body.strip()}
