@@ -25,6 +25,9 @@ jobs:
     env:
       NODE_ENV: production
       EXPO_UNSTABLE_CORE_AUTOLINKING: '1'
+      # Established signing identity (installed v3.1.1). Public value; any other key fails the build.
+      EXPECTED_SIGNING_CERT_SHA256: 9b8d9e6622c1d34613562a56f38b2158f62a3ff3d032b3e5ae3b06147ac9a324
+      EXPECTED_APPLICATION_ID: com.tejas8787.thunderwallet
       GRADLE_OPTS: >-
         -Dorg.gradle.daemon=true
         -Dorg.gradle.parallel=true
@@ -33,25 +36,25 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
           cache: npm
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 17
           cache: gradle
 
       - name: Restore Gradle build cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.gradle/caches
@@ -64,12 +67,8 @@ jobs:
       - name: Install dependencies
         run: npm ci --prefer-offline
 
-      - name: Restore CI release keystore cache
-        uses: actions/cache@v4
-        with:
-          path: android/ci-release.keystore
-          key: thunder-wallet-ci-keystore-v1
-
+      # Release signing uses ONLY the production key from repository secrets.
+      # There is no cache and no key generation: a missing or wrong key fails the job.
       - name: Configure release signing
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -78,42 +77,38 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          set +x
 
-          if [[ -n "$RELEASE_KEYSTORE_BASE64" ]]; then
-            echo "Using production release keystore from GitHub secrets."
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > android/thunder-wallet-release.keystore
-            printf '%s\n' \
-              "storeFile=../thunder-wallet-release.keystore" \
-              "storePassword=${RELEASE_KEYSTORE_PASSWORD}" \
-              "keyAlias=${RELEASE_KEY_ALIAS}" \
-              "keyPassword=${RELEASE_KEY_PASSWORD}" \
-              > android/keystore.properties
-          else
-            echo "::warning::RELEASE_KEYSTORE_BASE64 is not set. Using cached CI release keystore (SHA-256). Add repository secrets for your production signing key."
-            CI_KEYSTORE="android/ci-release.keystore"
-            CI_STORE_PASS="thunder-wallet-ci-build"
-            CI_ALIAS="thunder-wallet-ci"
-
-            if [[ ! -f "$CI_KEYSTORE" ]]; then
-              keytool -genkeypair -v \
-                -storetype PKCS12 \
-                -keystore "$CI_KEYSTORE" \
-                -alias "$CI_ALIAS" \
-                -keyalg RSA -keysize 2048 \
-                -sigalg SHA256withRSA \
-                -validity 10000 \
-                -dname "CN=Thunder Wallet CI, OU=Mobile, O=Thunder Wallet" \
-                -storepass "$CI_STORE_PASS" \
-                -keypass "$CI_STORE_PASS"
-            fi
-
-            printf '%s\n' \
-              "storeFile=../ci-release.keystore" \
-              "storePassword=${CI_STORE_PASS}" \
-              "keyAlias=${CI_ALIAS}" \
-              "keyPassword=${CI_STORE_PASS}" \
-              > android/keystore.properties
+          MISSING=()
+          for name in RELEASE_KEYSTORE_BASE64 RELEASE_KEYSTORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do
+            [[ -n "${!name:-}" ]] || MISSING+=("$name")
+          done
+          if (( ${#MISSING[@]} )); then
+            echo "::error::Missing signing secrets: ${MISSING[*]}. Refusing to build; a new key would break updates for installed users."
+            exit 1
           fi
+
+          umask 077
+          KEYSTORE="$RUNNER_TEMP/thunder-wallet-release.keystore"
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+
+          # The decoded key must be the established signing identity before anything is built.
+          # A wrong password/alias yields no certificate, which then fails the comparison below.
+          ACTUAL=$( { keytool -exportcert -alias "$RELEASE_KEY_ALIAS" -storetype PKCS12 \
+            -keystore "$KEYSTORE" -storepass:env RELEASE_KEYSTORE_PASSWORD 2>/dev/null || true; } \
+            | sha256sum | cut -d' ' -f1)
+          if [[ "$ACTUAL" != "$EXPECTED_SIGNING_CERT_SHA256" ]]; then
+            echo "::error::Release keystore certificate ($ACTUAL) does not match the established signing certificate ($EXPECTED_SIGNING_CERT_SHA256)."
+            exit 1
+          fi
+          echo "Release keystore certificate verified: $ACTUAL"
+
+          printf '%s\n' \
+            "storeFile=${KEYSTORE}" \
+            "storePassword=${RELEASE_KEYSTORE_PASSWORD}" \
+            "keyAlias=${RELEASE_KEY_ALIAS}" \
+            "keyPassword=${RELEASE_KEY_PASSWORD}" \
+            > android/keystore.properties
 
       - name: Verify release version matches tag
         if: startsWith(github.ref, 'refs/tags/')
@@ -179,48 +174,71 @@ jobs:
             exit 1
           fi
 
+      # User-controlled values (inputs, tag names, step outputs) reach scripts only
+      # through env vars, never by ${{ }} interpolation into the script text.
       - name: Resolve release name
         id: release
+        env:
+          MANUAL_TAG: ${{ inputs.release_tag }}
         run: |
-          MANUAL_TAG="${{ inputs.release_tag }}"
+          set -euo pipefail
 
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             RELEASE_TAG="${GITHUB_REF_NAME}"
-          elif [[ -n "$MANUAL_TAG" ]]; then
+          elif [[ -n "${MANUAL_TAG:-}" ]]; then
             RELEASE_TAG="$MANUAL_TAG"
           else
             RELEASE_TAG="manual-${GITHUB_RUN_NUMBER}"
+          fi
+
+          # Tag becomes a file name and a step output: allow only safe characters.
+          if [[ ! "$RELEASE_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]]; then
+            echo "::error::Release tag contains unsupported characters."
+            exit 1
           fi
 
           echo "tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
           echo "apk_name=thunder-wallet-${RELEASE_TAG}.apk" >> "$GITHUB_OUTPUT"
 
       - name: Prepare APK asset
+        env:
+          APK_NAME: ${{ steps.release.outputs.apk_name }}
         run: |
+          set -euo pipefail
           mkdir -p release
-          cp android/app/build/outputs/apk/release/app-release.apk \
-          "release/${{ steps.release.outputs.apk_name }}"
+          cp android/app/build/outputs/apk/release/app-release.apk "release/${APK_NAME}"
 
-      - name: Verify release APK signature
+      - name: Verify APK signer, package and version
+        env:
+          APK_NAME: ${{ steps.release.outputs.apk_name }}
         run: |
-          APK="release/${{ steps.release.outputs.apk_name }}"
-          if ! command -v apksigner >/dev/null 2>&1; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq apksigner
-          fi
-          apksigner verify --verbose "$APK"
-          jarsigner -verify -verbose -certs "$APK" | head -40
-          if jarsigner -verify -verbose -certs "$APK" 2>&1 | grep -q "CN=Android Debug"; then
-            echo "::error::APK is signed with the Android Debug certificate."
+          set -euo pipefail
+          APK="release/${APK_NAME}"
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+
+          "$BUILD_TOOLS/apksigner" verify --verbose "$APK"
+          SIGNERS=$("$BUILD_TOOLS/apksigner" verify --print-certs "$APK" | grep -E 'certificate SHA-256 digest' | awk '{print $NF}' | sort -u)
+          if [[ "$SIGNERS" != "$EXPECTED_SIGNING_CERT_SHA256" ]]; then
+            echo "::error::APK signer(s) [$SIGNERS] do not match the established certificate $EXPECTED_SIGNING_CERT_SHA256. Not publishing."
             exit 1
           fi
-          if jarsigner -verify -verbose -certs "$APK" 2>&1 | grep -q "SHA256withRSA"; then
-            echo "APK signed with SHA256withRSA."
-          else
-            echo "::warning::APK certificate signature algorithm is not SHA256withRSA."
-          fi
+          echo "APK signer verified: $SIGNERS"
+
+          BADGING=$("$BUILD_TOOLS/aapt2" dump badging "$APK" | sed -n 1p)
+          PKG=$(sed -n "s/.*package: name='\([^']*\)'.*/\1/p" <<<"$BADGING")
+          CODE=$(sed -n "s/.* versionCode='\([^']*\)'.*/\1/p" <<<"$BADGING")
+          NAME=$(sed -n "s/.* versionName='\([^']*\)'.*/\1/p" <<<"$BADGING")
+          APP_CODE=$(node -p "require('./app.json').expo.android.versionCode")
+          APP_NAME=$(node -p "require('./app.json').expo.version")
+          echo "APK: package=$PKG versionCode=$CODE versionName=$NAME"
+          [[ "$PKG" == "$EXPECTED_APPLICATION_ID" ]] || { echo "::error::Package $PKG != $EXPECTED_APPLICATION_ID"; exit 1; }
+          [[ "$CODE" == "$APP_CODE" ]] || { echo "::error::versionCode $CODE != app.json $APP_CODE"; exit 1; }
+          [[ "$NAME" == "$APP_NAME" ]] || { echo "::error::versionName $NAME != app.json $APP_NAME"; exit 1; }
+
+          sha256sum "$APK"
 
       - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: thunder-wallet-release-apk
           path: release/*.apk
@@ -230,22 +248,36 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ steps.release.outputs.tag }}
+          APK_NAME: ${{ steps.release.outputs.apk_name }}
         run: |
-          TAG_NAME="${{ steps.release.outputs.tag }}"
-          APK_PATH="release/${{ steps.release.outputs.apk_name }}"
+          set -euo pipefail
+          APK_PATH="release/${APK_NAME}"
 
-          if ! git rev-parse "$TAG_NAME" >/dev/null 2>&1; then
+          if ! git rev-parse "refs/tags/$TAG_NAME" >/dev/null 2>&1; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git tag "$TAG_NAME" "$GITHUB_SHA"
-            git push origin "$TAG_NAME"
+            git push origin "refs/tags/$TAG_NAME"
           fi
 
+          # Published APKs are immutable: never replace an existing asset.
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release upload "$TAG_NAME" "$APK_PATH" --clobber
+            if gh release view "$TAG_NAME" --json assets --jq '.assets[].name' | grep -qxF "$APK_NAME"; then
+              echo "::error::Release $TAG_NAME already has $APK_NAME. Refusing to overwrite a published APK; use a new version and tag."
+              exit 1
+            fi
+            gh release upload "$TAG_NAME" "$APK_PATH"
           else
             gh release create "$TAG_NAME" "$APK_PATH" \
               --target "$GITHUB_SHA" \
               --title "Thunder Wallet ${TAG_NAME}" \
               --notes "Lightweight Android release APK built automatically from ${GITHUB_SHA}."
           fi
+
+      - name: Remove signing material
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP/thunder-wallet-release.keystore" android/keystore.properties; do
+            if [[ -f "$f" ]]; then shred -u "$f"; fi
+          done

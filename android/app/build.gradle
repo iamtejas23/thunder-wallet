@@ -139,6 +139,22 @@ android {
         keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
     }
 
+    // On CI a release build must be signed with the production key. Fail instead of
+    // silently falling back to the debug key (that fallback caused update breakage).
+    if (System.getenv('CI') == 'true') {
+        gradle.taskGraph.whenReady { graph ->
+            def buildsRelease = graph.allTasks.any { it.project == project && it.name.toLowerCase().contains('release') }
+            if (!buildsRelease) return
+            def missing = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].findAll { !keystoreProperties[it] }
+            if (!keystorePropertiesFile.exists() || missing) {
+                throw new GradleException("Release signing is not configured on CI (keystore.properties missing or incomplete: ${missing}). Refusing to sign with the debug key.")
+            }
+            if (!file(keystoreProperties['storeFile']).exists()) {
+                throw new GradleException('Release keystore file from keystore.properties does not exist on CI.')
+            }
+        }
+    }
+
     signingConfigs {
         debug {
             storeFile file('debug.keystore')
@@ -163,7 +179,7 @@ android {
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
             } else {
-                // Local dev only — CI/release builds must provide keystore.properties
+                // Local dev only — on CI the check above fails the build before this is used
                 signingConfig signingConfigs.debug
                 println 'WARNING: android/keystore.properties missing — release APK signed with debug key.'
             }
