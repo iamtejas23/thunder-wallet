@@ -1,18 +1,26 @@
 name: Android Release APK
 
+# Releases are published only from a vX.Y.Z tag that `npm run release:tag`
+# pushed onto a commit already merged into master. A manual run builds and
+# verifies an APK artifact from a master commit but never publishes.
+#
+# Two jobs keep the write token away from project code:
+#   build-release-apk  read-only token, not persisted; installs dependencies,
+#                      builds, signs and verifies the APK, uploads the artifact.
+#   publish-release    contents: write; no checkout and no project code. It
+#                      re-verifies the artifact, tag and commit, then publishes.
 on:
   push:
     tags:
-      - '*'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
-    inputs:
-      release_tag:
-        description: 'Optional GitHub Release tag to publish, for example 1.0.24'
-        required: false
-        type: string
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build-release-apk:
@@ -20,7 +28,15 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
-      contents: write
+      contents: read
+
+    outputs:
+      commit: ${{ steps.eligibility.outputs.commit }}
+      tag: ${{ steps.release.outputs.tag }}
+      apk_name: ${{ steps.release.outputs.apk_name }}
+      apk_sha256: ${{ steps.verify_apk.outputs.apk_sha256 }}
+      version_code: ${{ steps.verify_apk.outputs.version_code }}
+      version_name: ${{ steps.verify_apk.outputs.version_name }}
 
     env:
       NODE_ENV: production
@@ -39,6 +55,105 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          # Dependency install scripts and the build must not find a token in .git/config.
+          persist-credentials: false
+
+      # Runs before dependencies are installed or signing secrets are read.
+      # Every run, tag or manual, must build a commit that is already on master.
+      # Tag runs also need a valid, newer vX.Y.Z tag on exactly that commit.
+      - name: Verify release eligibility
+        id: eligibility
+        run: |
+          set -euo pipefail
+          RUN_COMMIT=$(git rev-parse --verify "${GITHUB_SHA}^{commit}")
+
+          # checkout (fetch-depth 0) fetched every branch at the start of this job.
+          if ! git rev-parse --verify --quiet refs/remotes/origin/master >/dev/null; then
+            echo "::error::origin/master is not available; cannot verify the commit."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$RUN_COMMIT" refs/remotes/origin/master; then
+            echo "::error::$RUN_COMMIT is not on master. Only commits merged into master through a reviewed pull request can be built with the release key."
+            exit 1
+          fi
+          echo "commit=${RUN_COMMIT}" >> "$GITHUB_OUTPUT"
+
+          if [[ "${GITHUB_REF}" != refs/tags/* ]]; then
+            echo "Manual build of master commit $RUN_COMMIT: APK artifact only, nothing is published."
+            exit 0
+          fi
+
+          TAG="${GITHUB_REF_NAME}"
+
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Release tags must look like v3.1.4. Not releasing."
+            exit 1
+          fi
+
+          TAG_COMMIT=$(git rev-parse --verify "refs/tags/${TAG}^{commit}")
+          if [[ "$TAG_COMMIT" != "$RUN_COMMIT" ]]; then
+            echo "::error::Tag $TAG points at $TAG_COMMIT, but this run is for $RUN_COMMIT. Not releasing."
+            exit 1
+          fi
+
+          CODE=$(node -p "require('./app.json').expo.android.versionCode")
+          PREV=$(git tag --list 'v*' | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | grep -vxF "$TAG" | sort -V | tail -1 || true)
+          if [[ -n "$PREV" ]]; then
+            HIGHEST=$(printf '%s\n%s\n' "$PREV" "$TAG" | sort -V | tail -1)
+            if [[ "$HIGHEST" != "$TAG" ]]; then
+              echo "::error::$TAG is not newer than the latest release $PREV."
+              exit 1
+            fi
+            PREV_CODE=$(git show "refs/tags/${PREV}:app.json" | node -e 'let s="";process.stdin.on("data",(d)=>{s+=d}).on("end",()=>console.log(JSON.parse(s).expo.android.versionCode))')
+            if ! [[ "$CODE" =~ ^[0-9]+$ && "$PREV_CODE" =~ ^[0-9]+$ ]] || (( CODE <= PREV_CODE )); then
+              echo "::error::versionCode $CODE must be greater than $PREV's versionCode $PREV_CODE."
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor "refs/tags/${PREV}^{commit}" "$RUN_COMMIT"; then
+              echo "::error::$TAG does not contain the previous release $PREV."
+              exit 1
+            fi
+          fi
+          echo "Release eligibility verified: $TAG at $RUN_COMMIT (previous: ${PREV:-none}, versionCode $CODE)."
+
+      - name: Verify release version matches tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          APP_VERSION=$(node -p "require('./app.json').expo.version")
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          GRADLE_NAME=$(grep -oE 'versionName\s+"[^"]+"' android/app/build.gradle | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+          GRADLE_CODE=$(grep -oE 'versionCode\s+[0-9]+' android/app/build.gradle | head -1 | grep -oE '[0-9]+$')
+          APP_CODE=$(node -p "require('./app.json').expo.android.versionCode")
+
+          echo "tag version:     $TAG"
+          echo "app.json:        $APP_VERSION (code $APP_CODE)"
+          echo "package.json:    $PKG_VERSION"
+          echo "build.gradle:    $GRADLE_NAME (code $GRADLE_CODE)"
+
+          FAIL=0
+
+          [[ "$APP_VERSION" != "$TAG" ]] && {
+            echo "::error::app.json version mismatch"
+            FAIL=1
+          }
+
+          [[ "$PKG_VERSION" != "$TAG" ]] && {
+            echo "::error::package.json version mismatch"
+            FAIL=1
+          }
+
+          [[ "$GRADLE_NAME" != "$TAG" ]] && {
+            echo "::error::android versionName mismatch"
+            FAIL=1
+          }
+
+          [[ "$GRADLE_CODE" != "$APP_CODE" ]] && {
+            echo "::error::android versionCode mismatch"
+            FAIL=1
+          }
+
+          exit $FAIL
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -110,45 +225,6 @@ jobs:
             "keyPassword=${RELEASE_KEY_PASSWORD}" \
             > android/keystore.properties
 
-      - name: Verify release version matches tag
-        if: startsWith(github.ref, 'refs/tags/')
-        run: |
-          TAG="${GITHUB_REF_NAME#v}"
-          APP_VERSION=$(node -p "require('./app.json').expo.version")
-          PKG_VERSION=$(node -p "require('./package.json').version")
-          GRADLE_NAME=$(grep -oE 'versionName\s+"[^"]+"' android/app/build.gradle | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
-          GRADLE_CODE=$(grep -oE 'versionCode\s+[0-9]+' android/app/build.gradle | head -1 | grep -oE '[0-9]+$')
-          APP_CODE=$(node -p "require('./app.json').expo.android.versionCode")
-
-          echo "tag version:     $TAG"
-          echo "app.json:        $APP_VERSION (code $APP_CODE)"
-          echo "package.json:    $PKG_VERSION"
-          echo "build.gradle:    $GRADLE_NAME (code $GRADLE_CODE)"
-
-          FAIL=0
-
-          [[ "$APP_VERSION" != "$TAG" ]] && {
-            echo "::error::app.json version mismatch"
-            FAIL=1
-          }
-
-          [[ "$PKG_VERSION" != "$TAG" ]] && {
-            echo "::error::package.json version mismatch"
-            FAIL=1
-          }
-
-          [[ "$GRADLE_NAME" != "$TAG" ]] && {
-            echo "::error::android versionName mismatch"
-            FAIL=1
-          }
-
-          [[ "$GRADLE_CODE" != "$APP_CODE" ]] && {
-            echo "::error::android versionCode mismatch"
-            FAIL=1
-          }
-
-          exit $FAIL
-
       - name: Build lightweight APK
         working-directory: android
         run: |
@@ -178,15 +254,11 @@ jobs:
       # through env vars, never by ${{ }} interpolation into the script text.
       - name: Resolve release name
         id: release
-        env:
-          MANUAL_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
 
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             RELEASE_TAG="${GITHUB_REF_NAME}"
-          elif [[ -n "${MANUAL_TAG:-}" ]]; then
-            RELEASE_TAG="$MANUAL_TAG"
           else
             RELEASE_TAG="manual-${GITHUB_RUN_NUMBER}"
           fi
@@ -209,6 +281,7 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "release/${APK_NAME}"
 
       - name: Verify APK signer, package and version
+        id: verify_apk
         env:
           APK_NAME: ${{ steps.release.outputs.apk_name }}
         run: |
@@ -235,7 +308,13 @@ jobs:
           [[ "$CODE" == "$APP_CODE" ]] || { echo "::error::versionCode $CODE != app.json $APP_CODE"; exit 1; }
           [[ "$NAME" == "$APP_NAME" ]] || { echo "::error::versionName $NAME != app.json $APP_NAME"; exit 1; }
 
-          sha256sum "$APK"
+          APK_SHA256=$(sha256sum "$APK" | cut -d' ' -f1)
+          echo "APK sha256: $APK_SHA256"
+          {
+            echo "apk_sha256=${APK_SHA256}"
+            echo "version_code=${CODE}"
+            echo "version_name=${NAME}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -244,22 +323,126 @@ jobs:
           path: release/*.apk
           if-no-files-found: error
 
-      - name: Publish APK to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+      - name: Remove signing material
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP/thunder-wallet-release.keystore" android/keystore.properties; do
+            if [[ -f "$f" ]]; then shred -u "$f"; fi
+          done
+
+  publish-release:
+    name: Publish APK to GitHub Release
+    needs: build-release-apk
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+
+    # The only job with a write token. It never checks out or runs repository code.
+    permissions:
+      contents: write
+
+    env:
+      EXPECTED_SIGNING_CERT_SHA256: 9b8d9e6622c1d34613562a56f38b2158f62a3ff3d032b3e5ae3b06147ac9a324
+      EXPECTED_APPLICATION_ID: com.tejas8787.thunderwallet
+      BUILT_COMMIT: ${{ needs.build-release-apk.outputs.commit }}
+      TAG_NAME: ${{ needs.build-release-apk.outputs.tag }}
+      APK_NAME: ${{ needs.build-release-apk.outputs.apk_name }}
+      APK_SHA256: ${{ needs.build-release-apk.outputs.apk_sha256 }}
+      VERSION_CODE: ${{ needs.build-release-apk.outputs.version_code }}
+      VERSION_NAME: ${{ needs.build-release-apk.outputs.version_name }}
+
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: thunder-wallet-release-apk
+          path: release
+
+      - name: Verify APK artifact
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$TAG_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ || "$TAG_NAME" != "$GITHUB_REF_NAME" ]]; then
+            echo "::error::Build output tag does not match this tag run. Not publishing."
+            exit 1
+          fi
+          if [[ ! "$BUILT_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Build job did not report the verified commit. Not publishing."
+            exit 1
+          fi
+          if [[ "$APK_NAME" != "thunder-wallet-${TAG_NAME}.apk" || "$VERSION_NAME" != "${TAG_NAME#v}" || ! "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Build outputs (name/version) do not match ${TAG_NAME}. Not publishing."
+            exit 1
+          fi
+
+          # Exactly one file, with the expected name and the hash recorded by the build job.
+          FILES=$(find release -mindepth 1 -print | sort)
+          if [[ "$FILES" != "release/${APK_NAME}" ]]; then
+            echo "::error::Artifact must contain only ${APK_NAME}. Found: ${FILES//$'\n'/, }"
+            exit 1
+          fi
+          APK="release/${APK_NAME}"
+          ACTUAL_SHA256=$(sha256sum "$APK" | cut -d' ' -f1)
+          if [[ "$ACTUAL_SHA256" != "$APK_SHA256" ]]; then
+            echo "::error::Artifact hash $ACTUAL_SHA256 differs from the built APK $APK_SHA256. Not publishing."
+            exit 1
+          fi
+
+          # Re-check signer, package and version with the runner's Android SDK tools.
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BUILD_TOOLS/apksigner" verify "$APK"
+          SIGNERS=$("$BUILD_TOOLS/apksigner" verify --print-certs "$APK" | grep -E 'certificate SHA-256 digest' | awk '{print $NF}' | sort -u)
+          if [[ "$SIGNERS" != "$EXPECTED_SIGNING_CERT_SHA256" ]]; then
+            echo "::error::APK signer(s) [$SIGNERS] do not match the established certificate. Not publishing."
+            exit 1
+          fi
+          BADGING=$("$BUILD_TOOLS/aapt2" dump badging "$APK" | sed -n 1p)
+          PKG=$(sed -n "s/.*package: name='\([^']*\)'.*/\1/p" <<<"$BADGING")
+          CODE=$(sed -n "s/.* versionCode='\([^']*\)'.*/\1/p" <<<"$BADGING")
+          NAME=$(sed -n "s/.* versionName='\([^']*\)'.*/\1/p" <<<"$BADGING")
+          [[ "$PKG" == "$EXPECTED_APPLICATION_ID" ]] || { echo "::error::Package $PKG != $EXPECTED_APPLICATION_ID"; exit 1; }
+          [[ "$CODE" == "$VERSION_CODE" ]] || { echo "::error::versionCode $CODE != built $VERSION_CODE"; exit 1; }
+          [[ "$NAME" == "$VERSION_NAME" ]] || { echo "::error::versionName $NAME != built $VERSION_NAME"; exit 1; }
+          echo "Artifact verified: $APK_NAME sha256=$ACTUAL_SHA256 signer=$SIGNERS package=$PKG versionCode=$CODE versionName=$NAME"
+
+      # This workflow never creates, moves or deletes tags. The tag pushed by
+      # release:tag must still point at the built commit, and that commit must
+      # still be on master, at the moment of publishing.
+      - name: Verify tag and commit on GitHub
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG_NAME: ${{ steps.release.outputs.tag }}
-          APK_NAME: ${{ steps.release.outputs.apk_name }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1 Not publishing."; exit 1; }
+
+          REF=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG_NAME}" --jq '.object.type + " " + .object.sha') \
+            || fail "Could not read tag $TAG_NAME from GitHub."
+          read -r TYPE SHA <<<"$REF"
+          for _ in 1 2 3 4 5; do
+            [[ "$TYPE" == tag ]] || break
+            REF=$(gh api "repos/${GITHUB_REPOSITORY}/git/tags/${SHA}" --jq '.object.type + " " + .object.sha') \
+              || fail "Could not read annotated tag $TAG_NAME from GitHub."
+            read -r TYPE SHA <<<"$REF"
+          done
+          if [[ "$TYPE" != commit || "$SHA" != "$BUILT_COMMIT" ]]; then
+            echo "::error::Tag $TAG_NAME on GitHub points at ${TYPE} ${SHA}, not the built commit $BUILT_COMMIT. Not publishing."
+            exit 1
+          fi
+
+          STATUS=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${BUILT_COMMIT}...master" --jq '.status') \
+            || fail "Could not compare $BUILT_COMMIT with master on GitHub."
+          if [[ "$STATUS" != identical && "$STATUS" != ahead ]]; then
+            echo "::error::$BUILT_COMMIT is no longer on master (compare status: $STATUS). Not publishing."
+            exit 1
+          fi
+          echo "Tag $TAG_NAME -> $BUILT_COMMIT verified on master ($STATUS)."
+
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           APK_PATH="release/${APK_NAME}"
-
-          if ! git rev-parse "refs/tags/$TAG_NAME" >/dev/null 2>&1; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag "$TAG_NAME" "$GITHUB_SHA"
-            git push origin "refs/tags/$TAG_NAME"
-          fi
 
           # Published APKs are immutable: never replace an existing asset.
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
@@ -270,14 +453,7 @@ jobs:
             gh release upload "$TAG_NAME" "$APK_PATH"
           else
             gh release create "$TAG_NAME" "$APK_PATH" \
-              --target "$GITHUB_SHA" \
+              --verify-tag \
               --title "Thunder Wallet ${TAG_NAME}" \
-              --notes "Lightweight Android release APK built automatically from ${GITHUB_SHA}."
+              --notes "Lightweight Android release APK built automatically from ${BUILT_COMMIT}."
           fi
-
-      - name: Remove signing material
-        if: always()
-        run: |
-          for f in "$RUNNER_TEMP/thunder-wallet-release.keystore" android/keystore.properties; do
-            if [[ -f "$f" ]]; then shred -u "$f"; fi
-          done
