@@ -12,6 +12,18 @@ import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  EMPTY_LOCKOUT,
+  attemptsLeft,
+  effectiveRemainingMs,
+  formatRemaining,
+  loadLockout,
+  monoNow,
+  reanchorLockout,
+  recordFailure,
+  saveLockout,
+  wallRemainingMs,
+} from './PinLockout';
 
 let LocalAuthentication;
 try {
@@ -28,8 +40,6 @@ export const PIN_KEY = 'appPin';
 export const PIN_ENABLED_KEY = 'pinEnabled';
 
 const KEYS = ['1','2','3','4','5','6','7','8','9','','0','⌫'];
-const MAX_ATTEMPTS = 5;
-const LOCKOUT_MS = 30000;
 
 /** Read PIN from SecureStore; migrate plaintext AsyncStorage PIN once. */
 export async function getStoredPin() {
@@ -64,13 +74,41 @@ export default function PinScreen({ mode = 'check', onSuccess, onCancel }) {
   const [phase, setPhase] = useState(initialPhase);
   const [error, setError] = useState('');
   const [bioAvailable, setBioAvailable] = useState(false);
-  const [failedAttempts, setFailedAttempts] = useState(0);
-  const [lockUntil, setLockUntil] = useState(0);
-  const [lockRemain, setLockRemain] = useState(0);
+  // Persistent lockout (PinLockout.js). Verifying modes stay disabled until the
+  // stored counter is loaded, so a restart can never grant fresh attempts.
+  const usesLockout = mode !== 'setup';
+  const [lockLoaded, setLockLoaded] = useState(!usesLockout);
+  const [lockRemain, setLockRemain] = useState(0); // ms
+  const lockRef = useRef(EMPTY_LOCKOUT);
+  const monoUntilRef = useRef(0);
+  const checkingRef = useRef(false);
   const shakeAnim = useRef(new Animated.Value(0)).current;
-  const locked = lockUntil > Date.now();
+  const locked = lockRemain > 0;
+  const inputDisabled = locked || !lockLoaded;
+
+  const applyLock = (state) => {
+    lockRef.current = state;
+    const remain = wallRemainingMs(state, Date.now());
+    monoUntilRef.current = remain > 0 ? monoNow() + remain : 0;
+    setLockRemain(remain);
+  };
 
   useEffect(() => {
+    if (!usesLockout) return undefined;
+    let cancelled = false;
+    (async () => {
+      const loaded = await loadLockout(SecureStore);
+      const anchored = reanchorLockout(loaded, Date.now());
+      if (anchored !== loaded) await saveLockout(SecureStore, anchored);
+      if (cancelled) return;
+      applyLock(anchored);
+      setLockLoaded(true);
+    })();
+    return () => { cancelled = true; };
+  }, [usesLockout]);
+
+  useEffect(() => {
+    if (!lockLoaded) return undefined;
     let cancelled = false;
     (async () => {
       try {
@@ -83,29 +121,43 @@ export default function PinScreen({ mode = 'check', onSuccess, onCancel }) {
       } catch (_) {}
     })();
     return () => { cancelled = true; };
-  }, [mode]);
+  }, [mode, lockLoaded]);
 
   useEffect(() => {
-    if (!locked) { setLockRemain(0); return; }
+    if (!locked) return undefined;
     const tick = () => {
-      const left = Math.max(0, Math.ceil((lockUntil - Date.now()) / 1000));
+      // Clock moved back below the lock start: restart that lock from now (bounded).
+      const anchored = reanchorLockout(lockRef.current, Date.now());
+      if (anchored !== lockRef.current) {
+        lockRef.current = anchored;
+        saveLockout(SecureStore, anchored);
+      }
+      const left = effectiveRemainingMs(lockRef.current, Date.now(), monoUntilRef.current, monoNow());
       setLockRemain(left);
-      if (left <= 0) setLockUntil(0);
+      if (left <= 0) { monoUntilRef.current = 0; setError(''); }
     };
     tick();
     const id = setInterval(tick, 250);
     return () => clearInterval(id);
-  }, [lockUntil, locked]);
+  }, [locked]);
+
+  const resetLockout = async () => {
+    applyLock({ ...EMPTY_LOCKOUT });
+    await saveLockout(SecureStore, EMPTY_LOCKOUT);
+  };
 
   const tryBiometric = async () => {
-    if (locked) return;
+    if (inputDisabled) return;
     try {
       const result = await LocalAuthentication.authenticateAsync({
         promptMessage: 'Unlock Thunder Wallet',
         fallbackLabel: 'Use PIN',
         cancelLabel: 'Cancel',
       });
-      if (result.success) onSuccess();
+      if (result.success) {
+        await resetLockout();
+        onSuccess();
+      }
     } catch (_) {}
   };
 
@@ -120,22 +172,29 @@ export default function PinScreen({ mode = 'check', onSuccess, onCancel }) {
     ]).start();
   };
 
-  const registerFailure = () => {
-    const next = failedAttempts + 1;
-    setFailedAttempts(next);
-    shake();
-    if (next >= MAX_ATTEMPTS) {
-      setLockUntil(Date.now() + LOCKOUT_MS);
-      setFailedAttempts(0);
-      setError(`Too many attempts. Try again in ${LOCKOUT_MS / 1000}s.`);
-    } else {
-      setError(`Wrong PIN. Try again. (${MAX_ATTEMPTS - next} left)`);
+  /**
+   * Compare against the stored PIN. The attempt is persisted as a failure BEFORE
+   * comparing, so killing the app mid-check still counts; success clears it.
+   */
+  const verifyPin = async (pin) => {
+    const pending = recordFailure(lockRef.current, Date.now());
+    await saveLockout(SecureStore, pending);
+    const saved = await getStoredPin();
+    if (saved && pin === saved) {
+      await resetLockout();
+      return true;
     }
+    applyLock(pending);
+    shake();
+    setError(pending.lockMs
+      ? `Too many attempts. Try again in ${formatRemaining(pending.lockMs)}.`
+      : `Wrong PIN. Try again. (${attemptsLeft(pending)} left)`);
     setDigits([]);
+    return false;
   };
 
   const handleKey = async (key) => {
-    if (key === '' || locked) return;
+    if (key === '' || inputDisabled || checkingRef.current) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
     if (key === '⌫') {
@@ -171,15 +230,16 @@ export default function PinScreen({ mode = 'check', onSuccess, onCancel }) {
 
     } else if (mode === 'change') {
       if (phase === 'verify') {
-        const saved = await getStoredPin();
-        if (pin === saved) {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          setDigits([]);
-          setError('');
-          setFailedAttempts(0);
-          setPhase('enter');
-        } else {
-          registerFailure();
+        checkingRef.current = true;
+        try {
+          if (await verifyPin(pin)) {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            setDigits([]);
+            setError('');
+            setPhase('enter');
+          }
+        } finally {
+          checkingRef.current = false;
         }
       } else if (phase === 'enter') {
         setConfirmDigits(pin);
@@ -200,13 +260,16 @@ export default function PinScreen({ mode = 'check', onSuccess, onCancel }) {
       }
 
     } else {
-      const saved = await getStoredPin();
-      if (saved && pin === saved) {
-        setFailedAttempts(0);
+      checkingRef.current = true;
+      let ok = false;
+      try {
+        ok = await verifyPin(pin);
+      } finally {
+        checkingRef.current = false;
+      }
+      if (ok) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         onSuccess();
-      } else {
-        registerFailure();
       }
     }
   };
@@ -238,15 +301,15 @@ export default function PinScreen({ mode = 'check', onSuccess, onCancel }) {
           ))}
         </Animated.View>
 
-        {!!error && <Text style={styles.error}>{locked && lockRemain > 0 ? `Locked. Try again in ${lockRemain}s.` : error}</Text>}
+        {(locked || !!error) && <Text style={styles.error}>{locked ? `Locked. Try again in ${formatRemaining(lockRemain)}.` : error}</Text>}
 
         <View style={styles.keypad}>
           {KEYS.map((k, i) => (
             <TouchableOpacity
               key={i}
-              style={[styles.key, (k === '' || locked) && { opacity: 0.35 }]}
+              style={[styles.key, (k === '' || inputDisabled) && { opacity: 0.35 }]}
               onPress={() => handleKey(k)}
-              disabled={k === '' || locked}
+              disabled={k === '' || inputDisabled}
               activeOpacity={0.7}
               accessibilityLabel={k === '⌫' ? 'Delete' : k === '' ? undefined : `Digit ${k}`}
             >
@@ -256,7 +319,7 @@ export default function PinScreen({ mode = 'check', onSuccess, onCancel }) {
         </View>
 
         <View style={styles.bottomRow}>
-          {bioAvailable && mode === 'check' && !locked && (
+          {bioAvailable && mode === 'check' && !inputDisabled && (
             <TouchableOpacity onPress={tryBiometric} style={styles.bioBtn} accessibilityLabel="Unlock with biometrics">
               <Ionicons name="finger-print" size={26} color="#A78BFA" />
               <Text style={styles.bioBtnText}>Use Biometric</Text>

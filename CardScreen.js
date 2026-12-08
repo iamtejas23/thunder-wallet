@@ -22,7 +22,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import * as Haptics from 'expo-haptics';
 import * as LocalAuthentication from 'expo-local-authentication';
-import * as ScreenCapture from 'expo-screen-capture';
 import { useIsFocused } from '@react-navigation/native';
 import { useTheme } from './ThemeContext';
 import MeshBackground from './MeshBackground';
@@ -856,16 +855,14 @@ export default function CardScreen() {
   useEffect(() => { loadCards(); }, []);
   useEffect(() => { clearSecrets(); setFlipped(false); }, [activeIdx, clearSecrets]);
 
-  // Block screenshots / screen recording while Cards tab is focused
+  // Hide revealed card details when leaving the tab. Screenshot blocking is
+  // app-wide (FLAG_SECURE in MainActivity + App.js) and must never be lifted
+  // here: allowScreenCaptureAsync() clears FLAG_SECURE for the whole app.
   useEffect(() => {
     if (!isFocused) {
-      ScreenCapture.allowScreenCaptureAsync('cards').catch(() => {});
       clearSecrets();
       setFlipped(false);
-      return undefined;
     }
-    ScreenCapture.preventScreenCaptureAsync('cards').catch(() => {});
-    return () => { ScreenCapture.allowScreenCaptureAsync('cards').catch(() => {}); };
   }, [isFocused, clearSecrets]);
 
   // Auto-hide secrets when app backgrounds — but NOT during biometric prompt
