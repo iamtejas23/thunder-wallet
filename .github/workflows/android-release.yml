@@ -1,18 +1,20 @@
 name: Android Release APK
 
+# Releases are published only from a vX.Y.Z tag that `npm run release:tag`
+# pushed onto a commit already merged into master. A manual run builds and
+# verifies an APK artifact but never creates a tag or publishes a release.
 on:
   push:
     tags:
-      - '*'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
-    inputs:
-      release_tag:
-        description: 'Optional GitHub Release tag to publish, for example 1.0.24'
-        required: false
-        type: string
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build-release-apk:
@@ -39,6 +41,91 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+
+      # Runs before dependencies are installed or signing secrets are read.
+      # A tag build may continue only for vX.Y.Z tags on commits already in master.
+      - name: Verify release eligibility
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Release tags must look like v3.1.4. Not releasing."
+            exit 1
+          fi
+
+          RUN_COMMIT=$(git rev-parse --verify "${GITHUB_SHA}^{commit}")
+          TAG_COMMIT=$(git rev-parse --verify "refs/tags/${TAG}^{commit}")
+          if [[ "$TAG_COMMIT" != "$RUN_COMMIT" ]]; then
+            echo "::error::Tag $TAG points at $TAG_COMMIT, but this run is for $RUN_COMMIT. Not releasing."
+            exit 1
+          fi
+
+          git fetch --no-tags origin +refs/heads/master:refs/remotes/origin/master
+          if ! git merge-base --is-ancestor "$RUN_COMMIT" refs/remotes/origin/master; then
+            echo "::error::$RUN_COMMIT is not on master. Only commits merged into master through a reviewed pull request can be released."
+            exit 1
+          fi
+
+          CODE=$(node -p "require('./app.json').expo.android.versionCode")
+          PREV=$(git tag --list 'v*' | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | grep -vxF "$TAG" | sort -V | tail -1 || true)
+          if [[ -n "$PREV" ]]; then
+            HIGHEST=$(printf '%s\n%s\n' "$PREV" "$TAG" | sort -V | tail -1)
+            if [[ "$HIGHEST" != "$TAG" ]]; then
+              echo "::error::$TAG is not newer than the latest release $PREV."
+              exit 1
+            fi
+            PREV_CODE=$(git show "refs/tags/${PREV}:app.json" | node -e 'let s="";process.stdin.on("data",(d)=>{s+=d}).on("end",()=>console.log(JSON.parse(s).expo.android.versionCode))')
+            if ! [[ "$CODE" =~ ^[0-9]+$ && "$PREV_CODE" =~ ^[0-9]+$ ]] || (( CODE <= PREV_CODE )); then
+              echo "::error::versionCode $CODE must be greater than $PREV's versionCode $PREV_CODE."
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor "refs/tags/${PREV}^{commit}" "$RUN_COMMIT"; then
+              echo "::error::$TAG does not contain the previous release $PREV."
+              exit 1
+            fi
+          fi
+          echo "Release eligibility verified: $TAG at $RUN_COMMIT (previous: ${PREV:-none}, versionCode $CODE)."
+
+      - name: Verify release version matches tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          APP_VERSION=$(node -p "require('./app.json').expo.version")
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          GRADLE_NAME=$(grep -oE 'versionName\s+"[^"]+"' android/app/build.gradle | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+          GRADLE_CODE=$(grep -oE 'versionCode\s+[0-9]+' android/app/build.gradle | head -1 | grep -oE '[0-9]+$')
+          APP_CODE=$(node -p "require('./app.json').expo.android.versionCode")
+
+          echo "tag version:     $TAG"
+          echo "app.json:        $APP_VERSION (code $APP_CODE)"
+          echo "package.json:    $PKG_VERSION"
+          echo "build.gradle:    $GRADLE_NAME (code $GRADLE_CODE)"
+
+          FAIL=0
+
+          [[ "$APP_VERSION" != "$TAG" ]] && {
+            echo "::error::app.json version mismatch"
+            FAIL=1
+          }
+
+          [[ "$PKG_VERSION" != "$TAG" ]] && {
+            echo "::error::package.json version mismatch"
+            FAIL=1
+          }
+
+          [[ "$GRADLE_NAME" != "$TAG" ]] && {
+            echo "::error::android versionName mismatch"
+            FAIL=1
+          }
+
+          [[ "$GRADLE_CODE" != "$APP_CODE" ]] && {
+            echo "::error::android versionCode mismatch"
+            FAIL=1
+          }
+
+          exit $FAIL
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -110,45 +197,6 @@ jobs:
             "keyPassword=${RELEASE_KEY_PASSWORD}" \
             > android/keystore.properties
 
-      - name: Verify release version matches tag
-        if: startsWith(github.ref, 'refs/tags/')
-        run: |
-          TAG="${GITHUB_REF_NAME#v}"
-          APP_VERSION=$(node -p "require('./app.json').expo.version")
-          PKG_VERSION=$(node -p "require('./package.json').version")
-          GRADLE_NAME=$(grep -oE 'versionName\s+"[^"]+"' android/app/build.gradle | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
-          GRADLE_CODE=$(grep -oE 'versionCode\s+[0-9]+' android/app/build.gradle | head -1 | grep -oE '[0-9]+$')
-          APP_CODE=$(node -p "require('./app.json').expo.android.versionCode")
-
-          echo "tag version:     $TAG"
-          echo "app.json:        $APP_VERSION (code $APP_CODE)"
-          echo "package.json:    $PKG_VERSION"
-          echo "build.gradle:    $GRADLE_NAME (code $GRADLE_CODE)"
-
-          FAIL=0
-
-          [[ "$APP_VERSION" != "$TAG" ]] && {
-            echo "::error::app.json version mismatch"
-            FAIL=1
-          }
-
-          [[ "$PKG_VERSION" != "$TAG" ]] && {
-            echo "::error::package.json version mismatch"
-            FAIL=1
-          }
-
-          [[ "$GRADLE_NAME" != "$TAG" ]] && {
-            echo "::error::android versionName mismatch"
-            FAIL=1
-          }
-
-          [[ "$GRADLE_CODE" != "$APP_CODE" ]] && {
-            echo "::error::android versionCode mismatch"
-            FAIL=1
-          }
-
-          exit $FAIL
-
       - name: Build lightweight APK
         working-directory: android
         run: |
@@ -178,15 +226,11 @@ jobs:
       # through env vars, never by ${{ }} interpolation into the script text.
       - name: Resolve release name
         id: release
-        env:
-          MANUAL_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
 
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             RELEASE_TAG="${GITHUB_REF_NAME}"
-          elif [[ -n "${MANUAL_TAG:-}" ]]; then
-            RELEASE_TAG="$MANUAL_TAG"
           else
             RELEASE_TAG="manual-${GITHUB_RUN_NUMBER}"
           fi
@@ -245,7 +289,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish APK to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ steps.release.outputs.tag }}
@@ -254,11 +298,14 @@ jobs:
           set -euo pipefail
           APK_PATH="release/${APK_NAME}"
 
-          if ! git rev-parse "refs/tags/$TAG_NAME" >/dev/null 2>&1; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag "$TAG_NAME" "$GITHUB_SHA"
-            git push origin "refs/tags/$TAG_NAME"
+          # This workflow never creates, moves or deletes tags. The tag pushed by
+          # release:tag must still exist on GitHub and point at the commit built here.
+          RUN_COMMIT=$(git rev-parse --verify "${GITHUB_SHA}^{commit}")
+          REMOTE_COMMIT=$(git ls-remote --tags origin | awk -v t="refs/tags/${TAG_NAME}" \
+            '$2 == t "^{}" { peeled = $1 } $2 == t { direct = $1 } END { print (peeled != "" ? peeled : direct) }')
+          if [[ "$REMOTE_COMMIT" != "$RUN_COMMIT" ]]; then
+            echo "::error::Tag $TAG_NAME on GitHub points at '${REMOTE_COMMIT}', not the built commit $RUN_COMMIT. Not publishing."
+            exit 1
           fi
 
           # Published APKs are immutable: never replace an existing asset.
@@ -270,7 +317,7 @@ jobs:
             gh release upload "$TAG_NAME" "$APK_PATH"
           else
             gh release create "$TAG_NAME" "$APK_PATH" \
-              --target "$GITHUB_SHA" \
+              --verify-tag \
               --title "Thunder Wallet ${TAG_NAME}" \
               --notes "Lightweight Android release APK built automatically from ${GITHUB_SHA}."
           fi

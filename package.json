@@ -8,7 +8,9 @@
     "web": "expo start --web",
     "test": "node --test tests/",
     "release": "node scripts/release.js",
-    "release:dry": "node scripts/release.js --dry-run"
+    "release:prepare": "node scripts/release-prepare.js",
+    "release:tag": "node scripts/release-tag.js",
+    "release:dry": "node scripts/release-prepare.js --dry-run"
   },
   "dependencies": {
     "@expo-google-fonts/dm-sans": "^0.4.2",
