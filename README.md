@@ -231,7 +231,7 @@ Issues and pull requests are welcome. Please [open an issue](https://github.com/
 ## License
 
 - **Source code:** MIT License, Copyright (c) 2024–2026 Tejas Mane. See [LICENSE](LICENSE).
-- **Brand assets are excluded.** The Thunder Wallet name, logos, app and launcher icons, favicons, splash screens and promotional artwork are not covered by the MIT License. All rights are reserved. The "Exclusions" section of [LICENSE](LICENSE) lists the files. If you publish a fork or modified build, replace these assets with your own.
+- **Brand assets are excluded.** The MIT License does not give permission to reuse the Thunder Wallet name, logos, app and launcher icons, favicons, splash screens or promotional artwork. They are not covered by the MIT grant, and all rights are reserved. [TRADEMARKS.md](TRADEMARKS.md) sets out the full scope and lists the asset paths. If you publish a fork or modified build, replace these assets with your own.
 - **Third-party components** (npm packages, Android libraries, fonts and icons) keep their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The Android app also includes some proprietary Google Play services libraries, which are listed there.
 
 Built by [@iamtejas23](https://github.com/iamtejas23)

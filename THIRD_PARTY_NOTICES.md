@@ -3,7 +3,7 @@
 Thunder Wallet's own source code is licensed under the MIT License. See
 [LICENSE](LICENSE). Thunder Wallet brand assets (name, logos, icons, splash
 screens and promotional artwork) are excluded from that license; see the
-"Exclusions" section of [LICENSE](LICENSE).
+exclusions in [TRADEMARKS.md](TRADEMARKS.md).
 
 This file lists the third-party software, fonts and icons that ship in the
 Thunder Wallet Android app or on the project website, with their licenses and
