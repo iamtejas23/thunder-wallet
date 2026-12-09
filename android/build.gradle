@@ -2,17 +2,15 @@
 
 buildscript {
     ext {
-        buildToolsVersion = findProperty('android.buildToolsVersion') ?: '36.0.0'
+        // React Native 0.88 (Expo SDK 58) compiles against Android 37 with build-tools 37.0.0.
+        buildToolsVersion = findProperty('android.buildToolsVersion') ?: '37.0.0'
         minSdkVersion = Integer.parseInt(findProperty('android.minSdkVersion') ?: '29')
-        compileSdkVersion = Integer.parseInt(findProperty('android.compileSdkVersion') ?: '36')
+        compileSdkVersion = Integer.parseInt(findProperty('android.compileSdkVersion') ?: '37')
         targetSdkVersion = Integer.parseInt(findProperty('android.targetSdkVersion') ?: '36')
-        kotlinVersion = findProperty('android.kotlinVersion') ?: '2.1.20'
         ndkVersion = "27.1.12297006"
-        // KSP version compatible with Kotlin 2.1.20.
-        // expo-updates defaults to an older KSP; setting this here
-        // overrides it for all Expo modules (expo-updates/android/build.gradle checks
-        // rootProject.hasProperty("kspVersion")).
-        kspVersion = "2.1.20-1.0.32"
+        // kotlinVersion and kspVersion are deliberately not pinned. Expo's root project
+        // plugin derives both from the Kotlin Gradle plugin that React Native brings in,
+        // so Kotlin and KSP (used by expo-updates) always match after an upgrade.
     }
     repositories {
         google()
@@ -21,7 +19,8 @@ buildscript {
     dependencies {
         classpath('com.android.tools.build:gradle')
         classpath('com.facebook.react:react-native-gradle-plugin')
-        classpath('org.jetbrains.kotlin:kotlin-gradle-plugin')
+        def kotlinVersion = findProperty('android.kotlinVersion')
+        classpath(kotlinVersion ? "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion" : 'org.jetbrains.kotlin:kotlin-gradle-plugin')
     }
 }
 
