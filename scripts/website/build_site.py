@@ -37,6 +37,14 @@ RELEASE = {
     'package': 'com.tejas8787.thunderwallet',
 }
 LATEST_URL = f'{REPO}/releases/latest'
+DONATE_URL = 'https://buymeacoffee.com/tsmane8787t'
+# Optional support link. Opens the hosted Buy Me a Coffee page in a new tab; no tracking, no scripts.
+DONATE_BTN = (f'<a class="btn btn-bmc" href="{DONATE_URL}" target="_blank" rel="noopener noreferrer" '
+              'aria-label="Buy Me a Coffee: support Thunder Wallet (opens in a new tab)">'
+              '<span class="btn-bmc-cup" aria-hidden="true">&#9749;</span> Buy Me a Coffee</a>')
+KEYWORDS = ('Thunder Wallet, expense tracker, offline expense tracker, free expense tracker app, Android budget app, '
+            'personal finance app, money manager, spending tracker, bill reminder, budget planner, '
+            'privacy-first finance app, no ads, no account')
 SEARCH_CONSOLE_TOKEN = 'EL7LhBf-fv5zMHBMOLp38OoUIS8XBA1Atx-Iv8m4waA'  # existing verification, keep
 POSITIONING = ('Thunder Wallet is a free, offline-first personal finance and expense tracking app for '
                'Android. Track income and expenses, manage budgets and recurring bills, explore spending '
@@ -133,6 +141,10 @@ def footer(root):
         <a class="footer-brand-row" href="{root}"><span class="nav-brand-bolt" aria-hidden="true">&#9889;</span><span class="footer-brand-name">Thunder Wallet</span></a>
         <p class="footer-tagline">Free, offline-first expense tracker for Android. No account, no cloud sync and no ads.</p>
         <p class="footer-tagline">Thunder Wallet is a personal finance app. It is not a cryptocurrency or Lightning wallet.</p>
+        <div class="footer-support">
+          <p class="footer-tagline">Thunder Wallet is free. Optional support helps us keep improving it.</p>
+          {DONATE_BTN}
+        </div>
       </div>
       <div class="footer-cols">
         <div class="footer-col">
@@ -239,6 +251,8 @@ def render(src):
             return LATEST_URL
         if key == 'repo':
             return REPO
+        if key == 'donate':
+            return DONATE_BTN
         if key == 'positioning':
             return POSITIONING
         if key == 'crumbs':
@@ -251,6 +265,7 @@ def render(src):
     body = re.sub(r'\{\{([a-z0-9_:]+)\}\}', sub, body)
 
     title, desc = escape(meta['title']), escape(meta['description'])
+    keywords = escape(meta.get('keywords', KEYWORDS))
     og_type = 'article' if meta.get('type') == 'article' else 'website'
     canonical = '' if is404 else f'<link rel="canonical" href="{url}">\n'
     verify = (f'<meta name="google-site-verification" content="{SEARCH_CONSOLE_TOKEN}">\n'
@@ -272,6 +287,7 @@ def render(src):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
+<meta name="keywords" content="{keywords}">
 {canonical}<meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#07080F">
 <meta name="color-scheme" content="dark">
