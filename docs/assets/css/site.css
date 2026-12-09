@@ -97,6 +97,10 @@ body:not(.home) main{padding-top:var(--nav-h)}
 @keyframes btnSheen{0%,68%{left:-80%}88%,100%{left:130%}}
 .btn-ghost{background:var(--card2);color:var(--t1);border-color:var(--border2)}
 .btn-ghost:hover{background:var(--card3);border-color:var(--border3);color:var(--t1)}
+/* Buy Me a Coffee: brand yellow with dark ink (contrast 14:1) */
+.btn-bmc{background:#FFDD00;color:#0D0C22;border-color:#FFDD00;box-shadow:0 4px 20px rgba(255,221,0,.18)}
+.btn-bmc:hover{background:#FFE433;color:#0D0C22;box-shadow:0 10px 30px rgba(255,221,0,.32)}
+.btn-bmc-cup{font-size:17px;line-height:1}
 .cta-row{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0 8px}
 .cta-note{font-size:13px;color:var(--t3);margin-top:8px}
 .cta-note a{color:var(--t2)}
@@ -475,6 +479,8 @@ input:focus-visible,select:focus-visible{border-color:var(--gold);box-shadow:0 0
 .footer-brand-row{display:flex;align-items:center;gap:9px;margin-bottom:12px;text-decoration:none;color:var(--t1)}
 .footer-brand-name{font-family:var(--font-display);font-size:15px;font-weight:700}
 .footer-tagline{font-size:13px;color:var(--t2);line-height:1.65;margin:0 0 10px}
+.footer-support{margin-top:18px}
+.footer-support .btn{min-height:44px;padding:10px 18px;font-size:13.5px}
 .footer-cols{display:flex;gap:56px;flex-wrap:wrap}
 .footer-col h2{font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--t3);letter-spacing:.8px;text-transform:uppercase;margin:0 0 14px}
 .footer-col ul{list-style:none;margin:0;padding:0}
@@ -526,6 +532,7 @@ input:focus-visible,select:focus-visible{border-color:var(--gold);box-shadow:0 0
 }
 @media (max-width:640px){
   .nav-dl-word{display:none}
+  .os-btns .btn-bmc,.footer-support .btn{width:100%}
   .site-nav{padding:0 16px}
   .hero-split{padding:0 18px}
   h1{letter-spacing:-.03em}
@@ -565,6 +572,7 @@ input:focus-visible,select:focus-visible{border-color:var(--gold);box-shadow:0 0
 /* Windows high contrast: drop gradient text so headings stay visible. */
 @media (forced-colors:active){
   .gr,.gr-gold,.page-hero h1{background:none;-webkit-text-fill-color:currentColor}
+  .btn-bmc{border-color:ButtonText}
 }
 
 /* Reduced motion: stop all decorative animation and show content immediately. */

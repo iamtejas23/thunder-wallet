@@ -20,7 +20,7 @@ DOCS = ROOT / 'docs'
 SITE = 'https://thunder.cloudgrains.com/'
 ALLOWED_TYPES = {'Organization', 'WebSite', 'WebPage', 'SoftwareApplication', 'BreadcrumbList',
                  'ListItem', 'Article', 'Offer', 'ImageObject'}
-ALLOWED_EXTERNAL_HOSTS = {'github.com', 'docs.github.com'}
+ALLOWED_EXTERNAL_HOSTS = {'github.com', 'docs.github.com', 'buymeacoffee.com'}
 BANNED = [  # (regex, why)
     (r'3\.0\.0', 'stale version'), (r'en-IN|en_IN', 'en-IN locale'), (r'fonts\.googleapis|fonts\.gstatic', 'Google Fonts'),
     (r'FAQPage|SpeakableSpecification|countriesSupported|aggregateRating', 'unwanted schema'),
