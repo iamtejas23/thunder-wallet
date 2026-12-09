@@ -22,6 +22,7 @@ import Constants from 'expo-constants';
 import { useTheme } from './ThemeContext';
 import MeshBackground from './MeshBackground';
 import UpdateModal from './UpdateModal';
+import SupportModal from './SupportScreen';
 import PinScreen, { PIN_ENABLED_KEY, clearStoredPin } from './PinScreen';
 import { isNotificationsEnabled, setNotificationsEnabled, requestNotificationPermission } from './NotificationService';
 import { CURRENCIES, formatMoney, parseAmount, useCurrency } from './CurrencyContext';
@@ -52,7 +53,7 @@ function SettingsCard({ children, C }) {
   );
 }
 
-function Row({ icon, iconColor, iconBg, label, sublabel, right, onPress, showSep = true, C, destructive = false }) {
+function Row({ icon, iconColor, iconBg, label, sublabel, right, onPress, showSep = true, C, destructive = false, accessibilityLabel, accessibilityHint }) {
   const labelColor = destructive ? '#F87171' : C.text1;
   const content = (
     <View style={{ alignItems: 'center', flexDirection: 'row', minHeight: 58, paddingHorizontal: 16 }}>
@@ -72,7 +73,13 @@ function Row({ icon, iconColor, iconBg, label, sublabel, right, onPress, showSep
   return (
     <View>
       {onPress ? (
-        <TouchableOpacity onPress={onPress} activeOpacity={0.65}>
+        <TouchableOpacity
+          onPress={onPress}
+          activeOpacity={0.65}
+          accessibilityRole={accessibilityLabel ? 'button' : undefined}
+          accessibilityLabel={accessibilityLabel}
+          accessibilityHint={accessibilityHint}
+        >
           {content}
         </TouchableOpacity>
       ) : content}
@@ -167,6 +174,7 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
   const [showDailyLimitModal, setShowDailyLimitModal] = useState(false);
   const [dailyLimitInput, setDailyLimitInput] = useState('');
   const [lastBackupLabel, setLastBackupLabel] = useState('');
+  const [showSupport, setShowSupport] = useState(false);
 
   const refreshBackupLabel = useCallback(async () => {
     const ts = await getLastBackupAt();
@@ -666,6 +674,18 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
         <SettingsCard C={C}>
           <Row
             C={C}
+            icon="heart"
+            iconColor="#F472B6"
+            iconBg="rgba(244,114,182,0.12)"
+            label="Support Thunder Wallet ❤️"
+            sublabel="Optional · Buy Me a Coffee"
+            accessibilityLabel="Support Thunder Wallet"
+            accessibilityHint="Opens the support screen"
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setShowSupport(true); }}
+            right={<Ionicons name="chevron-forward" size={16} color={C.text3} />}
+          />
+          <Row
+            C={C}
             icon="refresh"
             iconColor="#34D399"
             iconBg="rgba(52,211,153,0.12)"
@@ -726,6 +746,8 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
         downloadUrl={updateResult?.downloadUrl}
         onDismiss={() => setUpdateResult(null)}
       />
+
+      <SupportModal visible={showSupport} onClose={() => setShowSupport(false)} />
 
       {/* ── Daily Limit Modal ── */}
       <Modal visible={showDailyLimitModal} transparent animationType="fade" onRequestClose={() => setShowDailyLimitModal(false)}>
