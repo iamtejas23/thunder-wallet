@@ -1,0 +1,62 @@
+MIT License
+
+Copyright (c) 2024–2026 Tejas Mane
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+Exclusions from this license
+-------------------------------------------------------------------------------
+
+The MIT License above covers the source code of Thunder Wallet. It does not
+cover, and grants no rights in, the material listed below. This applies even
+though that material is stored in this repository or included in builds of
+the app or website.
+
+1. Thunder Wallet brand assets
+
+   - the "Thunder Wallet" name and any associated trademarks;
+   - logos and logo marks;
+   - app, launcher, adaptive, round and website icons, and favicons;
+   - splash screens;
+   - social preview, Open Graph and other promotional artwork;
+   - any copy, resized or converted version, or other derivative of the above.
+
+   In this repository these include, without limitation:
+
+     assets/*.png
+     android/app/src/main/res/mipmap-*/*.png
+     android/app/src/main/res/drawable-*/splashscreen_image.png
+     docs/icon.png
+     docs/favicon.png
+     docs/assets/img/*
+     marketing/social/*
+
+   No license is granted to use, copy, modify or distribute these brand
+   assets. All rights are reserved. This notice makes no statement about who
+   owns them. If you distribute a modified version of this software, replace
+   these assets with your own and do not use the Thunder Wallet name or logos
+   in a way that suggests your version is the original or is endorsed by its
+   author.
+
+2. Third-party material
+
+   Third-party software, fonts, icons and other assets used by this project
+   remain under their own licenses and copyright notices. See
+   THIRD_PARTY_NOTICES.md.
