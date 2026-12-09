@@ -198,8 +198,6 @@ h1{font-family:var(--font-display);font-size:clamp(2.2rem,4.6vw,4rem);font-weigh
 
 /* ══════════════ SECTIONS ══════════════ */
 main>section{padding:72px 0;position:relative}
-/* Home page: the browser skips layout for sections that are off screen until they come near the viewport. */
-.home main>section:not(.hero){content-visibility:auto;contain-intrinsic-size:auto 900px}
 .section{padding:108px 24px;position:relative;z-index:1}
 .section-inner{max-width:var(--max);margin:0 auto}
 .label-tag,.eyebrow{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--blue);margin-bottom:16px;line-height:1.4}
@@ -572,7 +570,7 @@ input:focus-visible,select:focus-visible{border-color:var(--gold);box-shadow:0 0
 /* Reduced motion: stop all decorative animation and show content immediately. */
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}
   .js .reveal,.js .stagger>*{opacity:1!important;transform:none!important}
   .trust-track{animation:none;flex-wrap:wrap;width:100%;justify-content:center}
   .trust-dup{display:none}
