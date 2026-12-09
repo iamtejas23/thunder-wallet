@@ -12,6 +12,7 @@ local.properties
 *.hprof
 .cxx/
 .kotlin/
+gradle/gradle-daemon-jvm.properties
 
 # Bundle artifacts
 *.jsbundle
