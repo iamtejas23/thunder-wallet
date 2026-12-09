@@ -1,0 +1,125 @@
+<!--meta {
+ "path": "guides/csv-expense-tracking/",
+ "type": "article",
+ "h1": "CSV expense tracking: import your bank statement without bank sync",
+ "title": "CSV Expense Tracking: Import Bank Statements Without Bank Sync",
+ "description": "Download your bank statement as CSV, fix semicolons, decimal commas and date formats, import it into an expense tracker and analyse it in a spreadsheet.",
+ "nav": "guides",
+ "crumbs": [["Guides", "guides/"], ["CSV expense tracking", "guides/csv-expense-tracking/"]],
+ "published": "2026-12-08"
+} -->
+<article class="wrap narrow article page-hero">
+  {{crumbs}}
+  <span class="eyebrow">Guide</span>
+  <h1>CSV expense tracking: import your bank statement without bank sync</h1>
+  <p class="meta">Published 8 December 2026 · about 8 minutes to read</p>
+  <p class="lead">You do not have to give a budgeting app access to your bank account to avoid typing in every transaction. Most banks let you download your statement as a CSV file, which you can import, analyse and keep under your own control.</p>
+
+  <nav class="toc" aria-labelledby="toc-h">
+    <h2 id="toc-h">Contents</h2>
+    <ol>
+      <li><a href="#what">What a CSV file is</a></li>
+      <li><a href="#download">Download a CSV from your bank</a></li>
+      <li><a href="#prepare">Check and tidy the file</a></li>
+      <li><a href="#import">Import into Thunder Wallet</a></li>
+      <li><a href="#export">Export and analyse in a spreadsheet</a></li>
+      <li><a href="#privacy">Keep CSV files private</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="what">What a CSV file is</h2>
+  <p>CSV stands for <em>comma-separated values</em>. It is a plain text table: each line is a row and commas separate the columns. Excel, LibreOffice Calc, Apple Numbers and Google Sheets can all open it, and so can most finance apps. That makes it a simple, portable way to move transactions between your bank, a spreadsheet and an expense tracker.</p>
+  <p>A bank statement as CSV might look like this:</p>
+  <pre><code>Date,Description,Debit,Credit
+01/11/2026,Salary,,2800.00
+02/11/2026,Supermarket,64.20,
+03/11/2026,Train ticket,12.50,</code></pre>
+
+  <h2 id="download">Download a CSV from your bank</h2>
+  <p>The option is usually in online banking on a computer rather than the mobile app. Look for <strong>Statements</strong>, <strong>Transactions</strong> or <strong>Export</strong>, choose a date range and pick <strong>CSV</strong>. Some banks call it a spreadsheet or Excel export. Labels differ between banks and countries, so check your bank's help pages if you cannot find it.</p>
+  <p>Credit cards and some savings accounts offer the same export. Download one file per account, and avoid overlapping date ranges between downloads to reduce duplicates.</p>
+
+  <h2 id="prepare">Check and tidy the file</h2>
+  <p>Bank CSV files are not all the same. Open the file in a spreadsheet first and check four things.</p>
+
+  <figure class="illus">
+    <svg viewBox="0 0 560 170" role="img" aria-labelledby="g3-t g3-d">
+      <title id="g3-t">Preparing a bank CSV</title>
+      <desc id="g3-d">Illustration of three steps: a bank CSV with semicolons and dotted dates is opened in a spreadsheet, saved with commas and slash dates, then imported into the app.</desc>
+      <g font-family="Inter, sans-serif" font-size="12" text-anchor="middle">
+        <rect x="10" y="20" width="160" height="110" rx="12" fill="#111827" stroke="#F87171"/>
+        <text x="90" y="44" fill="#F0F4FF" font-weight="700" font-size="13">Bank export</text>
+        <text x="90" y="72" fill="#F87171">31.10.2026;Café;-4,50</text>
+        <text x="90" y="94" fill="#C3CAD9">semicolons,</text>
+        <text x="90" y="110" fill="#C3CAD9">dotted dates</text>
+        <path d="M175 75h30" stroke="#F5A623" stroke-width="2"/><path d="m200 69 8 6-8 6" fill="none" stroke="#F5A623" stroke-width="2"/>
+        <rect x="210" y="20" width="160" height="110" rx="12" fill="#111827" stroke="#34D399"/>
+        <text x="290" y="44" fill="#F0F4FF" font-weight="700" font-size="13">Saved as CSV</text>
+        <text x="290" y="72" fill="#34D399">31/10/2026,Café,-4.50</text>
+        <text x="290" y="94" fill="#C3CAD9">commas,</text>
+        <text x="290" y="110" fill="#C3CAD9">DD/MM/YYYY dates</text>
+        <path d="M375 75h30" stroke="#F5A623" stroke-width="2"/><path d="m400 69 8 6-8 6" fill="none" stroke="#F5A623" stroke-width="2"/>
+        <rect x="410" y="20" width="140" height="110" rx="12" fill="#0D0F1C" stroke="#F5A623"/>
+        <text x="480" y="70" fill="#F0F4FF" font-weight="700" font-size="13">Import</text>
+        <text x="480" y="92" fill="#FCD34D">Thunder Wallet</text>
+        <text x="280" y="160" fill="#9AA3B8">Example values</text>
+      </g>
+    </svg>
+    <figcaption>Illustration with example values. Not an app screenshot.</figcaption>
+  </figure>
+
+  <h3>1. The separator</h3>
+  <p>Banks in countries that use a decimal comma, such as Germany and the Netherlands, often separate columns with semicolons (<code>;</code>) instead of commas. Thunder Wallet's importer expects commas. If your file uses semicolons, open it in a spreadsheet and save it again as <strong>CSV (comma-delimited)</strong>. In LibreOffice Calc, tick <em>Edit filter settings</em> when saving and choose a comma as the field delimiter.</p>
+  <h3>2. The date format</h3>
+  <p>Use <code>DD/MM/YYYY</code> (for example <code>31/10/2026</code>) or <code>YYYY-MM-DD</code> (<code>2026-10-31</code>). Convert dates written with dots, such as <code>31.10.2026</code>, by formatting the date column in your spreadsheet before saving. US-style <code>MM/DD/YYYY</code> dates would be read as day first, so convert those too.</p>
+  <h3>3. The amount columns</h3>
+  <p>The importer accepts either one <code>Amount</code> column, where negative numbers are expenses, or separate <code>Debit</code> and <code>Credit</code> (or <code>Withdrawal</code> and <code>Deposit</code>) columns. Common currency symbols such as £, € and CHF are ignored, and both <code>1,234.56</code> and <code>1.234,56</code> are understood. An optional <code>Type</code> column can say income, credit, deposit, expense, debit or withdrawal.</p>
+  <h3>4. The header row</h3>
+  <p>The first row must contain column names. Recognised names include:</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Column names recognised by the importer"><table>
+      <caption class="sr-only">Column names recognised by the importer</caption>
+    <thead><tr><th scope="col">Field</th><th scope="col">Accepted column names</th></tr></thead>
+    <tbody>
+      <tr><td>Date (required)</td><td>Date, Transaction Date, Txn Date, Posted Date</td></tr>
+      <tr><td>Amount (required, or debit/credit)</td><td>Amount, Transaction Amount</td></tr>
+      <tr><td>Debit / Credit</td><td>Debit, Debit Amount, Withdrawal(s) / Credit, Credit Amount, Deposit(s)</td></tr>
+      <tr><td>Description</td><td>Note, Description, Memo, Merchant, Particulars</td></tr>
+      <tr><td>Category</td><td>Category</td></tr>
+      <tr><td>Type</td><td>Type, Transaction Type</td></tr>
+      <tr><td>Recurrence</td><td>Recurring, Frequency</td></tr>
+    </tbody>
+  </table></div>
+  <p>Column names are not case-sensitive, and spaces, hyphens and underscores are ignored. If a bank uses a different name, rename the header in your spreadsheet, for example change <em>Buchungstag</em> to <em>Date</em> and <em>Betrag</em> to <em>Amount</em>. Delete any summary lines above the header or below the last transaction.</p>
+
+  <h2 id="import">Import into Thunder Wallet</h2>
+  <ol>
+    <li>Save the tidied file to your phone, for example in Downloads or a cloud drive you can open from the file picker.</li>
+    <li>Open the <strong>Activity</strong> tab and tap the <strong>import from CSV</strong> button.</li>
+    <li>Choose the file. Rows without a category are filed as <em>Other</em>, so you can recategorise them later.</li>
+    <li>If some rows match existing transactions (same day, amount, category and note), choose <strong>Skip exact matches</strong> or <strong>Import all</strong>. Two identical coffees on the same day can be genuine, so check before skipping.</li>
+  </ol>
+  <p>If a row cannot be read, the app lists the line numbers so you can fix them and try again. Nothing is imported until the whole file is valid.</p>
+  <div class="note"><p>Importing a CSV is a manual, one-off action. Thunder Wallet never connects to your bank and does not refresh transactions automatically.</p></div>
+
+  <h2 id="export">Export and analyse in a spreadsheet</h2>
+  <p>CSV works in the other direction too. From the Activity tab you can export all transactions, or just the filtered list, to a CSV with <code>date</code>, <code>type</code>, <code>amount</code>, <code>category</code>, <code>note</code> and <code>recurring</code> columns. In a spreadsheet you can then:</p>
+  <ul>
+    <li>build a <strong>pivot table</strong> of spending by category and month;</li>
+    <li>chart a year of spending to spot seasonal costs;</li>
+    <li>share figures with a partner or accountant without sharing your phone.</li>
+  </ul>
+  <p>For a printable summary, use the <strong>PDF report</strong> export instead. The app's Analytics tab already shows category shares, and you can test your own figures with the <a href="{{root}}tools/#shares-h">category percentage calculator</a>.</p>
+
+  <h2 id="privacy">Keep CSV files private</h2>
+  <p>A CSV statement holds the same sensitive information as a paper statement. Delete downloaded copies you no longer need, avoid sending them over unencrypted email, and be careful with shared folders. Exports from Thunder Wallet go wherever you send them through the share sheet, so pick the destination with care.</p>
+
+  <div class="cta-box">
+    <h2>Import your first statement</h2>
+    <p>Thunder Wallet imports bank CSV files on your phone. No bank login and no cloud upload are involved.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="{{apk_url}}" data-download="guide-csv">{{icon:download}} Download for Android</a>
+      <a class="btn btn-ghost" href="{{root}}features/#import-export">CSV and PDF features</a>
+    </div>
+  </div>
+  <p class="meta">This guide is general information and is not financial advice. Menu names in banking websites change over time.</p>
+</article>

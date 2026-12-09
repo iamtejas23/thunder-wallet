@@ -1,0 +1,151 @@
+<!--meta {
+ "path": "tools/",
+ "title": "Free Budget, Savings & Subscription Calculators | Thunder Wallet",
+ "description": "Free private calculators: monthly budget, savings goal timeline, spending share by category and total subscription cost. They run in your browser and send nothing.",
+ "nav": "tools",
+ "crumbs": [["Tools", "tools/"]],
+ "scripts": ["tools.js"]
+} -->
+<div class="wrap page-hero narrow">
+  {{crumbs}}
+  <span class="eyebrow">Free tools</span>
+  <h1>Free money calculators</h1>
+  <p class="lead">Four quick calculators for planning your month. They run entirely in your browser: nothing you type is sent, stored or tracked.</p>
+  <div class="field" style="max-width:280px">
+    <label for="currency">Currency for results</label>
+    <select id="currency">
+      <option value="EUR" selected>Euro (€)</option>
+      <option value="GBP">British pound (£)</option>
+      <option value="CHF">Swiss franc (CHF)</option>
+      <option value="USD">US dollar ($)</option>
+      <option value="CAD">Canadian dollar (CA$)</option>
+      <option value="AUD">Australian dollar (A$)</option>
+      <option value="INR">Indian rupee (₹)</option>
+    </select>
+  </div>
+  <p class="cta-note">Jump to: <a href="#budget-h">Monthly budget</a> · <a href="#goal-h">Savings goal</a> · <a href="#shares-h">Category percentages</a> · <a href="#subs-h">Subscription cost</a></p>
+</div>
+
+<section class="section-alt" aria-labelledby="budget-h">
+  <div class="wrap grid grid-2 tool">
+    <div>
+      <h2 id="budget-h">Monthly budget calculator</h2>
+      <p>Find out how much is left for everyday spending once fixed costs and savings are covered.</p>
+      <p><strong>Example:</strong> a take-home pay of 2,800 with 1,450 of fixed costs and 15% saved leaves 930 to spend, or about 31 per day over 30 days.</p>
+      <p>In Thunder Wallet, enter the result as your <a href="{{root}}features/#budgets">monthly budget</a> and the app tracks it as you spend. See the <a href="{{root}}guides/monthly-budget-planning/">monthly budget planning guide</a>.</p>
+    </div>
+    <div class="card">
+      <form id="budget" novalidate>
+        <div class="field"><label for="b-income">Monthly take-home income</label><input id="b-income" name="income" type="number" inputmode="decimal" min="0" step="any" placeholder="2800" required></div>
+        <div class="field"><label for="b-fixed">Fixed costs per month</label><span class="hint" id="b-fixed-hint">Rent or mortgage, energy, phone, insurance, transport passes</span><input id="b-fixed" name="fixed" type="number" inputmode="decimal" min="0" step="any" placeholder="1450" aria-describedby="b-fixed-hint" required></div>
+        <div class="row-2">
+          <div class="field"><label for="b-pct">Save (% of income)</label><input id="b-pct" name="savingsPct" type="number" inputmode="decimal" min="0" max="100" step="any" value="15"></div>
+          <div class="field"><label for="b-days">Days in the month</label><input id="b-days" name="days" type="number" inputmode="numeric" min="1" max="31" step="1" value="30"></div>
+        </div>
+        <button class="btn btn-primary" type="submit">Calculate</button>
+        <div class="result" id="budget-result" aria-live="polite"><p>Enter your numbers and press Calculate.</p></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="goal-h">
+  <div class="wrap grid grid-2 tool">
+    <div>
+      <h2 id="goal-h">Savings goal calculator</h2>
+      <p>See how long a goal will take at a fixed monthly amount, or how much to save each month to hit a deadline. Interest and inflation are not included.</p>
+      <p><strong>Example:</strong> an emergency fund of 3,000 with 600 already saved, adding 200 a month, takes 12 months. To finish in 8 months instead, save 300 a month.</p>
+      <p>Thunder Wallet's <a href="{{root}}features/#budgets">savings goals</a> track your progress and show a celebration screen in the app when you reach a goal.</p>
+    </div>
+    <div class="card">
+      <form id="goal" novalidate>
+        <div class="field"><label for="g-target">Savings goal</label><input id="g-target" name="target" type="number" inputmode="decimal" min="0" step="any" placeholder="3000" required></div>
+        <div class="field"><label for="g-saved">Already saved</label><input id="g-saved" name="saved" type="number" inputmode="decimal" min="0" step="any" placeholder="600"></div>
+        <div class="row-2">
+          <div class="field"><label for="g-monthly">Saving per month</label><input id="g-monthly" name="monthly" type="number" inputmode="decimal" min="0" step="any" placeholder="200"></div>
+          <div class="field"><label for="g-months">Or: finish in (months)</label><input id="g-months" name="months" type="number" inputmode="numeric" min="0" step="1" placeholder="8"></div>
+        </div>
+        <button class="btn btn-primary" type="submit">Calculate</button>
+        <div class="result" id="goal-result" aria-live="polite"><p>Enter a goal and press Calculate.</p></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section-alt" aria-labelledby="shares-h">
+  <div class="wrap grid grid-2 tool">
+    <div>
+      <h2 id="shares-h">Expense category percentage calculator</h2>
+      <p>Enter what you spent in each category to see each one's share of the total. Large shares show where small changes have the biggest effect.</p>
+      <p><strong>Example:</strong> Rent 950, Groceries 320, Transport 140 and Eating out 190 total 1,600. Rent is 59.38% of that.</p>
+      <p>Thunder Wallet calculates this automatically in the <a href="{{root}}features/#analytics">Analytics tab</a> from the transactions you record.</p>
+    </div>
+    <div class="card">
+      <form id="shares" novalidate>
+        <div class="list-inputs" id="shares-list">
+          <div class="item">
+            <div class="field"><label for="s-name-1">Category 1</label><input id="s-name-1" data-k="name" type="text" value="Rent" autocomplete="off"></div>
+            <div class="field"><label for="s-amt-1">Amount 1</label><input id="s-amt-1" data-k="amount" type="number" inputmode="decimal" min="0" step="any" placeholder="950"></div>
+          </div>
+          <div class="item">
+            <div class="field"><label for="s-name-2">Category 2</label><input id="s-name-2" data-k="name" type="text" value="Groceries" autocomplete="off"></div>
+            <div class="field"><label for="s-amt-2">Amount 2</label><input id="s-amt-2" data-k="amount" type="number" inputmode="decimal" min="0" step="any" placeholder="320"></div>
+          </div>
+          <div class="item">
+            <div class="field"><label for="s-name-3">Category 3</label><input id="s-name-3" data-k="name" type="text" value="Transport" autocomplete="off"></div>
+            <div class="field"><label for="s-amt-3">Amount 3</label><input id="s-amt-3" data-k="amount" type="number" inputmode="decimal" min="0" step="any" placeholder="140"></div>
+          </div>
+        </div>
+        <button class="btn-small" type="button" data-add-row="shares-list">+ Add category</button>
+        <button class="btn btn-primary" type="submit">Calculate</button>
+        <div class="result" id="shares-result" aria-live="polite"><p>Enter amounts and press Calculate.</p></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="subs-h">
+  <div class="wrap grid grid-2 tool">
+    <div>
+      <h2 id="subs-h">Subscription cost calculator</h2>
+      <p>Streaming, music, cloud storage, gym and software subscriptions add up. Enter each price and how often it is charged to see the true monthly and yearly cost.</p>
+      <p><strong>Example:</strong> 10.99 a month, 5.99 a month and 89 a year come to 24.40 a month, or 292.76 a year.</p>
+      <p>Add subscriptions as <a href="{{root}}features/#bills">recurring bills</a> in Thunder Wallet to get a reminder before each payment. See the <a href="{{root}}guides/recurring-bill-management/">recurring bills guide</a>.</p>
+    </div>
+    <div class="card">
+      <form id="subs" novalidate>
+        <div class="list-inputs" id="subs-list">
+          <div class="item">
+            <div class="field"><label for="u-name-1">Subscription 1</label><input id="u-name-1" data-k="name" type="text" value="Streaming" autocomplete="off"></div>
+            <div class="field"><label for="u-price-1">Price 1</label><input id="u-price-1" data-k="price" type="number" inputmode="decimal" min="0" step="any" placeholder="10.99"></div>
+            <div class="field"><label for="u-cycle-1">Billed 1</label><select id="u-cycle-1" data-k="cycle"><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select></div>
+          </div>
+          <div class="item">
+            <div class="field"><label for="u-name-2">Subscription 2</label><input id="u-name-2" data-k="name" type="text" value="Music" autocomplete="off"></div>
+            <div class="field"><label for="u-price-2">Price 2</label><input id="u-price-2" data-k="price" type="number" inputmode="decimal" min="0" step="any" placeholder="5.99"></div>
+            <div class="field"><label for="u-cycle-2">Billed 2</label><select id="u-cycle-2" data-k="cycle"><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select></div>
+          </div>
+        </div>
+        <button class="btn-small" type="button" data-add-row="subs-list">+ Add subscription</button>
+        <button class="btn btn-primary" type="submit">Calculate</button>
+        <div class="result" id="subs-result" aria-live="polite"><p>Enter prices and press Calculate.</p></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section-alt" aria-labelledby="about-tools">
+  <div class="wrap narrow">
+    <h2 id="about-tools">About these calculators</h2>
+    <p>The results are simple arithmetic, rounded to two decimal places, to help you plan. They do not include interest, tax, inflation or fees, and they are not financial advice. For decisions about debt, pensions or investments, speak to a qualified, regulated adviser.</p>
+    <p>The calculators work offline once the page has loaded and store nothing. Refreshing the page clears your entries.</p>
+    <div class="cta-box">
+      <h2>Track the real numbers every day</h2>
+      <p>Thunder Wallet turns these plans into a budget you can follow on your phone, offline and without an account.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="{{apk_url}}" data-download="tools">{{icon:download}} Download for Android</a>
+        <a class="btn btn-ghost" href="{{root}}features/">See features</a>
+      </div>
+    </div>
+  </div>
+</section>
