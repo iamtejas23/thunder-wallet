@@ -148,24 +148,25 @@ def footer(root):
       </div>
       <div class="footer-cols">
         <div class="footer-col">
-          <h2>Product</h2>
+          <p class="footer-col-h">Product</p>
           <ul>
-            <li><a href="{root}features/">Features</a></li>
-            <li><a href="{root}download/">Download for Android</a></li>
-            <li><a href="{root}privacy/">Privacy</a></li>
-            <li><a href="{root}tools/">Free calculators</a></li>
+            <li><a href="{root}features/">All app features</a></li>
+            <li><a href="{root}download/">Download and install guide</a></li>
+            <li><a href="{root}privacy/">Privacy and data storage</a></li>
+            <li><a href="{root}tools/">Free budget calculators</a></li>
           </ul>
         </div>
         <div class="footer-col">
-          <h2>Guides</h2>
+          <p class="footer-col-h">Guides</p>
           <ul>{guides}</ul>
         </div>
         <div class="footer-col">
-          <h2>Project</h2>
+          <p class="footer-col-h">Project</p>
           <ul>
             <li><a href="{REPO}" rel="noopener">Source code on GitHub</a></li>
-            <li><a href="{REPO}/releases" rel="noopener">Release notes</a></li>
+            <li><a href="{REPO}/releases" rel="noopener">All release notes</a></li>
             <li><a href="{REPO}/issues" rel="noopener">Report a problem</a></li>
+            <li><a href="{root}donate/">Donate to Thunder Wallet</a></li>
           </ul>
         </div>
       </div>
@@ -268,6 +269,9 @@ def render(src):
     keywords = escape(meta.get('keywords', KEYWORDS))
     og_type = 'article' if meta.get('type') == 'article' else 'website'
     canonical = '' if is404 else f'<link rel="canonical" href="{url}">\n'
+    # The 404 page is served with HTTP 404 and must never be indexed; every real page is indexable.
+    robots = 'noindex, follow' if is404 else 'index, follow, max-image-preview:large'
+    og_url = '' if is404 else f'<meta property="og:url" content="{url}">\n'
     verify = (f'<meta name="google-site-verification" content="{SEARCH_CONSOLE_TOKEN}">\n'
               if path == '' else '')
     article_meta = ''
@@ -288,7 +292,7 @@ def render(src):
 <title>{title}</title>
 <meta name="description" content="{desc}">
 <meta name="keywords" content="{keywords}">
-{canonical}<meta name="robots" content="index, follow, max-image-preview:large">
+{canonical}<meta name="robots" content="{robots}">
 <meta name="theme-color" content="#07080F">
 <meta name="color-scheme" content="dark">
 {verify}<link rel="icon" href="{root}assets/img/favicon-32.png" sizes="32x32" type="image/png">
@@ -301,8 +305,7 @@ def render(src):
 <meta property="og:site_name" content="Thunder Wallet">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
-<meta property="og:url" content="{url}">
-<meta property="og:image" content="{og_img}">
+{og_url}<meta property="og:image" content="{og_img}">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
