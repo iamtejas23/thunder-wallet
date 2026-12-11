@@ -83,9 +83,11 @@ The marketing site in [`docs/`](docs/) is served by GitHub Pages at <https://thu
 
 ```bash
 python3 scripts/website/build_site.py      # regenerate docs/*.html and sitemap.xml
-python3 scripts/website/validate_site.py   # links, canonicals, JSON-LD, sitemap, claims
+python3 scripts/website/validate_site.py   # SEO: titles, descriptions, headings, links, canonicals, sitemap, robots
 npm test                                   # includes calculator unit tests
 ```
+
+The **Website SEO** workflow (`.github/workflows/website-seo.yml`) runs both scripts on every pull request and push to `master` that touches the site, and fails if `docs/` is out of date or a check fails. New public pages go in `REQUIRED_PATHS` in `validate_site.py`.
 
 When a new version is released, update `RELEASE` in `scripts/website/build_site.py` (version, date, APK URL, SHA-256, size), then rebuild. Marketing copy and launch drafts are in [`marketing/`](marketing/).
 
