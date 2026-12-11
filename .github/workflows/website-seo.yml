@@ -1,0 +1,70 @@
+name: Website SEO
+
+# Rebuilds the GitHub Pages website from scripts/website/pages, checks that the
+# committed docs/ matches, then runs the SEO validator: titles, meta descriptions,
+# canonical URLs, Open Graph/X tags, heading hierarchy, link text, broken
+# internal links, sitemap coverage (including the Donations page) and robots.txt.
+#
+# Runs only when website files change. Python standard library only: no
+# packages, no external APIs, no secrets. Read-only token; it never deploys.
+#
+# Status check name (job name): "Website SEO check"
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - 'docs/**'
+      - 'scripts/website/**'
+      - '.github/workflows/website-seo.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'docs/**'
+      - 'scripts/website/**'
+      - '.github/workflows/website-seo.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-seo-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  seo:
+    name: Website SEO check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Python version
+        run: python3 --version
+
+      # docs/ is what GitHub Pages serves, so it must be exactly what the builder produces.
+      - name: Rebuild website from sources
+        run: python3 scripts/website/build_site.py
+
+      - name: Check committed docs/ is up to date
+        run: |
+          if [ -n "$(git status --porcelain -- docs/)" ]; then
+            echo "::error title=Website out of date::docs/ does not match scripts/website/pages. Run: python3 scripts/website/build_site.py and commit docs/."
+            git status --short -- docs/
+            git diff --stat -- docs/
+            exit 1
+          fi
+          echo "docs/ matches the page sources."
+
+      - name: Validate SEO, links, sitemap and robots.txt
+        run: python3 scripts/website/validate_site.py --summary "$RUNNER_TEMP/seo-summary.md"
+
+      - name: Write job summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/seo-summary.md" ]; then
+            cat "$RUNNER_TEMP/seo-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
