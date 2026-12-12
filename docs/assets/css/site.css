@@ -490,11 +490,42 @@ input:hover,select:hover{border-color:rgba(240,244,255,.34)}
 .stat-num{color:var(--t1)}
 .stat-unit{color:var(--gold)}
 
+/* ══════════════ SUPPORT ══════════════ */
+/* Nav: Buy Me a Coffee, quiet outline with the brand-yellow cup; fills yellow on hover like the donate page button. */
+.nav-bmc{display:flex;align-items:center;justify-content:center;gap:7px;min-height:36px;background:rgba(255,221,0,.06);border:1px solid rgba(255,221,0,.28);border-radius:9px;padding:7px 14px;font-size:13px;font-weight:600;color:var(--t1);text-decoration:none;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.nav-bmc svg{width:15px;height:15px;color:#FFDD00;flex:none;transition:color .15s}
+.nav-bmc:hover{background:#FFDD00;border-color:#FFDD00;color:#0D0C22}
+.nav-bmc:hover svg{color:#0D0C22}
+.mobile-menu .mm-bmc>span:first-child{display:inline-flex;align-items:center;gap:10px}
+.mobile-menu .mm-bmc svg{width:18px;height:18px;color:#FFDD00}
+
+/* Support message: a corner card, never an overlay. Sits under the nav and mobile menu. */
+.nudge{position:fixed;right:20px;bottom:20px;z-index:90;width:min(380px,calc(100vw - 40px));display:grid;grid-template-columns:40px minmax(0,1fr) 40px;column-gap:12px;align-items:center;
+  padding:16px 12px 16px 16px;background:var(--card);border:1px solid var(--border2);border-radius:16px;box-shadow:0 24px 48px -16px rgba(0,0,0,.85),0 0 0 1px rgba(0,0,0,.4);animation:nudgeIn .45s var(--ease-out) both}
+@keyframes nudgeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.nudge-body{display:contents}
+.nudge-icon{grid-column:1;grid-row:1;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,221,0,.1);color:#FFDD00}
+.nudge-icon svg{width:20px;height:20px}
+.nudge-title{grid-column:2;grid-row:1;margin:0;font-size:15px;font-weight:700;color:var(--t1);line-height:1.35}
+.nudge-text{grid-column:1/-1;grid-row:2;margin:12px 4px 14px 0;font-size:14px;line-height:1.55;color:var(--t2)}
+.nudge-actions{grid-column:1/-1;grid-row:3;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.nudge .nudge-cta{min-height:44px;padding:10px 16px;font-size:13.5px}
+.nudge-later{min-height:44px;padding:0 12px;background:none;border:0;border-radius:10px;color:var(--t2);font-size:13.5px;font-weight:600}
+.nudge-later:hover{color:var(--t1);background:var(--card2)}
+.nudge-close{grid-column:3;grid-row:1;width:40px;height:40px;margin:0;display:grid;place-items:center;background:none;border:0;border-radius:10px;color:var(--t3)}
+.nudge-close svg{width:18px;height:18px}
+.nudge-close:hover{color:var(--t1);background:var(--card2)}
+@media print{.nudge{display:none}}
+
 ::-webkit-scrollbar{width:6px}
 ::-webkit-scrollbar-track{background:var(--bg)}
 ::-webkit-scrollbar-thumb{background:var(--card3);border-radius:3px}
 
 /* ══════════════ RESPONSIVE ══════════════ */
+@media (max-width:1100px){
+  .nav-bmc-word{display:none}
+  .nav-bmc{width:36px;padding:0}
+}
 @media (max-width:1080px){
   .hero-split{padding:0 32px;gap:36px}
   .hero-phone{width:236px}
@@ -504,6 +535,8 @@ input:hover,select:hover{border-color:rgba(240,244,255,.34)}
 }
 @media (max-width:900px){
   .nav-links,.nav-gh{display:none}
+  .nav-bmc-word{display:inline}
+  .nav-bmc{width:auto;padding:7px 14px}
   .nav-burger{display:flex}
   .site-nav{padding:0 20px}
   .hero{padding:calc(var(--nav-h) + 30px) 0 56px;min-height:auto}
@@ -530,6 +563,8 @@ input:hover,select:hover{border-color:rgba(240,244,255,.34)}
 }
 @media (max-width:640px){
   .nav-dl-word{display:none}
+  .nav-bmc{display:none}
+  .nudge{right:12px;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto}
   .os-btns .btn-bmc,.footer-support .btn{width:100%}
   .site-nav{padding:0 16px}
   .hero-split{padding:0 18px}

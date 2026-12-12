@@ -91,6 +91,7 @@ ICONS = {
     'minus': '<path d="M5 12h14"/>',
     'clipboard': '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
     'barchart': '<path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/>',
+    'coffee': '<path d="M10 2v2M14 2v2M6 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>',
     'book': '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M6.5 17A2.5 2.5 0 0 0 4 19.5 2.5 2.5 0 0 0 6.5 22H20v-5"/>',
 }
 
@@ -140,6 +141,7 @@ def header(root, active):
     <nav class="nav-links" aria-label="Main">{"".join(links)}</nav>
   </div>
   <div class="nav-right">
+    <a class="nav-bmc" href="{DONATE_URL}" target="_blank" rel="noopener noreferrer" aria-label="Buy Me a Coffee: support Thunder Wallet (opens in a new tab)">{icon('coffee')}<span class="nav-bmc-word">Buy Me a Coffee</span></a>
     <a class="nav-gh" href="{REPO}" rel="noopener">{GH_MARK} GitHub</a>
     <a class="nav-dl" href="{root}download/" aria-label="Download v{version}"{cur}><span class="nav-dl-word">Download </span>v{version} <span aria-hidden="true">&darr;</span></a>
     <button class="nav-burger" id="nav-burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span><span></span></button>
@@ -148,6 +150,7 @@ def header(root, active):
 <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile">
   {"".join(mobile)}
   <a href="{REPO}" rel="noopener">Source code on GitHub <span class="arrow" aria-hidden="true">&rarr;</span></a>
+  <a class="mm-bmc" href="{DONATE_URL}" target="_blank" rel="noopener noreferrer" aria-label="Buy Me a Coffee: support Thunder Wallet (opens in a new tab)"><span>{icon('coffee')}Buy Me a Coffee</span> <span class="arrow" aria-hidden="true">&nearr;</span></a>
   <a class="mm-cta" href="{root}download/"{cur}>&#9889; Download v{version} for Android</a>
 </nav>'''
 
