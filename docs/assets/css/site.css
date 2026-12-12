@@ -231,8 +231,9 @@ main>section{padding:72px 0;position:relative}
 
 /* ── Screens gallery (illustrative mockups) ── */
 .screens-section{background:var(--bg1);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:96px 24px;position:relative;overflow:hidden}
-.screens-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin:56px 0 0;padding:0;list-style:none;align-items:start}
-.screen-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;margin:0}
+.screens-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin:56px 0 0;padding:0;list-style:none;align-items:stretch}
+.screen-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;margin:0;align-self:stretch}
+.screen-wrap>.mini-phone{flex:1}
 .screen-label{font-size:13.5px;font-weight:600;color:var(--t2);text-align:center;display:flex;align-items:center;gap:6px}
 .screen-label::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--gold);opacity:.7}
 .screens-hint{display:none;margin:18px 0 0;text-align:center;font-size:12px;color:var(--t3);font-weight:600}
@@ -458,6 +459,36 @@ input:hover,select:hover{border-color:rgba(240,244,255,.34)}
 .footer-bottom{display:flex;align-items:center;justify-content:space-between;padding-top:24px;border-top:1px solid var(--border);flex-wrap:wrap;gap:12px}
 .footer-copy,.footer-made{font-size:12.5px;color:var(--t3);margin:0}
 .footer-copy .ver{color:var(--gold)}
+
+/* ══════════════ ICONS ══════════════
+   One icon language: Lucide-style 2px outline SVGs. Emoji characters that sit inside link text
+   (brand mark, donate button, mobile download button) stay in the markup but are drawn as icons. */
+.mi{display:inline-flex;align-items:center;justify-content:center;width:1.15em;height:1.15em;color:var(--c,currentColor);vertical-align:-.18em;flex:none}
+.mi svg{width:100%;height:100%}
+.nav-brand-bolt{font-size:0;color:transparent}
+.nav-brand-bolt::before{content:'';width:15px;height:15px;background:#0A0800;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000'%3E%3Cpath d='M13 2 3 14h9l-1 8 10-12h-9l1-8z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000'%3E%3Cpath d='M13 2 3 14h9l-1 8 10-12h-9l1-8z'/%3E%3C/svg%3E") center/contain no-repeat}
+.btn-bmc-cup{font-size:0;color:transparent;display:inline-flex}
+.btn-bmc-cup::before{content:'';width:18px;height:18px;background:#0D0C22;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 2v2M14 2v2M6 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 2v2M14 2v2M6 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1'/%3E%3C/svg%3E") center/contain no-repeat}
+/* The mobile download link starts with a lightning emoji in its text: keep the character, paint a bolt icon in its place. */
+.mobile-menu .mm-cta{display:block;text-align:center}
+.mobile-menu .mm-cta::first-letter{color:transparent;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%230A0800'%3E%3Cpath d='M13 2 3 14h9l-1 8 10-12h-9l1-8z'/%3E%3C/svg%3E") center/.95em no-repeat}
+.badge-dot{color:var(--gold)}
+.badge-dot .mi{width:11px;height:11px}
+.platform-chip-status .mi{width:12px;height:12px;vertical-align:-1px}
+/* Feature cards: icon sits on the title line instead of a tile stacked above it. */
+.b-card{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-content:start}
+.b-card>*{grid-column:1/-1}
+.b-card>.b-icon{grid-column:1;width:36px;height:36px;border-radius:10px;margin:0 0 12px;align-self:center}
+.b-card>.b-icon svg{width:19px;height:19px}
+.b-card>.b-icon+.b-title{grid-column:2;align-self:center;margin:0 0 12px}
+.b-desc a,.b-more a{color:var(--amber)}
+/* Security and stack lists: small outline icons, one colour per list. */
+.sec-feature-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--purple2);color:var(--purple);margin:0}
+.sec-feature-icon .mi{width:18px;height:18px}
+.os-stat-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--gold2);color:var(--gold);flex:none}
+.os-stat-icon .mi{width:18px;height:18px;color:var(--gold)}
+.stat-num{color:var(--t1)}
+.stat-unit{color:var(--gold)}
 
 ::-webkit-scrollbar{width:6px}
 ::-webkit-scrollbar-track{background:var(--bg)}
