@@ -24,7 +24,7 @@
 
   <div class="hero-split">
     <div class="hero-left">
-      <p class="badge hr-1"><span class="badge-dot" aria-hidden="true">&#9889;</span>v{{version}} · Free expense tracker for Android</p>
+      <p class="badge hr-1"><span class="badge-dot" aria-hidden="true"><span class="mi" style="--c:var(--gold)">{{icon:zap}}</span></span>v{{version}} · Free expense tracker for Android</p>
       <h1 id="hero-h" class="hr-2"><span class="gr">Track your money offline.</span> <br><span class="gr-gold">No account, no cloud, no ads.</span></h1>
       <p class="hero-sub hr-3">{{positioning}}</p>
       <div class="hero-btns hr-4">
@@ -35,7 +35,7 @@
       <div class="platform-row hr-5">
         <div class="platform-chip platform-android">
           <div class="platform-chip-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="#34D399" focusable="false"><path d="M6 18c0 .55.45 1 1 1h1v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h2v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h1c.55 0 1-.45 1-1V8H6v10zm-2.5-1C2.67 17 2 17.67 2 18.5v-9C2 8.67 2.67 8 3.5 8S5 8.67 5 9.5v9c0 .83-.67 1.5-1.5 1.5zm17 0c-.83 0-1.5-.67-1.5-1.5v-9c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v9c0 .83-.67 1.5-1.5 1.5zM15.53 2.16l1.3-1.3c.2-.2.2-.51 0-.71-.2-.2-.51-.2-.71 0l-1.48 1.48A5.84 5.84 0 0 0 12 1c-.96 0-1.86.23-2.66.63L7.85.15c-.2-.2-.51-.2-.71 0-.2.2-.2.51 0 .71l1.31 1.31A5.98 5.98 0 0 0 6 7h12c0-1.99-1.15-3.77-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/></svg></div>
-          <div><div class="platform-chip-name">Android</div><div class="platform-chip-status">✓ Available now</div></div>
+          <div><div class="platform-chip-name">Android</div><div class="platform-chip-status"><span class="mi">{{icon:check}}</span> Available now</div></div>
         </div>
         <div class="platform-chip platform-free">
           <div class="platform-chip-icon" aria-hidden="true">{{icon:wallet}}</div>
@@ -57,15 +57,15 @@
       <figure class="hero-phone-wrap" id="phone-wrap">
         <div class="phone-tilt" id="phone-tilt" role="img" aria-label="Illustration of the Thunder Wallet dashboard with example numbers: balance, financial health score, quick add buttons and recent transactions">
           <div class="float-card fc-tl">
-            <div class="fc-icon" style="background:rgba(245,166,35,0.12)">🔔</div>
+            <div class="fc-icon" style="background:rgba(245,166,35,0.12)"><span class="mi" style="--c:var(--gold)">{{icon:bell}}</span></div>
             <div><div class="fc-label">Bill reminder</div><div class="fc-value" style="color:var(--gold)">Netflix due tomorrow</div></div>
           </div>
           <div class="float-card fc-tr">
-            <div class="fc-icon" style="background:rgba(167,139,250,0.12)">🔐</div>
+            <div class="fc-icon" style="background:rgba(167,139,250,0.12)"><span class="mi" style="--c:var(--purple)">{{icon:lock}}</span></div>
             <div><div class="fc-label">Card vault</div><div class="fc-value" style="color:var(--purple)">Android secure storage</div></div>
           </div>
           <div class="float-card fc-bl">
-            <div class="fc-icon" style="background:rgba(52,211,153,0.12)">📊</div>
+            <div class="fc-icon" style="background:rgba(52,211,153,0.12)"><span class="mi" style="--c:var(--green)">{{icon:barchart}}</span></div>
             <div><div class="fc-label">Smart insight</div><div class="fc-value" style="color:var(--green)">Saving 31% this month</div></div>
           </div>
           <div class="hero-phone">
@@ -73,10 +73,10 @@
             <div class="p-screen">
               <div class="p-header">
                 <div class="p-logo">
-                  <div class="p-logo-icon">⚡</div>
+                  <div class="p-logo-icon"><span class="mi" style="--c:var(--gold)">{{icon:zap}}</span></div>
                   <div><div class="p-logo-name">Thunder Wallet</div><div style="font-size:7px;color:var(--t3)">Your money, under control</div></div>
                 </div>
-                <div style="width:30px;height:30px;background:#1C2740;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;">⚙️</div>
+                <div style="width:30px;height:30px;background:#1C2740;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;"><span class="mi" style="--c:var(--t2)">{{icon:settings}}</span></div>
               </div>
               <div style="background:linear-gradient(135deg,#0F1829,#131D30);border-radius:14px;border:1px solid rgba(255,255,255,0.06);padding:14px;">
                 <div style="font-size:7.5px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.8px;">Current balance</div>
@@ -94,13 +94,13 @@
                 </div>
               </div>
               <div style="display:flex;gap:7px;">
-                <div style="flex:1;background:var(--green2);border:1px solid rgba(52,211,153,0.25);border-radius:9px;padding:8px;text-align:center;font-size:10px;font-weight:900;color:var(--green);">＋ Income</div>
-                <div style="flex:1;background:var(--red2);border:1px solid rgba(248,113,113,0.25);border-radius:9px;padding:8px;text-align:center;font-size:10px;font-weight:900;color:var(--red);">－ Expense</div>
+                <div style="flex:1;background:var(--green2);border:1px solid rgba(52,211,153,0.25);border-radius:9px;padding:8px;text-align:center;font-size:10px;font-weight:900;color:var(--green);"><span class="mi">{{icon:plus}}</span> Income</div>
+                <div style="flex:1;background:var(--red2);border:1px solid rgba(248,113,113,0.25);border-radius:9px;padding:8px;text-align:center;font-size:10px;font-weight:900;color:var(--red);"><span class="mi">{{icon:minus}}</span> Expense</div>
               </div>
               <div style="display:flex;flex-direction:column;gap:6px;">
-                <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:28px;border-radius:8px;background:rgba(248,113,113,0.15);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;">🍔</div><div style="flex:1;"><div style="font-size:10px;font-weight:800;color:var(--t1);">Food</div><div style="font-size:7px;color:var(--t3);">Today · 1:30 PM</div></div><div style="font-size:11px;font-weight:900;color:var(--red);">-₹340</div></div>
-                <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:28px;border-radius:8px;background:rgba(52,211,153,0.15);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;">💼</div><div style="flex:1;"><div style="font-size:10px;font-weight:800;color:var(--t1);">Salary</div><div style="font-size:7px;color:var(--t3);">1 Jun</div></div><div style="font-size:11px;font-weight:900;color:var(--green);">+₹75k</div></div>
-                <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:28px;border-radius:8px;background:rgba(167,139,250,0.15);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;">🛍</div><div style="flex:1;"><div style="font-size:10px;font-weight:800;color:var(--t1);">Shopping</div><div style="font-size:7px;color:var(--t3);">Yesterday</div></div><div style="font-size:11px;font-weight:900;color:var(--red);">-₹1.2k</div></div>
+                <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:28px;border-radius:8px;background:rgba(248,113,113,0.15);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;"><span class="mi" style="--c:var(--red)">{{icon:utensils}}</span></div><div style="flex:1;"><div style="font-size:10px;font-weight:800;color:var(--t1);">Food</div><div style="font-size:7px;color:var(--t3);">Today · 1:30 PM</div></div><div style="font-size:11px;font-weight:900;color:var(--red);">-₹340</div></div>
+                <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:28px;border-radius:8px;background:rgba(52,211,153,0.15);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;"><span class="mi" style="--c:var(--green)">{{icon:briefcase}}</span></div><div style="flex:1;"><div style="font-size:10px;font-weight:800;color:var(--t1);">Salary</div><div style="font-size:7px;color:var(--t3);">1 Jun</div></div><div style="font-size:11px;font-weight:900;color:var(--green);">+₹75k</div></div>
+                <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:28px;border-radius:8px;background:rgba(167,139,250,0.15);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;"><span class="mi" style="--c:var(--purple)">{{icon:bag}}</span></div><div style="flex:1;"><div style="font-size:10px;font-weight:800;color:var(--t1);">Shopping</div><div style="font-size:7px;color:var(--t3);">Yesterday</div></div><div style="font-size:11px;font-weight:900;color:var(--red);">-₹1.2k</div></div>
               </div>
             </div>
           </div>
@@ -209,7 +209,7 @@
         <div class="mini-phone" role="img" aria-label="Illustration of the Home screen: balance, health score and recent transactions">
           <div class="mp-notch"></div>
           <div class="mp-screen">
-            <div class="mp-hd"><div><div class="mp-title">Thunder Wallet</div><div class="mp-sub">Your money, under control</div></div><div style="font-size:10px;">⚙️</div></div>
+            <div class="mp-hd"><div><div class="mp-title">Thunder Wallet</div><div class="mp-sub">Your money, under control</div></div><div style="font-size:10px;"><span class="mi" style="--c:var(--t2)">{{icon:settings}}</span></div></div>
             <div class="mp-card" style="background:linear-gradient(135deg,#0F1829,#131D30);">
               <div class="mp-label">Current balance</div>
               <div class="mp-val">₹42,580</div>
@@ -226,8 +226,8 @@
               <div style="flex:1;background:var(--green2);border:1px solid rgba(52,211,153,0.2);border-radius:5px;padding:5px;text-align:center;font-size:7px;font-weight:900;color:var(--green);">+ Income</div>
               <div style="flex:1;background:var(--red2);border:1px solid rgba(248,113,113,0.2);border-radius:5px;padding:5px;text-align:center;font-size:7px;font-weight:900;color:var(--red);">- Expense</div>
             </div>
-            <div class="mp-tx"><div class="mp-tx-icon" style="background:rgba(248,113,113,0.15);">🍔</div><div><div class="mp-tx-cat">Food</div><div class="mp-tx-date">Today</div></div><div class="mp-tx-amt" style="color:var(--red);">-₹340</div></div>
-            <div class="mp-tx"><div class="mp-tx-icon" style="background:rgba(52,211,153,0.15);">💼</div><div><div class="mp-tx-cat">Salary</div><div class="mp-tx-date">1 Jun</div></div><div class="mp-tx-amt" style="color:var(--green);">+₹75k</div></div>
+            <div class="mp-tx"><div class="mp-tx-icon" style="background:rgba(248,113,113,0.15);"><span class="mi" style="--c:var(--red)">{{icon:utensils}}</span></div><div><div class="mp-tx-cat">Food</div><div class="mp-tx-date">Today</div></div><div class="mp-tx-amt" style="color:var(--red);">-₹340</div></div>
+            <div class="mp-tx"><div class="mp-tx-icon" style="background:rgba(52,211,153,0.15);"><span class="mi" style="--c:var(--green)">{{icon:briefcase}}</span></div><div><div class="mp-tx-cat">Salary</div><div class="mp-tx-date">1 Jun</div></div><div class="mp-tx-amt" style="color:var(--green);">+₹75k</div></div>
           </div>
         </div>
         <div class="screen-label">Home</div>
@@ -236,12 +236,12 @@
         <div class="mini-phone" role="img" aria-label="Illustration of the Activity screen: search, filters, export buttons and swipe actions">
           <div class="mp-notch"></div>
           <div class="mp-screen">
-            <div class="mp-hd"><div><div class="mp-title">All entries</div><div class="mp-sub">ACTIVITY</div></div><div style="font-size:10px;">🧾</div></div>
+            <div class="mp-hd"><div><div class="mp-title">All entries</div><div class="mp-sub">ACTIVITY</div></div><div style="font-size:10px;"><span class="mi" style="--c:var(--t2)">{{icon:receipt}}</span></div></div>
             <div class="mp-row" style="gap:4px;">
               <div style="flex:1;background:var(--red2);border:1px solid rgba(248,113,113,0.2);border-radius:5px;padding:5px;text-align:center;font-size:7px;font-weight:900;color:var(--red);">Expense</div>
               <div style="flex:1;background:var(--green2);border:1px solid rgba(52,211,153,0.2);border-radius:5px;padding:5px;text-align:center;font-size:7px;font-weight:900;color:var(--green);">Income</div>
             </div>
-            <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:6px;padding:5px 8px;display:flex;align-items:center;gap:4px;"><span style="font-size:8px;">🔍</span><span style="font-size:7px;color:var(--t3);">Search category or note…</span></div>
+            <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:6px;padding:5px 8px;display:flex;align-items:center;gap:4px;"><span style="font-size:8px;"><span class="mi" style="--c:var(--t3)">{{icon:search}}</span></span><span style="font-size:7px;color:var(--t3);">Search category or note…</span></div>
             <div class="mp-row" style="gap:3px;">
               <div style="flex:1;background:var(--blue2);border-radius:5px;padding:4px;text-align:center;font-size:6px;font-weight:800;color:var(--blue);">All · Income · Expense</div>
               <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:5px;padding:4px 5px;font-size:6px;color:var(--t2);">Date &amp; amount⌄</div>
@@ -249,12 +249,12 @@
             <div style="display:flex;justify-content:flex-end;font-size:6px;color:var(--t3);">PDF &nbsp; CSV ↓ &nbsp; CSV ↑</div>
             <div style="background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.18);border-radius:6px;padding:4px 7px;"><span style="font-size:7px;color:var(--blue);">← Swipe left to edit / delete</span></div>
             <div style="display:flex;flex-direction:column;gap:3px;">
-              <div style="display:flex;align-items:center;gap:5px;background:rgba(255,255,255,0.03);border-radius:5px;padding:5px 6px;border:1px solid rgba(255,255,255,0.05);"><div class="mp-tx-icon" style="background:rgba(248,113,113,0.15);">🍔</div><div style="flex:1;"><div class="mp-tx-cat">Food</div><div class="mp-tx-date">Today · 1:30 PM</div></div><div class="mp-tx-amt" style="color:var(--red);">-₹340</div></div>
+              <div style="display:flex;align-items:center;gap:5px;background:rgba(255,255,255,0.03);border-radius:5px;padding:5px 6px;border:1px solid rgba(255,255,255,0.05);"><div class="mp-tx-icon" style="background:rgba(248,113,113,0.15);"><span class="mi" style="--c:var(--red)">{{icon:utensils}}</span></div><div style="flex:1;"><div class="mp-tx-cat">Food</div><div class="mp-tx-date">Today · 1:30 PM</div></div><div class="mp-tx-amt" style="color:var(--red);">-₹340</div></div>
               <div style="display:flex;align-items:center;gap:5px;border-radius:5px;padding:5px 6px;background:linear-gradient(90deg,rgba(255,255,255,0.03) 0%,rgba(59,130,246,0.15) 60%);border:1px solid rgba(59,130,246,0.18);">
-                <div class="mp-tx-icon" style="background:rgba(167,139,250,0.15);">🛍</div><div style="flex:1;"><div class="mp-tx-cat">Shopping</div><div class="mp-tx-date">Yesterday</div></div>
+                <div class="mp-tx-icon" style="background:rgba(167,139,250,0.15);"><span class="mi" style="--c:var(--purple)">{{icon:bag}}</span></div><div style="flex:1;"><div class="mp-tx-cat">Shopping</div><div class="mp-tx-date">Yesterday</div></div>
                 <div style="display:flex;gap:2px;margin-left:auto;"><div style="background:#2563EB;border-radius:3px;padding:2px 4px;font-size:5.5px;font-weight:800;color:#fff;">Edit</div><div style="background:#DC2626;border-radius:3px;padding:2px 4px;font-size:5.5px;font-weight:800;color:#fff;">Del</div></div>
               </div>
-              <div style="display:flex;align-items:center;gap:5px;background:rgba(255,255,255,0.03);border-radius:5px;padding:5px 6px;border:1px solid rgba(255,255,255,0.05);"><div class="mp-tx-icon" style="background:rgba(52,211,153,0.15);">💼</div><div style="flex:1;"><div class="mp-tx-cat">Salary</div><div class="mp-tx-date">1 Jun</div></div><div class="mp-tx-amt" style="color:var(--green);">+₹75k</div></div>
+              <div style="display:flex;align-items:center;gap:5px;background:rgba(255,255,255,0.03);border-radius:5px;padding:5px 6px;border:1px solid rgba(255,255,255,0.05);"><div class="mp-tx-icon" style="background:rgba(52,211,153,0.15);"><span class="mi" style="--c:var(--green)">{{icon:briefcase}}</span></div><div style="flex:1;"><div class="mp-tx-cat">Salary</div><div class="mp-tx-date">1 Jun</div></div><div class="mp-tx-amt" style="color:var(--green);">+₹75k</div></div>
             </div>
           </div>
         </div>
@@ -264,7 +264,7 @@
         <div class="mini-phone" role="img" aria-label="Illustration of the Analytics screen: daily average, category donut chart and category totals">
           <div class="mp-notch"></div>
           <div class="mp-screen">
-            <div class="mp-hd"><div><div class="mp-title">Spending map</div><div class="mp-sub">ANALYTICS</div></div><div style="font-size:10px;">📊</div></div>
+            <div class="mp-hd"><div><div class="mp-title">Spending map</div><div class="mp-sub">ANALYTICS</div></div><div style="font-size:10px;"><span class="mi" style="--c:var(--blue)">{{icon:barchart}}</span></div></div>
             <div class="mp-row" style="gap:4px;">
               <div style="flex:1;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:6px;padding:6px;text-align:center;"><div class="mp-label">Avg/day</div><div style="font-size:8px;font-weight:900;color:var(--red);">₹1.2k</div></div>
               <div style="flex:1;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:6px;padding:6px;text-align:center;"><div class="mp-label">Entries</div><div style="font-size:8px;font-weight:900;color:var(--blue);">48</div></div>
@@ -285,15 +285,15 @@
         <div class="mini-phone" role="img" aria-label="Illustration of the Bills screen: a due-tomorrow reminder, paid and unpaid totals and a list of bills">
           <div class="mp-notch"></div>
           <div class="mp-screen">
-            <div class="mp-hd"><div><div class="mp-title">Bills</div><div class="mp-sub">SUBSCRIPTIONS &amp; BILLS</div></div><div style="font-size:10px;">📋</div></div>
-            <div class="mp-notif"><div class="mp-notif-icon">🔔</div><div><div class="mp-notif-title">Bill due tomorrow: Netflix</div><div class="mp-notif-body">₹799 due on the 5th. Tap to mark as paid.</div></div></div>
+            <div class="mp-hd"><div><div class="mp-title">Bills</div><div class="mp-sub">SUBSCRIPTIONS &amp; BILLS</div></div><div style="font-size:10px;"><span class="mi" style="--c:var(--t2)">{{icon:clipboard}}</span></div></div>
+            <div class="mp-notif"><div class="mp-notif-icon"><span class="mi" style="--c:var(--gold)">{{icon:bell}}</span></div><div><div class="mp-notif-title">Bill due tomorrow: Netflix</div><div class="mp-notif-body">₹799 due on the 5th. Tap to mark as paid.</div></div></div>
             <div class="mp-row" style="gap:5px;margin-top:3px;">
               <div style="flex:1;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.18);border-radius:7px;padding:7px;text-align:center;"><div class="mp-label">Paid</div><div style="font-size:10px;font-weight:900;color:var(--green);">₹2.4k</div></div>
               <div style="flex:1;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.18);border-radius:7px;padding:7px;text-align:center;"><div class="mp-label">Unpaid</div><div style="font-size:10px;font-weight:900;color:var(--red);">₹1.2k</div></div>
             </div>
-            <div class="mp-bill"><div class="mp-bill-icon" style="background:rgba(229,9,20,0.15);">📺</div><div><div class="mp-bill-name">Netflix</div><div class="mp-bill-due" style="color:var(--gold);">Due tomorrow · 5th</div></div><div class="mp-bill-amt" style="color:var(--red);">₹799</div></div>
-            <div class="mp-bill"><div class="mp-bill-icon" style="background:rgba(249,115,22,0.15);">⛽</div><div><div class="mp-bill-name">Fuel top-up</div><div class="mp-bill-due">Every 15 days</div></div><div class="mp-bill-amt" style="color:var(--red);">₹2,000</div></div>
-            <div class="mp-bill"><div class="mp-bill-icon" style="background:rgba(52,211,153,0.15);">✅</div><div><div class="mp-bill-name">Phone</div><div class="mp-bill-due" style="color:var(--green);">Paid</div></div><div class="mp-bill-amt" style="color:var(--green);">₹349</div></div>
+            <div class="mp-bill"><div class="mp-bill-icon" style="background:rgba(229,9,20,0.15);"><span class="mi" style="--c:var(--red)">{{icon:tv}}</span></div><div><div class="mp-bill-name">Netflix</div><div class="mp-bill-due" style="color:var(--gold);">Due tomorrow · 5th</div></div><div class="mp-bill-amt" style="color:var(--red);">₹799</div></div>
+            <div class="mp-bill"><div class="mp-bill-icon" style="background:rgba(249,115,22,0.15);"><span class="mi" style="--c:var(--orange)">{{icon:fuel}}</span></div><div><div class="mp-bill-name">Fuel top-up</div><div class="mp-bill-due">Every 15 days</div></div><div class="mp-bill-amt" style="color:var(--red);">₹2,000</div></div>
+            <div class="mp-bill"><div class="mp-bill-icon" style="background:rgba(52,211,153,0.15);"><span class="mi" style="--c:var(--green)">{{icon:checkcircle}}</span></div><div><div class="mp-bill-name">Phone</div><div class="mp-bill-due" style="color:var(--green);">Paid</div></div><div class="mp-bill-amt" style="color:var(--green);">₹349</div></div>
           </div>
         </div>
         <div class="screen-label">Bills</div>
@@ -302,7 +302,7 @@
         <div class="mini-phone" role="img" aria-label="Illustration of the Cards screen: a masked example card for RAHUL SHARMA and a biometric unlock button">
           <div class="mp-notch"></div>
           <div class="mp-screen">
-            <div class="mp-hd"><div><div class="mp-title">My cards</div><div class="mp-sub">SECURE VAULT</div></div><div style="font-size:10px;">💳</div></div>
+            <div class="mp-hd"><div><div class="mp-title">My cards</div><div class="mp-sub">SECURE VAULT</div></div><div style="font-size:10px;"><span class="mi" style="--c:var(--gold)">{{icon:card}}</span></div></div>
             <div class="mp-card-frame" style="margin-bottom:6px;">
               <div class="mp-card-chip"></div>
               <div style="position:absolute;top:10px;right:9px;font-size:9px;opacity:.7;font-weight:900;font-style:italic;">VISA</div>
@@ -310,12 +310,12 @@
               <div style="display:flex;justify-content:space-between;align-items:flex-end;position:absolute;bottom:8px;left:9px;right:9px;"><div class="mp-card-name">RAHUL SHARMA</div><div style="font-size:5.5px;color:rgba(255,255,255,0.6);font-family:var(--font-mono);">12/27</div></div>
             </div>
             <div style="background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.18);border-radius:6px;padding:6px 8px;display:flex;align-items:center;gap:5px;">
-              <span style="font-size:10px;">🔐</span>
+              <span style="font-size:10px;"><span class="mi" style="--c:var(--purple)">{{icon:lock}}</span></span>
               <div><div style="font-size:6.5px;font-weight:800;color:var(--purple);">Android secure storage</div><div style="font-size:5.5px;color:var(--t3);margin-top:1px;">Number and CVV stay on the phone</div></div>
             </div>
             <div style="display:flex;gap:4px;">
               <div style="flex:1;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:6px;padding:5px;text-align:center;font-size:6.5px;font-weight:800;color:var(--t2);">+ Add card</div>
-              <div style="flex:1;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.14);border-radius:6px;padding:5px;text-align:center;font-size:6.5px;font-weight:800;color:var(--red);">👆 Biometric</div>
+              <div style="flex:1;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.14);border-radius:6px;padding:5px;text-align:center;font-size:6.5px;font-weight:800;color:var(--red);"><span class="mi">{{icon:fingerprint}}</span> Biometric</div>
             </div>
             <div style="background:rgba(255,255,255,0.03);border-radius:6px;padding:5px 7px;display:flex;align-items:center;justify-content:center;gap:4px;"><span style="font-size:8px;">↕</span><span style="font-size:6.5px;color:var(--t3);font-weight:600;">Tap card to flip · see CVV</span></div>
           </div>
@@ -386,10 +386,10 @@
         </figure>
       </div>
       <ul class="sec-right">
-        <li class="sec-feature"><div class="sec-feature-icon" aria-hidden="true">🔑</div><div><h3 class="sec-feature-title">Android secure storage</h3><p class="sec-feature-desc">Card numbers and CVVs are saved with expo-secure-store, which uses the Android Keystore. Normal app storage keeps only the cardholder name, expiry, type and last four digits.</p></div></li>
-        <li class="sec-feature"><div class="sec-feature-icon" aria-hidden="true">👆</div><div><h3 class="sec-feature-title">Biometric check for cards</h3><p class="sec-feature-desc">Viewing, editing or removing a card asks for your fingerprint, face or device PIN first.</p></div></li>
-        <li class="sec-feature"><div class="sec-feature-icon" aria-hidden="true">🔒</div><div><h3 class="sec-feature-title">App PIN and auto-lock</h3><p class="sec-feature-desc">Turn on a PIN with optional biometric unlock. The app locks after 30 seconds in the background, and repeated wrong PINs lead to increasing wait times.</p></div></li>
-        <li class="sec-feature"><div class="sec-feature-icon" aria-hidden="true">🚫</div><div><h3 class="sec-feature-title">Screenshots blocked</h3><p class="sec-feature-desc">Screen capture is blocked across the whole app, and Thunder Wallet is excluded from Android's automatic cloud backup.</p></div></li>
+        <li class="sec-feature"><div class="sec-feature-icon" aria-hidden="true"><span class="mi">{{icon:key}}</span></div><div><h3 class="sec-feature-title">Android secure storage</h3><p class="sec-feature-desc">Card numbers and CVVs are saved with expo-secure-store, which uses the Android Keystore. Normal app storage keeps only the cardholder name, expiry, type and last four digits.</p></div></li>
+        <li class="sec-feature"><div class="sec-feature-icon" aria-hidden="true"><span class="mi">{{icon:fingerprint}}</span></div><div><h3 class="sec-feature-title">Biometric check for cards</h3><p class="sec-feature-desc">Viewing, editing or removing a card asks for your fingerprint, face or device PIN first.</p></div></li>
+        <li class="sec-feature"><div class="sec-feature-icon" aria-hidden="true"><span class="mi">{{icon:lock}}</span></div><div><h3 class="sec-feature-title">App PIN and auto-lock</h3><p class="sec-feature-desc">Turn on a PIN with optional biometric unlock. The app locks after 30 seconds in the background, and repeated wrong PINs lead to increasing wait times.</p></div></li>
+        <li class="sec-feature"><div class="sec-feature-icon" aria-hidden="true"><span class="mi">{{icon:eyeoff}}</span></div><div><h3 class="sec-feature-title">Screenshots blocked</h3><p class="sec-feature-desc">Screen capture is blocked across the whole app, and Thunder Wallet is excluded from Android's automatic cloud backup.</p></div></li>
       </ul>
     </div>
     <p class="cta-note" style="margin-top:18px">No app can promise absolute security. Keep your phone updated and avoid rooted or compromised devices.</p>
@@ -399,10 +399,10 @@
 <section class="section" aria-label="Thunder Wallet in numbers" style="padding-top:0">
   <div class="section-inner">
     <ul class="stats-grid" id="stats" style="list-style:none;padding:0">
-      <li class="stat-cell"><p class="stat-num" style="color:var(--green)">0</p><p class="stat-label">accounts, ads or analytics SDKs</p></li>
-      <li class="stat-cell"><p class="stat-num" style="color:var(--gold)"><span data-count="7">7</span></p><p class="stat-label">display currencies, from GBP to INR</p></li>
-      <li class="stat-cell"><p class="stat-num" style="color:var(--purple)"><span data-count="30">30</span><span class="stat-unit">s</span></p><p class="stat-label">in the background before auto-lock</p></li>
-      <li class="stat-cell"><p class="stat-num" style="color:var(--blue)"><span data-count="100">100</span><span class="stat-unit">%</span></p><p class="stat-label">free, with no in-app purchases</p></li>
+      <li class="stat-cell"><p class="stat-num">0</p><p class="stat-label">accounts, ads or analytics SDKs</p></li>
+      <li class="stat-cell"><p class="stat-num"><span data-count="7">7</span></p><p class="stat-label">display currencies, from GBP to INR</p></li>
+      <li class="stat-cell"><p class="stat-num"><span data-count="30">30</span><span class="stat-unit">s</span></p><p class="stat-label">in the background before auto-lock</p></li>
+      <li class="stat-cell"><p class="stat-num"><span data-count="100">100</span><span class="stat-unit">%</span></p><p class="stat-label">free, with no in-app purchases</p></li>
     </ul>
   </div>
 </section>
@@ -544,10 +544,10 @@
       </div>
       <div class="os-right">
         <ul class="os-stat-grid" aria-label="Technology">
-          <li class="os-stat"><span class="os-stat-icon" aria-hidden="true">⚛️</span><div><p class="os-stat-label">Framework</p><p class="os-stat-val">React Native 0.86 + Expo SDK 57</p></div></li>
-          <li class="os-stat"><span class="os-stat-icon" aria-hidden="true">🔐</span><div><p class="os-stat-label">Card storage</p><p class="os-stat-val">expo-secure-store (Android Keystore)</p></div></li>
-          <li class="os-stat"><span class="os-stat-icon" aria-hidden="true">🗃️</span><div><p class="os-stat-label">App storage</p><p class="os-stat-val">AsyncStorage, on the device</p></div></li>
-          <li class="os-stat"><span class="os-stat-icon" aria-hidden="true">📦</span><div><p class="os-stat-label">Platform</p><p class="os-stat-val">Android APK, {{min_android}} or later</p></div></li>
+          <li class="os-stat"><span class="os-stat-icon" aria-hidden="true"><span class="mi">{{icon:code}}</span></span><div><p class="os-stat-label">Framework</p><p class="os-stat-val">React Native 0.86 + Expo SDK 57</p></div></li>
+          <li class="os-stat"><span class="os-stat-icon" aria-hidden="true"><span class="mi" style="--c:var(--purple)">{{icon:lock}}</span></span><div><p class="os-stat-label">Card storage</p><p class="os-stat-val">expo-secure-store (Android Keystore)</p></div></li>
+          <li class="os-stat"><span class="os-stat-icon" aria-hidden="true"><span class="mi">{{icon:database}}</span></span><div><p class="os-stat-label">App storage</p><p class="os-stat-val">AsyncStorage, on the device</p></div></li>
+          <li class="os-stat"><span class="os-stat-icon" aria-hidden="true"><span class="mi">{{icon:package}}</span></span><div><p class="os-stat-label">Platform</p><p class="os-stat-val">Android APK, {{min_android}} or later</p></div></li>
         </ul>
       </div>
     </div>
