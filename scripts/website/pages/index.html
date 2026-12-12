@@ -129,7 +129,7 @@
 </div>
 
 <section class="section" aria-labelledby="what">
-  <div class="section-inner reveal">
+  <div class="section-inner">
     <span class="label-tag">About</span>
     <h2 id="what" class="section-h">What is Thunder Wallet?</h2>
     <div class="seo-about">
@@ -144,12 +144,12 @@
 
 <section class="section" id="features" aria-labelledby="features-h" style="padding-top:0">
   <div class="section-inner">
-    <div class="reveal">
+    <div>
       <span class="label-tag">Available in v{{version}}</span>
       <h2 id="features-h" class="section-h">Everything you need to understand your spending</h2>
       <p class="section-p">Every feature below is in the current release and runs on your phone.</p>
     </div>
-    <div class="bento stagger">
+    <div class="bento">
       <div class="b-card b-span-8" style="--hue:var(--purple);--x2:var(--purple2)">
         <div class="b-icon">{{icon:card}}</div>
         <h3 class="b-title">Card vault</h3>
@@ -199,12 +199,12 @@
 
 <section class="screens-section" id="screens" aria-labelledby="screens-h">
   <div class="section-inner">
-    <div class="reveal">
+    <div>
       <span class="label-tag gold">App screens</span>
       <h2 id="screens-h" class="section-h">Five core screens. One consistent design.</h2>
       <p class="section-p" style="margin-bottom:0">Dashboard, Activity, Analytics, Bills and Cards share the same dark, data-dense layout.</p>
     </div>
-    <ul class="screens-grid stagger">
+    <ul class="screens-grid">
       <li class="screen-wrap">
         <div class="mini-phone" role="img" aria-label="Illustration of the Home screen: balance, health score and recent transactions">
           <div class="mp-notch"></div>
@@ -330,7 +330,7 @@
 
 <section class="section" id="security" aria-labelledby="privacy-h">
   <div class="section-inner">
-    <div class="reveal">
+    <div>
       <span class="label-tag purple">Privacy and offline use</span>
       <h2 id="privacy-h" class="section-h">Your finances stay on your phone</h2>
       <ul class="check" style="max-width:760px">
@@ -342,7 +342,7 @@
       </ul>
       <p style="margin-bottom:40px"><a class="link-purple" href="{{root}}privacy/">Read exactly what is stored and where</a></p>
     </div>
-    <div class="sec-card reveal">
+    <div class="sec-card">
       <div class="sec-left">
         <p class="sec-sub">Storage architecture</p>
         <div class="code-block" style="margin:0 0 28px" aria-hidden="true">
@@ -385,7 +385,7 @@
           <figcaption>Illustration of how data is handled. Not an app screenshot.</figcaption>
         </figure>
       </div>
-      <ul class="sec-right stagger">
+      <ul class="sec-right">
         <li class="sec-feature"><div class="sec-feature-icon" aria-hidden="true">🔑</div><div><h3 class="sec-feature-title">Android secure storage</h3><p class="sec-feature-desc">Card numbers and CVVs are saved with expo-secure-store, which uses the Android Keystore. Normal app storage keeps only the cardholder name, expiry, type and last four digits.</p></div></li>
         <li class="sec-feature"><div class="sec-feature-icon" aria-hidden="true">👆</div><div><h3 class="sec-feature-title">Biometric check for cards</h3><p class="sec-feature-desc">Viewing, editing or removing a card asks for your fingerprint, face or device PIN first.</p></div></li>
         <li class="sec-feature"><div class="sec-feature-icon" aria-hidden="true">🔒</div><div><h3 class="sec-feature-title">App PIN and auto-lock</h3><p class="sec-feature-desc">Turn on a PIN with optional biometric unlock. The app locks after 30 seconds in the background, and repeated wrong PINs lead to increasing wait times.</p></div></li>
@@ -398,7 +398,7 @@
 
 <section class="section" aria-label="Thunder Wallet in numbers" style="padding-top:0">
   <div class="section-inner">
-    <ul class="stats-grid reveal" id="stats" style="list-style:none;padding:0">
+    <ul class="stats-grid" id="stats" style="list-style:none;padding:0">
       <li class="stat-cell"><p class="stat-num" style="color:var(--green)">0</p><p class="stat-label">accounts, ads or analytics SDKs</p></li>
       <li class="stat-cell"><p class="stat-num" style="color:var(--gold)"><span data-count="7">7</span></p><p class="stat-label">display currencies, from GBP to INR</p></li>
       <li class="stat-cell"><p class="stat-num" style="color:var(--purple)"><span data-count="30">30</span><span class="stat-unit">s</span></p><p class="stat-label">in the background before auto-lock</p></li>
@@ -409,7 +409,7 @@
 
 <section class="section" aria-labelledby="csv-h" style="padding-top:0">
   <div class="section-inner">
-    <div class="bento stagger">
+    <div class="bento">
       <div class="b-card b-span-6" style="--hue:var(--blue)">
         <span class="label-tag">CSV import and export</span>
         <h2 id="csv-h" class="b-h">Bring in your bank statement, take your data anywhere</h2>
@@ -440,12 +440,12 @@
 
 <section class="section" id="install" aria-labelledby="install-h" style="padding-top:0">
   <div class="section-inner">
-    <div class="reveal">
+    <div>
       <span class="label-tag">Install guide</span>
       <h2 id="install-h" class="section-h">Install in four steps</h2>
       <p class="section-p">No sign-up and no store account. Download the APK, install it and start tracking.</p>
     </div>
-    <ol class="steps-grid stagger">
+    <ol class="steps-grid">
       <li class="step" data-n="1"><div class="step-dot" aria-hidden="true">01</div><h3 class="step-title">Download the APK</h3><p class="step-desc">Get <code>thunder-wallet-v{{version}}.apk</code> from the official GitHub release.</p></li>
       <li class="step" data-n="2"><div class="step-dot" aria-hidden="true">02</div><h3 class="step-title">Allow the install</h3><p class="step-desc">When Android asks, allow your browser or file manager to install unknown apps.</p></li>
       <li class="step" data-n="3"><div class="step-dot" aria-hidden="true">03</div><h3 class="step-title">Open and install</h3><p class="step-desc">Tap the downloaded file, then Install. Google Play Protect may ask you to confirm.</p></li>
@@ -453,7 +453,7 @@
     </ol>
     <p class="cta-note" style="margin:18px 0 40px"><a href="{{root}}download/">Full install and verification guide</a></p>
 
-    <div class="os-card os-gold reveal">
+    <div class="os-card os-gold">
       <div class="os-left">
         <span class="label-tag gold">Current release</span>
         <p class="os-title">Thunder Wallet v{{version}}</p>
@@ -480,7 +480,7 @@
 </section>
 
 <section class="section" aria-labelledby="scope-h" style="padding-top:0">
-  <div class="section-inner scope-grid stagger">
+  <div class="section-inner scope-grid">
     <div class="card" style="--hue:var(--green)">
       <h2 id="scope-h" class="b-h">Available in Thunder Wallet today</h2>
       <ul class="check">
@@ -511,7 +511,7 @@
 
 <section class="section faq" id="faq" aria-labelledby="faq-h" style="padding-top:0">
   <div class="faq-wrap">
-    <div class="reveal" style="text-align:center">
+    <div style="text-align:center">
       <span class="label-tag gold">FAQ</span>
       <h2 id="faq-h" class="section-h">Frequently asked questions</h2>
       <p class="section-p" style="margin:0 auto 40px">Straight answers about privacy, installation and what the app can and cannot do.</p>
@@ -530,7 +530,7 @@
 
 <section class="section" id="opensource" aria-labelledby="gh-h" style="padding-top:0">
   <div class="section-inner">
-    <div class="os-card reveal">
+    <div class="os-card">
       <div class="os-left">
         <span class="label-tag gold">Open development</span>
         <h2 id="gh-h" class="os-title">Built in the open on GitHub</h2>
