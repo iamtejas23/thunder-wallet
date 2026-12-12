@@ -1,4 +1,4 @@
-/* Thunder Wallet website: navigation, scroll effects and small animations.
+/* Thunder Wallet website: navigation, scroll progress and the hero load moment.
  * No tracking, no third-party requests. The app version is written into the
  * page at build time, so this script never calls the GitHub API. */
 (function () {
@@ -46,20 +46,7 @@
     else if (desktop.addListener) desktop.addListener(onDesktop);
   }
 
-  /* Scroll reveal */
-  var revealEls = document.querySelectorAll('.reveal, .stagger');
-  if (reduceMotion || !('IntersectionObserver' in window)) {
-    revealEls.forEach(function (el) { el.classList.add('in'); });
-  } else {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-    revealEls.forEach(function (el) { io.observe(el); });
-  }
-
-  /* Count-up numbers (illustrative values and site statistics) */
+  /* Count-up for the hero mockup balance: part of the single page-load moment. */
   function countUp(el, target, opts) {
     opts = opts || {};
     var prefix = opts.prefix || '';
@@ -88,22 +75,6 @@
     var w = health.getAttribute('data-width') || '0%';
     if (reduceMotion) health.style.width = w;
     else window.setTimeout(function () { health.style.width = w; }, 650);
-  }
-
-  /* Statistics */
-  var stats = document.getElementById('stats');
-  if (stats) {
-    var nums = stats.querySelectorAll('[data-count]');
-    var run = function () {
-      nums.forEach(function (el) { countUp(el, parseFloat(el.getAttribute('data-count')), { duration: 1300 }); });
-    };
-    if (reduceMotion || !('IntersectionObserver' in window)) run();
-    else {
-      var so = new IntersectionObserver(function (entries) {
-        if (entries.some(function (e) { return e.isIntersecting; })) { run(); so.disconnect(); }
-      }, { threshold: 0.4 });
-      so.observe(stats);
-    }
   }
 
   /* Phone tilt on fine pointers */
