@@ -1,0 +1,190 @@
+<!--meta {
+ "path": "features/smart-expense-capture/",
+ "title": "Smart Expense Capture: UPI Screenshots and Bank SMS",
+ "description": "Add expenses from a UPI payment screenshot or a bank SMS. Thunder Wallet reads them offline on your phone, flags duplicates and asks before saving.",
+ "keywords": "Thunder Wallet, Smart Expense Capture, UPI expense tracker, payment screenshot to expense, bank SMS expense tracker, offline OCR expense tracker, Android expense tracker",
+ "nav": "features",
+ "software": true,
+ "modified": "2026-12-13",
+ "crumbs": [["Features", "features/"], ["Smart Expense Capture", "features/smart-expense-capture/"]]
+} -->
+<div class="wrap page-hero">
+  {{crumbs}}
+  <span class="eyebrow">New in v3.3.0</span>
+  <h1>Smart Expense Capture: add expenses from UPI screenshots and bank messages</h1>
+  <p class="lead">Paid with UPI or a card? Give Thunder Wallet the payment screenshot or the bank SMS, and it fills in the amount, payee, date and reference for you to check. Everything is read on your phone, offline, and nothing is saved until you tap Add.</p>
+  <div class="cta-row">
+    <a class="btn btn-primary" href="{{latest}}" rel="noopener">{{icon:download}} Get the latest release on GitHub</a>
+    <a class="btn btn-ghost" href="#privacy">How capture keeps your data private</a>
+  </div>
+</div>
+
+<div class="wrap"><nav class="toc" aria-labelledby="toc-h">
+  <h2 id="toc-h">On this page</h2>
+  <ul>
+    <li><a href="#how">How Smart Expense Capture works</a></li>
+    <li><a href="#screenshot">Scan a payment screenshot</a></li>
+    <li><a href="#sms">Paste a bank SMS</a></li>
+    <li><a href="#share">Share from another app</a></li>
+    <li><a href="#review">Review before saving</a></li>
+    <li><a href="#duplicates">Duplicate detection</a></li>
+    <li><a href="#categories">Category suggestions</a></li>
+    <li><a href="#privacy">Offline and private by design</a></li>
+    <li><a href="#formats">Supported formats and limits</a></li>
+  </ul>
+</nav></div>
+
+<section id="how" aria-labelledby="how-h">
+  <div class="wrap split">
+    <div>
+      <h2 id="how-h">How Smart Expense Capture works</h2>
+      <p>Typing every UPI payment by hand is the main reason people stop tracking. Smart Expense Capture turns the proof of payment you already have into a transaction you only need to confirm.</p>
+      <ol class="steps">
+        <li><h3>Give it a screenshot or a message</h3><p>Tap <strong>Capture</strong> on the Dashboard, or the scan button on the Activity tab. You can also share straight into Thunder Wallet from another app.</p></li>
+        <li><h3>It reads the details on your phone</h3><p>The text is read on your phone, then the amount, payee, date, time, reference and payment method are picked out.</p></li>
+        <li><h3>You check and add</h3><p>Each field is marked <strong>Found</strong>, <strong>Check</strong>, <strong>Choose</strong> or <strong>Missing</strong>. Fix anything with <strong>Edit</strong>, then tap <strong>Add expense</strong>, or <strong>Cancel</strong> to save nothing.</p></li>
+      </ol>
+    </div>
+    <figure class="illus">
+      <svg viewBox="0 0 480 320" role="img" aria-labelledby="flow-t flow-d">
+        <title id="flow-t">Smart Expense Capture flow</title>
+        <desc id="flow-d">Diagram: a payment screenshot or bank message is read on the phone, shown for review with an example expense of 500 rupees to an example merchant, and saved only after the user taps Add.</desc>
+        <g font-family="Inter, sans-serif" font-size="13" fill="#F0F4FF">
+          <rect x="16" y="24" width="132" height="76" rx="12" fill="#151827" stroke="#60A5FA"/>
+          <text x="32" y="56" font-weight="700">Screenshot</text>
+          <text x="32" y="78" fill="#C3CAD9">or bank SMS</text>
+          <path d="M156 62h40" stroke="#C3CAD9" stroke-width="2"/><path d="m190 56 8 6-8 6" fill="none" stroke="#C3CAD9" stroke-width="2"/>
+          <rect x="204" y="24" width="132" height="76" rx="12" fill="#151827" stroke="#4ECDC4"/>
+          <text x="220" y="56" font-weight="700">Read offline</text>
+          <text x="220" y="78" fill="#C3CAD9">on this phone</text>
+          <path d="M270 108v30" stroke="#C3CAD9" stroke-width="2"/><path d="m264 132 6 8 6-8" fill="none" stroke="#C3CAD9" stroke-width="2"/>
+          <rect x="60" y="148" width="360" height="148" rx="14" fill="#151827" stroke="#F5A623"/>
+          <text x="80" y="176" font-weight="700">Review (example values)</text>
+          <text x="80" y="204" fill="#C3CAD9">Expense</text><text x="200" y="204">&#8377;500.00</text><text x="340" y="204" fill="#4ADE80">Found</text>
+          <text x="80" y="228" fill="#C3CAD9">Paid to</text><text x="200" y="228">Example Store</text><text x="340" y="228" fill="#4ADE80">Found</text>
+          <text x="80" y="252" fill="#C3CAD9">Category</text><text x="200" y="252">Food</text><text x="340" y="252" fill="#FCD34D">Check</text>
+          <rect x="80" y="264" width="110" height="24" rx="8" fill="#F5A623"/><text x="98" y="281" fill="#07080F" font-weight="700">Add expense</text>
+          <text x="210" y="281" fill="#C3CAD9">Edit</text><text x="260" y="281" fill="#C3CAD9">Cancel</text>
+        </g>
+      </svg>
+      <figcaption>Diagram with example values. Not an app screenshot.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="screenshot" class="section-alt" aria-labelledby="sc-h">
+  <div class="wrap narrow">
+    <h2 id="sc-h">Scan a payment screenshot with on-device OCR</h2>
+    <p>Choose <strong>Scan screenshot</strong> and pick the payment confirmation screen from your gallery or files. Thunder Wallet uses on-device text recognition (OCR) that is built into the app, so the image is never sent anywhere to be read.</p>
+    <ul>
+      <li>Works with confirmation screens from UPI apps such as Google Pay, PhonePe and Paytm.</li>
+      <li>Picks out the amount, who you paid or who paid you, the date and time, and the UPI transaction ID.</li>
+      <li>Text read from an image can contain mistakes, so screenshot fields are always marked for you to <strong>Check</strong> rather than accepted automatically.</li>
+      <li>A failed or pending payment screen is recognised and is not offered as an expense.</li>
+      <li>The temporary copy made when you pick a screenshot is deleted as soon as it has been read. Your original image is not changed.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="sms" aria-labelledby="sms-h">
+  <div class="wrap narrow">
+    <h2 id="sms-h">Paste a bank SMS or payment notification</h2>
+    <p>Copy the transaction message from your SMS app, then choose <strong>Paste bank message</strong> and tap <strong>Read message</strong>. A typical message looks like this (example values):</p>
+    <pre><code>Rs.500.00 debited from A/c XX1234 on 12-12-26 to VPA examplestore@upi. UPI Ref No 612345678901. Avl Bal Rs.10,250.00</code></pre>
+    <p>From this, Thunder Wallet reads an expense of ₹500.00 to <em>examplestore@upi</em> on 12 December 2026 with reference 612345678901. The available balance is recognised as a balance and is never used as the amount.</p>
+    <div class="note"><p><strong>Thunder Wallet does not read your SMS inbox.</strong> It has no SMS permission. It only sees a message when you paste or share it yourself.</p></div>
+  </div>
+</section>
+
+<section id="share" class="section-alt" aria-labelledby="sh-h">
+  <div class="wrap narrow">
+    <h2 id="sh-h">Share to Thunder Wallet from Google Pay, PhonePe, Paytm or your gallery</h2>
+    <p>Any app that can share an image or text through Android's share sheet can send it to Thunder Wallet:</p>
+    <ol class="steps">
+      <li><h3>Open the share sheet</h3><p>Share the payment screenshot from your UPI app, gallery or file manager, or long-press a bank SMS and share its text.</p></li>
+      <li><h3>Choose Thunder Wallet</h3><p>Thunder Wallet opens straight into the capture review, whether it was already running or not. If your app lock is on, you unlock first.</p></li>
+      <li><h3>Confirm or cancel</h3><p>Sharing never adds a transaction on its own. You always see the review first and decide.</p></li>
+    </ol>
+    <p>If you share several screenshots at once, the first is read and the app tells you how many were skipped.</p>
+  </div>
+</section>
+
+<section id="review" aria-labelledby="rv-h">
+  <div class="wrap">
+    <h2 id="rv-h">Review before saving: nothing is guessed</h2>
+    <p>Smart Expense Capture is built to be careful with your money records. When it is unsure, it asks.</p>
+    <div class="grid grid-3">
+      <div class="card"><h3><span class="icon">{{icon:checkcircle}}</span>Credits are not expenses</h3><p>Money received is offered as income. Saving a credit or a refund as an expense needs an extra confirmation.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:refresh}}</span>Refunds stay refunds</h3><p>Refunds and reversals are labelled as such and are not added as a new expense.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:eyeoff}}</span>Balances are not amounts</h3><p>Available balance and credit limit figures are ignored as amounts. If two different amounts appear, you choose.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:calendar}}</span>No invented dates</h3><p>If a message has no date, the date is left for you to fill in. Unusual or future dates are marked for checking.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:bell}}</span>Not every message is a payment</h3><p>OTPs, payment requests, reminders, failed payments and balance-only messages are recognised and not offered as transactions.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:check}}</span>You have the final say</h3><p>Every field can be edited before you tap Add. Cancel saves nothing.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="duplicates" class="section-alt" aria-labelledby="dp-h">
+  <div class="wrap narrow">
+    <h2 id="dp-h">Duplicate detection</h2>
+    <p>Before you add a captured payment, Thunder Wallet compares it with the transactions you already have:</p>
+    <ul>
+      <li><strong>Already saved:</strong> the same UPI or bank reference number is already in your records.</li>
+      <li><strong>Likely or possible duplicate:</strong> the same type and amount on the same or an adjacent day, for example an expense you typed in by hand earlier.</li>
+    </ul>
+    <p>You are warned, not blocked. If it really is a second payment of the same amount, you can still add it. Payments with different reference numbers are never treated as duplicates.</p>
+  </div>
+</section>
+
+<section id="categories" aria-labelledby="ct-h">
+  <div class="wrap narrow">
+    <h2 id="ct-h">Category suggestions that learn from you</h2>
+    <p>Thunder Wallet suggests a category using, in order, the category you chose last time for the same payee, your past transactions, and common payee names. It only suggests the app's existing categories, such as Food, Groceries, Travel or Bills.</p>
+    <p>When you change a suggestion, the app remembers your choice for that payee next time. This is stored on your phone only and is removed by <strong>Reset all data</strong>.</p>
+  </div>
+</section>
+
+<section id="privacy" class="section-alt" aria-labelledby="pv-h">
+  <div class="wrap">
+    <h2 id="pv-h">Offline and private by design</h2>
+    <div class="grid grid-2">
+      <div class="card"><h3><span class="icon">{{icon:offline}}</span>Works offline</h3><p>Text recognition and parsing run on your phone. Capture works in flight mode.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:shield}}</span>Nothing is uploaded</h3><p>Screenshots, messages and the details read from them are never sent to a server, a cloud OCR service or an AI service. The OCR library's usage reporting is switched off in the app.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:lock}}</span>No new permissions</h3><p>Smart Expense Capture needs no SMS, camera or storage permission. Screenshots are chosen with Android's own file picker, one at a time.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:database}}</span>Saved like any other transaction</h3><p>A captured payment becomes a normal transaction in the app, included in backups and exports like the ones you add by hand.</p></div>
+    </div>
+    <p><a href="{{root}}privacy/">Read how Thunder Wallet stores your data</a></p>
+  </div>
+</section>
+
+<section id="formats" aria-labelledby="fm-h">
+  <div class="wrap narrow">
+    <h2 id="fm-h">Supported formats and limits</h2>
+    <h3>Designed for</h3>
+    <ul class="check">
+      <li>UPI debit and credit SMS in the common styles used by Indian banks such as HDFC, SBI, ICICI, Axis and Kotak</li>
+      <li>Card spend alerts, and NEFT and IMPS credits</li>
+      <li>Payment confirmation screens from UPI apps such as Google Pay, PhonePe and Paytm</li>
+      <li>Amounts written as <code>₹</code>, <code>Rs.</code> or <code>INR</code>, with Indian (1,00,000) or international (100,000) digit grouping</li>
+      <li>Dates such as <code>12/12/26</code>, <code>12-Dec-26</code>, <code>12 December 2026</code> and <code>2026-12-12</code>, read day first</li>
+    </ul>
+    <h3>Limits</h3>
+    <ul class="check cross">
+      <li>It does not read your SMS inbox or capture payments automatically.</li>
+      <li>It does not connect to your bank or UPI app.</li>
+      <li>It reads English text. Messages in other languages may not be recognised.</li>
+      <li>Banks and apps change their message layouts. If something is not recognised, the field is left empty for you to fill in.</li>
+      <li>Smart Expense Capture needs Thunder Wallet v3.3.0 or later. Blurry or cropped screenshots may not be readable.</li>
+    </ul>
+    <p class="meta">Google Pay, PhonePe and Paytm are trademarks of their owners. Thunder Wallet is not affiliated with them or with any bank.</p>
+
+    <div class="cta-box">
+      <h2>Stop typing UPI payments by hand</h2>
+      <p>Smart Expense Capture is free, like the rest of Thunder Wallet. No sign-up and no ads.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="{{root}}download/">{{icon:download}} Download and install guide</a>
+        <a class="btn btn-ghost" href="{{root}}features/">All app features</a>
+      </div>
+    </div>
+  </div>
+</section>
