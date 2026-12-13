@@ -339,7 +339,7 @@ const TransactionList = ({
   importTransactions,
 }) => {
   const { C } = useTheme();
-  const { symbol: currencySymbol } = useCurrency();
+  const { symbol: currencySymbol, code: walletCurrency } = useCurrency();
   const safeTransactions = Array.isArray(transactions) ? transactions : [];
   const [expandedMonths, setExpandedMonths] = useState(() => {
     const now = new Date();
@@ -867,6 +867,12 @@ const TransactionList = ({
             {!!item.note && <Text style={[styles.txNote, { color: C.text2 }]} numberOfLines={1}>{item.note}</Text>}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
               <Text style={[styles.txDate, { color: C.text3 }]}>{formatTs(item.date)}</Text>
+              {/* Captured in another currency: say so, since the amount is shown (not converted) in the wallet's currency. */}
+              {typeof item.currency === 'string' && item.currency !== walletCurrency && (
+                <View accessibilityLabel={`Paid in ${item.currency}, not converted`} style={{ backgroundColor: C.amberBg, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
+                  <Text style={{ color: C.amber, fontSize: 9, fontFamily: 'DMSans_800ExtraBold' }}>{item.currency}</Text>
+                </View>
+              )}
               {item.recurring && (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: C.accentBg, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
                   <Ionicons name="repeat" size={10} color={C.accent} />

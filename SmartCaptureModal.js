@@ -17,7 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from './ThemeContext';
-import { formatMoney, useCurrency } from './CurrencyContext';
+import { formatMoney, getCurrencyInfo, parseAmount, useCurrency } from './CurrencyContext';
 import { expenseCategories, incomeCategories } from './Categories';
 import { CONFIDENCE, KIND, NOT_TRANSACTION_REASON, STATUS } from './capture/parseTransaction';
 import { CAPTURE_ERROR, captureFromImage, captureFromText } from './capture/pipeline';
@@ -25,6 +25,7 @@ import { findPossibleDuplicates } from './capture/duplicates';
 import { loadMerchantMemory, rememberMerchantCategory, suggestCategory } from './capture/categorySuggest';
 import { buildCapturedTransaction, FORM_ERROR, FORM_WARNING, validateCaptureForm } from './capture/record';
 import { deleteCachedCopy, isOcrAvailable, pickScreenshot, recognizeText } from './capture/ocr';
+import { CAPTURE_CURRENCIES } from './capture/currency';
 
 // Smart Expense Capture: screenshot or bank message → review → save.
 // Everything here runs on the device. Nothing is saved until the user taps Save.
@@ -60,6 +61,11 @@ const FLAG_TEXT = {
   date_future: 'This date is in the future. Check it.',
   date_old: 'This date is more than a year ago. Check it.',
   date_year_assumed: 'No year was shown; the most recent matching date is used.',
+  date_order_unclear: 'Dollar amounts often come with US-style dates (month/day). The date was read day/month: check it.',
+  amount_format_unclear: 'The number format is unclear (for example "1.234" or "12,50"). Choose the amount that matches the message, or type it.',
+  currency_dollar_unclear: '"$" is used by several currencies. Choose which dollar this was.',
+  currency_unclear: 'The message mentions more than one currency. Choose the one this payment was made in.',
+  multiple_currencies: 'Two amounts in different currencies were found, for example a foreign purchase and the amount charged to your account. Choose the one you want to record.',
 };
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -80,7 +86,7 @@ const fromDateText = (text, previousIso) => {
   return date.toISOString();
 };
 
-const emptyForm = { type: null, amount: '', date: null, dateText: '', category: '', note: '', merchant: '' };
+const emptyForm = { type: null, amount: '', date: null, dateText: '', category: '', note: '', merchant: '', currency: null, currencyRequired: false };
 
 function formFromResult(result, { allowType = true } = {}) {
   const f = result.fields;
@@ -93,8 +99,14 @@ function formFromResult(result, { allowType = true } = {}) {
     category: '',
     note: f.merchant.value || '',
     merchant: f.merchant.value || '',
+    // The currency the message was written in. Left empty (and required) when unclear.
+    currency: f.currency?.value || null,
+    currencyRequired: f.currency?.confidence === CONFIDENCE.AMBIGUOUS,
   };
 }
+
+// Amount in a given currency; a dollar of unknown kind shows a plain "$".
+const moneyIn = (value, code, fallbackCode) => (code === '$' ? `$${Number(value).toFixed(2)}` : formatMoney(value, { code: code || fallbackCode }));
 
 function Badge({ confidence, C }) {
   const map = {
@@ -260,17 +272,28 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
     if (field === 'date') return form.date ? f.date.confidence : CONFIDENCE.MISSING;
     // Optional field: nothing found is not an error, so no badge.
     if (field === 'merchant') return form.merchant && f.merchant.value ? f.merchant.confidence : null;
+    if (field === 'currency') {
+      const c = f.currency || { value: null, confidence: CONFIDENCE.MISSING };
+      if (form.currency) return form.currency === c.value ? c.confidence : EDITED;
+      return form.currencyRequired ? CONFIDENCE.AMBIGUOUS : null; // not stated: wallet currency, as with manual entry
+    }
     return null;
   };
 
-  const validation = useMemo(() => validateCaptureForm({ ...form, kind: result?.kind }), [form, result]);
+  const validation = useMemo(() => validateCaptureForm({ ...form, kind: result?.kind }, { walletCurrency: currencyCode }), [form, result, currencyCode]);
+  const shownCurrency = form.currency || currencyCode; // what the amount is written in
+  // Amount chips: several amounts, or one amount whose number format is unclear.
+  const amountChoices = result && result.fields.amount.confidence === CONFIDENCE.AMBIGUOUS ? (result.fields.amount.optionDetails || []) : [];
+  // Currency chips: the message's own options first, then the wallet's, then the rest.
+  const currencyChoices = [...new Set([...(result?.fields.currency?.options || []), ...(form.currency ? [form.currency] : []), currencyCode, ...CAPTURE_CURRENCIES])];
+  const amountNumber = parseAmount(form.amount);
 
   const duplicates = useMemo(() => {
     if ((step !== 'review' && step !== 'confirm') || !form.type || !form.date) return [];
-    const amount = Number.parseFloat(String(form.amount).replace(/,/g, ''));
+    const amount = parseAmount(form.amount);
     if (!(amount > 0)) return [];
-    return findPossibleDuplicates({ type: form.type, amount, date: form.date, merchant: form.merchant, references: result?.fields.references || [] }, transactions || []);
-  }, [step, form.type, form.amount, form.date, form.merchant, result, transactions]);
+    return findPossibleDuplicates({ type: form.type, amount, date: form.date, merchant: form.merchant, references: result?.fields.references || [], currency: form.currency }, transactions || []);
+  }, [step, form.type, form.amount, form.date, form.merchant, form.currency, result, transactions]);
 
   const confirm = (title, message, okText) => new Promise((resolve) => {
     Alert.alert(title, message, [
@@ -285,11 +308,20 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
     if (w.includes(FORM_WARNING.CREDIT_AS_EXPENSE) && !(await confirm('Save money received as an expense?', 'This message shows money coming in. Saving it as an expense will lower your balance.', 'Save as expense'))) return;
     if (w.includes(FORM_WARNING.REFUND_AS_EXPENSE) && !(await confirm('Save a refund as an expense?', 'A refund returns money to you. Saving it as an expense counts it as spending.', 'Save as expense'))) return;
     if (w.includes(FORM_WARNING.DEBIT_AS_INCOME) && !(await confirm('Save money spent as income?', 'This message shows money going out. Saving it as income will raise your balance.', 'Save as income'))) return;
+    if (w.includes(FORM_WARNING.CURRENCY_MISMATCH)) {
+      const asIs = Number(amountNumber).toFixed(2);
+      const ok = await confirm(
+        `Save a ${form.currency} amount in your ${currencyCode} wallet?`,
+        `Thunder Wallet doesn't convert currencies. ${moneyIn(amountNumber, form.currency)} will be counted as ${asIs} in your totals, which are shown in ${currencyCode}. It will be marked ${form.currency} in Activity.\n\nTo record what it cost in ${currencyCode} instead, tap Edit, enter that amount and set the currency to ${currencyCode}.`,
+        `Save as ${asIs}`,
+      );
+      if (!ok) return;
+    }
     if (duplicates.length) {
       const d = duplicates[0];
       const label = d.level === 'exact' ? 'This transaction is already saved' : 'This may already be saved';
       const when = new Date(d.transaction.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-      const what = `${formatMoney(Math.abs(d.transaction.amount), { code: currencyCode })} · ${d.transaction.category || 'Other'} · ${when}${d.transaction.note ? ` · ${d.transaction.note}` : ''}`;
+      const what = `${moneyIn(Math.abs(d.transaction.amount), d.transaction.currency, currencyCode)} · ${d.transaction.category || 'Other'} · ${when}${d.transaction.note ? ` · ${d.transaction.note}` : ''}`;
       if (!(await confirm(label, `${what}\n\nSave it again anyway?`, 'Save anyway'))) return;
     }
 
@@ -436,7 +468,7 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
       </View>
       {duplicates.map((d) => (
         <Text key={d.transaction.id} style={[styles.dupLine, { color: C.text2 }]}>
-          {formatMoney(Math.abs(d.transaction.amount), { code: currencyCode })} · {d.transaction.category || 'Other'} · {new Date(d.transaction.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+          {moneyIn(Math.abs(d.transaction.amount), d.transaction.currency, currencyCode)} · {d.transaction.category || 'Other'} · {new Date(d.transaction.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
           {d.transaction.note ? ` · ${d.transaction.note}` : ''}
           {d.level === 'exact' ? ' · same reference' : ''}
         </Text>
@@ -448,7 +480,7 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
   // Read-only summary of what was found: Add, Edit or Cancel. Nothing is saved without Add.
   const renderConfirm = () => {
     const f = result.fields;
-    const amountValue = Number.parseFloat(String(form.amount).replace(/,/g, ''));
+    const amountValue = amountNumber;
     const row = (label, value, confidence) => (
       <View style={styles.sumRow}>
         <Text style={[styles.sumLabel, { color: C.text3 }]}>{label}</Text>
@@ -470,15 +502,18 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
           </View>
           <View style={styles.sumHero}>
             <Text style={[styles.sumAmount, { color: amountValue > 0 ? C.text1 : C.text3 }]}>
-              {amountValue > 0 ? formatMoney(amountValue, { code: currencyCode }) : 'Amount?'}
+              {amountValue > 0 ? moneyIn(amountValue, form.currency || (form.currencyRequired ? '$' : null), currencyCode) : 'Amount?'}
             </Text>
             <Badge confidence={confidenceOf('amount')} C={C} />
           </View>
+          {form.currency || form.currencyRequired
+            ? row('Currency', form.currency ? `${form.currency}${form.currency !== currencyCode ? ` · wallet shows ${currencyCode}, not converted` : ''}` : '', confidenceOf('currency'))
+            : null}
           {row(form.type === 'income' ? 'From' : 'To', form.merchant, confidenceOf('merchant'))}
           {row('Date', form.date ? new Date(form.date).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', ...(f.date.hasTime ? { hour: 'numeric', minute: '2-digit' } : {}) }) : '', confidenceOf('date'))}
           {f.paymentMethod ? row('Paid via', [f.paymentMethod, f.app].filter(Boolean).join(' · ')) : null}
           {f.references.length ? row('Reference', f.references[0]) : null}
-          {f.balance != null ? row('Balance (ignored)', formatMoney(f.balance, { code: currencyCode })) : null}
+          {f.balance != null ? row('Balance (ignored)', moneyIn(f.balance, form.currency, currencyCode)) : null}
         </View>
 
         {form.type ? (
@@ -547,23 +582,31 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
 
         {/* Amount */}
         <FieldLabel text="Amount" confidence={confidenceOf('amount')} C={C} />
-        {f.amount.options.length > 1 && !form.amount && (
+        {amountChoices.length > 1 && !form.amount && (
           <Text style={[styles.hint, { color: C.text2 }]}>Several amounts were found. Which one was this payment?</Text>
         )}
-        {f.amount.options.length > 1 && (
+        {amountChoices.length > 0 && (
           <View style={styles.chipRow}>
-            {f.amount.options.map((v) => {
-              const sel = form.amount === String(v);
+            {amountChoices.map((o) => {
+              const sel = form.amount === String(o.value) && (!o.currency || form.currency === o.currency);
               return (
-                <TouchableOpacity key={v} style={[styles.chip, { backgroundColor: C.cardInner, borderColor: C.border }, sel && { backgroundColor: C.accentBg, borderColor: C.accentBorder }]} onPress={() => update('amount', String(v))}>
-                  <Text style={[styles.chipText, { color: sel ? C.accent : C.text2 }]}>{formatMoney(v, { code: currencyCode })}</Text>
+                <TouchableOpacity
+                  key={`${o.value}|${o.currency || (o.dollar ? '$' : '')}`}
+                  style={[styles.chip, { backgroundColor: C.cardInner, borderColor: C.border }, sel && { backgroundColor: C.accentBg, borderColor: C.accentBorder }]}
+                  onPress={() => {
+                    // Choosing an amount also chooses the currency it was written in.
+                    setForm((cur) => ({ ...cur, amount: String(o.value), currency: o.currency || cur.currency }));
+                    setEdited((e) => ({ ...e, amount: true, ...(o.currency ? { currency: true } : {}) }));
+                  }}
+                >
+                  <Text style={[styles.chipText, { color: sel ? C.accent : C.text2 }]}>{moneyIn(o.value, o.currency || (o.dollar ? '$' : null), shownCurrency)}</Text>
                 </TouchableOpacity>
               );
             })}
           </View>
         )}
         <View style={[styles.amountWrap, { backgroundColor: C.cardInner, borderColor: fieldBorder(confidenceOf('amount'), C) }]}>
-          <Text style={[styles.currencySign, { color: typeColor }]}>{currencySymbol}</Text>
+          <Text style={[styles.currencySign, { color: typeColor }]}>{form.currency ? getCurrencyInfo(form.currency).symbol : form.currencyRequired ? '$' : currencySymbol}</Text>
           <TextInput
             style={[styles.amountInput, { color: C.text1 }]}
             placeholder="0.00"
@@ -576,12 +619,42 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
         </View>
         {f.balance != null && (
           <Text style={[styles.hint, { color: C.text2 }]}>
-            Account balance in the message ({formatMoney(f.balance, { code: currencyCode })}) was not used as the amount.
+            Account balance in the message ({moneyIn(f.balance, form.currency, currencyCode)}) was not used as the amount.
           </Text>
         )}
-        {currencyCode !== 'INR' && (
-          <Text style={[styles.hint, { color: C.text2 }]}>Amounts are saved as written. Thunder Wallet does not convert currencies.</Text>
-        )}
+
+        {/* Currency */}
+        <FieldLabel text="Currency" confidence={confidenceOf('currency')} C={C} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+          {currencyChoices.map((code) => {
+            const sel = form.currency === code;
+            return (
+              <TouchableOpacity
+                key={code}
+                accessibilityRole="button"
+                accessibilityState={{ selected: sel }}
+                accessibilityLabel={`${getCurrencyInfo(code).name}${sel ? ', selected' : ''}`}
+                style={[styles.chip, { backgroundColor: C.cardInner, borderColor: form.currencyRequired && !form.currency ? `${C.expense}70` : C.border }, sel && { backgroundColor: C.accentBg, borderColor: C.accentBorder }]}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  // Tapping the chosen currency again clears it, unless one is required.
+                  update('currency', sel && !form.currencyRequired ? null : code);
+                }}
+              >
+                <Text style={[styles.chipText, { color: sel ? C.accent : C.text2 }]}>{getCurrencyInfo(code).symbol} {code}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+        <Text style={[styles.hint, { color: form.currency && form.currency !== currencyCode ? C.amber : C.text2 }]}>
+          {form.currencyRequired && !form.currency
+            ? 'Choose the currency this payment was made in.'
+            : form.currency && form.currency !== currencyCode
+              ? `Your wallet shows amounts in ${currencyCode}. This amount is saved as written, not converted, and marked ${form.currency}.`
+              : form.currency
+                ? 'Amounts are saved as written. Thunder Wallet does not convert currencies.'
+                : `No currency was shown, so this is saved like a manual entry in your wallet's currency (${currencyCode}).`}
+        </Text>
 
         {/* Merchant */}
         <FieldLabel text={form.type === 'income' ? 'Received from' : 'Paid to'} confidence={confidenceOf('merchant')} C={C} />
@@ -701,6 +774,7 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
     const e = validation.errors;
     if (e.includes(FORM_ERROR.TYPE)) return 'Choose Expense or Income';
     if (e.includes(FORM_ERROR.AMOUNT)) return 'Enter the amount';
+    if (e.includes(FORM_ERROR.CURRENCY)) return 'Choose the currency';
     if (e.includes(FORM_ERROR.DATE)) return 'Enter the date';
     if (e.includes(FORM_ERROR.CATEGORY)) return 'Choose a category';
     return null;
