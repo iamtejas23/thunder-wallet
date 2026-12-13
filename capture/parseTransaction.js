@@ -10,7 +10,15 @@
 //   • A missing date or amount stays missing (no "today" fallback).
 //   • Several different possible amounts → the user picks one.
 //   • OTPs, failed payments, payment requests and reminders are not transactions.
+//   • A currency is read only from what the text says. A bare "$" or two
+//     different currencies are left for the user to choose; amounts are never
+//     converted.
 // Runs entirely on-device, with no network or storage access.
+
+import {
+  AMOUNT_TOKEN_SRC, CURRENCY_PREFIX_SRC, CURRENCY_SUFFIX_SRC, DOLLAR_CODES,
+  currencyCodesInText, currencyFromMarker, parseAmountNumber,
+} from './currency';
 
 export const CONFIDENCE = Object.freeze({
   HIGH: 'high',
@@ -49,7 +57,6 @@ export const NOT_TRANSACTION_REASON = Object.freeze({
   BALANCE_ONLY: 'balance_only',
 });
 
-const MAX_AMOUNT = 10_000_000; // ₹1 crore: anything larger is almost certainly a misread number.
 
 // ── Text normalisation ──────────────────────────────────────────────────────────
 
@@ -69,29 +76,24 @@ export function normalizeText(raw) {
 
 // ── Amounts ─────────────────────────────────────────────────────────────────────
 
-// "₹ 1,23,456.78", "Rs.500", "INR 500.00", "Rs 500/-"
-const CURRENCY_AMOUNT_RE = /(₹|\brs\.?|\binr)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)(?![0-9])/gi;
+// A number ends where no digit, decimal/grouping mark + digit, or date-like "/5" follows.
+const TOKEN_END = String.raw`(?![0-9]|[.,'][0-9]|[/-][0-9])`;
+// "₹ 1,23,456.78", "Rs.500", "INR 500.00", "Rs 500/-", "€12,50", "£1,234.56", "US$ 20", "$5.99"
+const CURRENCY_AMOUNT_RE = new RegExp(`${CURRENCY_PREFIX_SRC}\\s*(${AMOUNT_TOKEN_SRC})${TOKEN_END}`, 'gi');
+// "12,50 €", "25.00 EUR", "100 USD"
+const SUFFIX_AMOUNT_RE = new RegExp(`(?<![0-9.,'/:-])(${AMOUNT_TOKEN_SRC})\\s?${CURRENCY_SUFFIX_SRC}`, 'gi');
 // "Amount: 500.00", "Txn Amt 500" (no currency symbol)
-const LABELLED_AMOUNT_RE = /\b(?:amount|amt)\b(?:\s*(?:paid|debited|credited|of|is))?\s*[:-]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)(?![0-9])/gi;
+const LABELLED_AMOUNT_RE = new RegExp(String.raw`\b(?:amount|amt)\b(?:\s*(?:paid|debited|credited|of|is))?\s*[:-]?\s*(${AMOUNT_TOKEN_SRC})${TOKEN_END}`, 'gi');
 // "debited by 500.0" (SBI UPI), "credited with 1500" (no currency symbol)
-const VERB_AMOUNT_RE = /\b(?:debited|credited|spent|paid|sent|received|withdrawn)\s+(?:by|for|with|of)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)(?![0-9,]*\.?[0-9])(?!\s*(?:\/|-)\s*\d)/gi;
+const VERB_AMOUNT_RE = new RegExp(String.raw`\b(?:debited|credited|spent|paid|sent|received|withdrawn|charged)\s+(?:by|for|with|of)\s*(${AMOUNT_TOKEN_SRC})${TOKEN_END}(?!\s*(?:\/|-)\s*\d)`, 'gi');
 
+/**
+ * A number token read without any currency context. Returns null for formats
+ * that are invalid or that could mean two things ("12,34", "1.234").
+ */
 export function parseAmountToken(token) {
-  if (token == null) return null;
-  const s = String(token).trim();
-  if (!/^[0-9][0-9,]*(\.[0-9]{1,2})?$/.test(s)) return null;
-  const [intPart] = s.split('.');
-  if (intPart.includes(',')) {
-    // Accept western (1,234,567) and Indian (12,34,567) digit grouping only.
-    const groups = intPart.split(',');
-    const last = groups[groups.length - 1];
-    if (last.length !== 3) return null;
-    if (groups.slice(1, -1).some((g) => g.length !== 2 && g.length !== 3)) return null;
-    if (groups[0].length < 1 || groups[0].length > 3) return null;
-  }
-  const value = Number.parseFloat(s.replace(/,/g, ''));
-  if (!Number.isFinite(value) || value <= 0 || value > MAX_AMOUNT) return null;
-  return Math.round(value * 100) / 100;
+  const r = parseAmountNumber(token);
+  return r && !r.ambiguous ? r.value : null;
 }
 
 // Clause preceding a position: cut at the previous amount and at sentence ends,
@@ -123,24 +125,51 @@ function amountRole(text, start, end, floor) {
   return 'unlabelled';
 }
 
-// Every amount-looking number with what surrounds it.
+// The one currency code the text names, if it names exactly one.
+const onlyCode = (codes) => (codes.size === 1 ? [...codes][0] : null);
+
+function candidateFrom(token, marker, contextCode) {
+  const cur = marker ? currencyFromMarker(marker) : null;
+  const num = parseAmountNumber(token, { currency: cur?.code || (cur ? null : contextCode) });
+  if (!num) return null;
+  return {
+    value: num.value,
+    formatAmbiguous: num.ambiguous,
+    readings: num.readings,
+    currency: cur?.code || null,
+    dollar: !!cur?.dollar && !cur.code,
+  };
+}
+
+const BARE_LINE_RE = new RegExp(`^(?:[ZFR¥%₹]\\s?)?(${AMOUNT_TOKEN_SRC})$`);
+
+// Every amount-looking number with what surrounds it, and the currency it is written in.
 export function findAmountCandidates(text, { source = SOURCE.SMS } = {}) {
   const found = [];
   const taken = [];
   const overlaps = (s, e) => taken.some(([a, b]) => s < b && e > a);
+  const contextCode = onlyCode(currencyCodesInText(text));
 
   for (const m of text.matchAll(CURRENCY_AMOUNT_RE)) {
-    const value = parseAmountToken(m[2]);
-    if (value == null) continue;
-    found.push({ value, start: m.index, end: m.index + m[0].length, marked: true });
+    const c = candidateFrom(m[2], m[1], contextCode);
+    if (!c) continue;
+    found.push({ ...c, start: m.index, end: m.index + m[0].length, marked: true });
     taken.push([m.index, m.index + m[0].length]);
+  }
+  for (const m of text.matchAll(SUFFIX_AMOUNT_RE)) {
+    const end = m.index + m[0].length;
+    if (overlaps(m.index, end)) continue;
+    const c = candidateFrom(m[1], m[2], contextCode);
+    if (!c) continue;
+    found.push({ ...c, start: m.index, end, marked: true });
+    taken.push([m.index, end]);
   }
   for (const re of [LABELLED_AMOUNT_RE, VERB_AMOUNT_RE]) for (const m of text.matchAll(re)) {
     const numStart = m.index + m[0].length - m[1].length;
     if (overlaps(numStart, m.index + m[0].length)) continue;
-    const value = parseAmountToken(m[1]);
-    if (value == null) continue;
-    found.push({ value, start: numStart, end: m.index + m[0].length, marked: true, labelled: true });
+    const c = candidateFrom(m[1], null, contextCode);
+    if (!c) continue;
+    found.push({ ...c, start: numStart, end: m.index + m[0].length, marked: true, labelled: true });
     taken.push([m.index, m.index + m[0].length]);
   }
 
@@ -150,13 +179,13 @@ export function findAmountCandidates(text, { source = SOURCE.SMS } = {}) {
   if (source === SOURCE.SCREENSHOT && !found.length) {
     let offset = 0;
     for (const line of text.split('\n')) {
-      const m = line.match(/^(?:[ZFR¥%₹]\s?)?([0-9][0-9,]*(?:\.[0-9]{1,2})?)$/);
+      const m = line.match(BARE_LINE_RE);
       if (m) {
-        const digits = m[1].replace(/[,.]/g, '');
+        const digits = m[1].replace(/[,.' ]/g, '');
         const isYear = /^(19|20)\d\d$/.test(m[1]);
-        const value = parseAmountToken(m[1]);
-        if (value != null && !isYear && digits.length <= 8) {
-          found.push({ value, start: offset, end: offset + line.length, marked: false, bare: true });
+        const c = candidateFrom(m[1], null, contextCode);
+        if (c && !isYear && digits.length <= 8) {
+          found.push({ ...c, start: offset, end: offset + line.length, marked: false, bare: true });
         }
       }
       offset += line.length + 1;
@@ -172,7 +201,20 @@ export function findAmountCandidates(text, { source = SOURCE.SMS } = {}) {
   return found;
 }
 
-const distinctValues = (cands) => [...new Set(cands.map((c) => c.value))];
+// Same number in the same currency (or with no currency shown) counts once.
+const amountKey = (c) => `${c.value}|${c.currency || (c.dollar ? '$' : '')}`;
+function distinct(cands) {
+  const seen = new Map();
+  for (const c of cands) if (!seen.has(amountKey(c))) seen.set(amountKey(c), c);
+  return [...seen.values()];
+}
+const optionOf = (c) => ({ value: c.value, currency: c.currency || null, dollar: !!c.dollar });
+
+// One clear amount whose number format allows more than one reading: ask.
+function formatQuestion(c, base) {
+  const options = c.readings.map((value) => ({ ...optionOf(c), value }));
+  return { ...base, value: null, confidence: CONFIDENCE.AMBIGUOUS, options: options.map((o) => o.value), optionDetails: options, chosen: [c], formatUnclear: true };
+}
 
 function pickAmount(cands, source) {
   const balances = cands.filter((c) => c.role === 'balance');
@@ -181,33 +223,79 @@ function pickAmount(cands, source) {
   const cap = (conf) => (source === SOURCE.SCREENSHOT && conf === CONFIDENCE.HIGH ? CONFIDENCE.MEDIUM : conf);
   const balance = balances.length ? balances[0].value : null;
   const ignored = cands.filter((c) => c.role === 'due' || c.role === 'secondary').map((c) => c.value);
+  const base = { balance, ignored, optionDetails: [] };
 
-  const txValues = distinctValues(tx);
-  if (txValues.length === 1) {
+  const txDistinct = distinct(tx);
+  if (txDistinct.length === 1) {
     // A different unlabelled number next to a clear transaction amount is just noise
     // (e.g. a reward amount); the labelled one wins.
-    return { value: txValues[0], confidence: cap(CONFIDENCE.HIGH), options: [], balance, ignored };
+    const c = txDistinct[0];
+    if (c.formatAmbiguous) return formatQuestion(c, base);
+    return { ...base, value: c.value, confidence: cap(CONFIDENCE.HIGH), options: [], chosen: tx.filter((x) => amountKey(x) === amountKey(c)) };
   }
-  if (txValues.length > 1) {
-    return { value: null, confidence: CONFIDENCE.AMBIGUOUS, options: distinctValues([...tx, ...unlabelled]), balance, ignored };
+  if (txDistinct.length > 1) {
+    const all = distinct([...tx, ...unlabelled]);
+    return { ...base, value: null, confidence: CONFIDENCE.AMBIGUOUS, options: [...new Set(all.map((c) => c.value))], optionDetails: all.map(optionOf), chosen: all };
   }
 
-  const unValues = distinctValues(unlabelled);
-  if (unValues.length === 1) {
-    const bare = unlabelled.every((c) => c.bare);
-    return { value: unValues[0], confidence: bare ? CONFIDENCE.LOW : cap(CONFIDENCE.MEDIUM), options: [], balance, ignored, bare };
+  const unDistinct = distinct(unlabelled);
+  if (unDistinct.length === 1) {
+    const c = unDistinct[0];
+    const bare = unlabelled.every((x) => x.bare);
+    if (c.formatAmbiguous) return { ...formatQuestion(c, base), bare };
+    return { ...base, value: c.value, confidence: bare ? CONFIDENCE.LOW : cap(CONFIDENCE.MEDIUM), options: [], bare, chosen: unlabelled };
   }
-  if (unValues.length > 1) {
-    return { value: null, confidence: CONFIDENCE.AMBIGUOUS, options: unValues, balance, ignored };
+  if (unDistinct.length > 1) {
+    return { ...base, value: null, confidence: CONFIDENCE.AMBIGUOUS, options: [...new Set(unDistinct.map((c) => c.value))], optionDetails: unDistinct.map(optionOf), chosen: unDistinct };
   }
-  return { value: null, confidence: CONFIDENCE.MISSING, options: [], balance, ignored };
+  return { ...base, value: null, confidence: CONFIDENCE.MISSING, options: [], chosen: [] };
+}
+
+// ── Currency ────────────────────────────────────────────────────────────────────
+
+/**
+ * The currency of the chosen amount: what its own symbol or code says, or the
+ * single currency the rest of the message names. A bare "$" or a message that
+ * names several currencies is left for the user to choose.
+ */
+export function resolveCurrency(chosen, text, source) {
+  const cap = (c) => (source === SOURCE.SCREENSHOT && c === CONFIDENCE.HIGH ? CONFIDENCE.MEDIUM : c);
+  const textCodes = currencyCodesInText(text);
+  const own = new Set(chosen.map((c) => c.currency).filter(Boolean));
+  const bareDollar = chosen.some((c) => c.dollar && !c.currency);
+  const dollarFromText = DOLLAR_CODES.filter((code) => textCodes.has(code));
+
+  if (bareDollar) {
+    // "$" is shared by many currencies: only the message itself can settle which.
+    const dollars = new Set([...own].filter((c) => DOLLAR_CODES.includes(c)));
+    dollarFromText.forEach((c) => dollars.add(c));
+    if (dollars.size === 1 && own.size <= 1 && (!own.size || dollars.has([...own][0]))) {
+      return { value: [...dollars][0], confidence: CONFIDENCE.MEDIUM, options: [], symbol: '$' };
+    }
+    const options = [...new Set([...own, ...(dollars.size ? dollars : DOLLAR_CODES)])];
+    return { value: null, confidence: CONFIDENCE.AMBIGUOUS, options, symbol: '$' };
+  }
+  if (own.size === 1) {
+    const unmarked = chosen.some((c) => !c.currency);
+    const value = [...own][0];
+    if (unmarked && [...textCodes].some((c) => c !== value)) {
+      return { value: null, confidence: CONFIDENCE.AMBIGUOUS, options: [...new Set([value, ...textCodes])] };
+    }
+    return { value, confidence: cap(CONFIDENCE.HIGH), options: [] };
+  }
+  if (own.size > 1) return { value: null, confidence: CONFIDENCE.AMBIGUOUS, options: [...own] };
+  if (!chosen.length) return { value: null, confidence: CONFIDENCE.MISSING, options: [] };
+  // The amount itself has no symbol ("debited by 500.0"): use the one currency the message names.
+  if (textCodes.size === 1) return { value: [...textCodes][0], confidence: CONFIDENCE.MEDIUM, options: [] };
+  if (textCodes.size > 1) return { value: null, confidence: CONFIDENCE.AMBIGUOUS, options: [...textCodes] };
+  return { value: null, confidence: CONFIDENCE.MISSING, options: [] };
 }
 
 // ── Transaction kind ────────────────────────────────────────────────────────────
 
 const OTP_RE = /\b(?:otp|one[- ]time password|verification code)\b/;
 const FAILED_RE = /\b(?:failed|failure|declined|unsuccessful|not successful|could not be (?:processed|completed)|(?:was|has been|is) rejected|insufficient (?:funds|balance))\b/;
-const REQUEST_RE = /\b(?:has requested|have requested|requested (?:money|payment|rs|inr|₹)|requesting (?:money|payment|rs|inr|₹)|collect request|payment request|is requesting)\b/;
+const REQUEST_RE = /\b(?:has requested|have requested|requested (?:money|payment|rs|inr|eur|usd|gbp|₹|€|£|\$)|requesting (?:money|payment|rs|inr|eur|usd|gbp|₹|€|£|\$)|collect request|payment request|is requesting)\b/;
 const UPCOMING_RE = /\b(?:will be (?:auto[- ]?)?(?:debited|deducted|charged|credited|processed)|is scheduled|scheduled (?:for|on)|due (?:on|by)|mandate (?:is )?(?:created|registered|set up|approved))\b/;
 const REMINDER_RE = /\b(?:min(?:imum)? (?:amount |amt )?due|total (?:amount |amt )?due|amount due|payment due|bill (?:is )?generated|statement (?:is )?(?:generated|ready)|reminder|due date)\b/;
 const REFUND_RE = /\b(?:refund(?:ed)?|reversal|reversed|reverted|credited back|chargeback)\b/;
@@ -224,6 +312,7 @@ const DEBIT_VERBS = [
   /\bwithdrawn\b/g,
   /\bwithdrawal\b/g,
   /\bdeducted\b/g,
+  /\bcharged\b/g,
   /\bpurchase(?:d)?\b/g,
   /\b(?:trf|transfer(?:red)?) to\b/g,
   /\b(?:txn|transaction) of\b/g,
@@ -334,7 +423,7 @@ const MERCHANT_DEBIT_PATTERNS = [
   { re: /\bupi\/(?:p2[am]|dr)\/\d+\/([^/\n]{2,40}?)(?=\/|\s+not\b|\s+sms\b|\s*$|\n)/i, confidence: CONFIDENCE.HIGH },
   { re: /;\s*([^;.\n]{2,40}?)\s+credited\b/i, confidence: CONFIDENCE.HIGH },
   { re: new RegExp(String.raw`\b(?:paid to|sent to|payment to|paid successfully to|trf to|transfer(?:red)? to)\s*:?\s+(?:vpa\s+)?([^\n]{2,50}?)${STOP_AFTER}`, 'i'), confidence: CONFIDENCE.HIGH },
-  { re: new RegExp(String.raw`\b(?:spent|purchase|txn|transaction|used|using)\b[^\n]{0,60}?\bat\s+([A-Za-z0-9][^\n]{1,45}?)${STOP_AFTER}`, 'i'), confidence: CONFIDENCE.HIGH },
+  { re: new RegExp(String.raw`\b(?:spent|purchase|txn|transaction|used|using|charged)\b[^\n]{0,60}?\bat\s+([A-Za-z0-9][^\n]{1,45}?)${STOP_AFTER}`, 'i'), confidence: CONFIDENCE.HIGH },
   { re: new RegExp(String.raw`\bat\s+([A-Za-z][^\n]{1,45}?)${STOP_AFTER}`, 'i'), confidence: CONFIDENCE.MEDIUM },
   { re: new RegExp(String.raw`\bto\s+(?:vpa\s+)?([^\n]{2,50}?)${STOP_AFTER}`, 'i'), confidence: CONFIDENCE.MEDIUM },
 ];
@@ -363,7 +452,7 @@ export function cleanMerchant(raw) {
     .trim();
   if (m.length < 2 || m.length > 50) return null;
   if (OWN_ACCOUNT_RE.test(m)) return null;
-  if (/^(?:₹|rs\.?|inr)\s*\d/i.test(m) || /^[\d\s,./:-]+$/.test(m)) return null;
+  if (/^(?:₹|rs\.?|inr|€|eur|£|gbp|usd|us\$|[ca]\$|cad|aud|chf|\$)\s*\d/i.test(m) || /^[\d\s,./:'-]+\s*(?:₹|€|£|\$|inr|eur|gbp|usd)?$/i.test(m)) return null;
   if (/^(?:you|your|self|the|a|an|me|us|completed|successful|success|pending)$/i.test(m)) return null;
   return m;
 }
@@ -376,7 +465,7 @@ function merchantFromLines(lines, kind) {
     const sameLine = cleanMerchant(m[1].replace(/\s{2,}.*$/, ''));
     if (sameLine) return sameLine;
     const next = cleanMerchant(lines[i + 1]);
-    if (next && !/^(?:[₹Z]\s?)?[0-9][0-9,]*(?:\.\d{1,2})?$/.test(next)) return next;
+    if (next && !/^(?:[₹Z€£$]\s?)?[0-9][0-9.,' ]*(?:\s?[€£$])?$/.test(next)) return next;
   }
   return null;
 }
@@ -462,16 +551,19 @@ export function extractDate(text, { now = new Date() } = {}) {
       let mo;
       let d;
       let swapped = false;
+      let bothOrders = false;
       if (raw.numeric) {
         y = fullYear(raw.y);
         // Indian bank convention is day/month. Month/day only when day/month is impossible.
         if (validYmd(y, raw.b, raw.a)) { d = raw.a; mo = raw.b; } else if (validYmd(y, raw.a, raw.b)) { d = raw.b; mo = raw.a; swapped = true; } else continue;
+        // 05/12 is 5 December in India and Europe but 12 May in the US.
+        bothOrders = !swapped && raw.a !== raw.b && validYmd(y, raw.a, raw.b);
       } else {
         y = fullYear(raw.y); mo = raw.mo; d = raw.d;
         if (!validYmd(y, mo, d)) continue;
       }
       taken.push([s, e]);
-      found.push({ y, mo, d, start: s, end: e, swapped });
+      found.push({ y, mo, d, start: s, end: e, swapped, bothOrders });
     }
   }
   const notes = [];
@@ -509,7 +601,7 @@ export function extractDate(text, { now = new Date() } = {}) {
   if (dayDiff > 1) { confidence = CONFIDENCE.LOW; notes.push('future'); }
   else if (dayDiff < -366) { if (confidence === CONFIDENCE.HIGH) confidence = CONFIDENCE.MEDIUM; notes.push('old'); }
 
-  return { value: date.toISOString(), hasTime: !!time, confidence, notes };
+  return { value: date.toISOString(), hasTime: !!time, confidence, notes, bothOrders: !!first.bothOrders };
 }
 
 // ── References, payment method, account ─────────────────────────────────────────
@@ -576,7 +668,9 @@ const KIND_TO_TYPE = { [KIND.DEBIT]: 'expense', [KIND.CREDIT]: 'income' };
  *   source: string, status: string, kind: string, notTransaction: string|null,
  *   fields: {
  *     type: { value: 'expense'|'income'|null, confidence: string },
- *     amount: { value: number|null, confidence: string, options: number[] },
+ *     amount: { value: number|null, confidence: string, options: number[],
+ *               optionDetails: { value: number, currency: string|null, dollar: boolean }[] },
+ *     currency: { value: string|null, confidence: string, options: string[] },
  *     merchant: { value: string|null, confidence: string },
  *     date: { value: string|null, confidence: string, hasTime?: boolean },
  *     references: string[], paymentMethod: string|null, app: string|null,
@@ -594,7 +688,8 @@ export function parseTransaction(rawText, { source = SOURCE.SMS, now = new Date(
     notTransaction: null,
     fields: {
       type: { value: null, confidence: CONFIDENCE.MISSING },
-      amount: { value: null, confidence: CONFIDENCE.MISSING, options: [] },
+      amount: { value: null, confidence: CONFIDENCE.MISSING, options: [], optionDetails: [] },
+      currency: { value: null, confidence: CONFIDENCE.MISSING, options: [] },
       merchant: { value: null, confidence: CONFIDENCE.MISSING },
       date: { value: null, confidence: CONFIDENCE.MISSING },
       references: [],
@@ -610,13 +705,19 @@ export function parseTransaction(rawText, { source = SOURCE.SMS, now = new Date(
 
   const flags = [];
   const kindInfo = classifyKind(text);
-  const amount = pickAmount(findAmountCandidates(text, { source }), source);
+  const candidates = findAmountCandidates(text, { source });
+  const amount = pickAmount(candidates, source);
+  const currency = resolveCurrency(amount.chosen, text, source);
   const date = extractDate(text, { now });
   const refs = extractReferences(text);
   const { method, app } = detectPaymentMethod(text);
   const merchant = extractMerchant(text, kindInfo.kind, { source });
 
   if (amount.bare) flags.push('amount_without_currency');
+  if (amount.formatUnclear) flags.push('amount_format_unclear');
+  if (currency.confidence === CONFIDENCE.AMBIGUOUS) flags.push(currency.symbol === '$' ? 'currency_dollar_unclear' : 'currency_unclear');
+  const txCodes = new Set(candidates.filter((c) => c.role === 'transaction' && c.currency).map((c) => c.currency));
+  if (txCodes.size > 1) flags.push('multiple_currencies');
   if (amount.balance != null) flags.push('balance_ignored');
   if (kindInfo.conflict) flags.push(kindInfo.conflict);
   if (kindInfo.kind === KIND.REFUND) flags.push('refund');
@@ -625,6 +726,13 @@ export function parseTransaction(rawText, { source = SOURCE.SMS, now = new Date(
   if (kindInfo.selfTransfer) flags.push('self_transfer');
   if (/\bpending\b|\bprocessing\b|\bin progress\b/i.test(text)) flags.push('pending');
   date.notes?.forEach((n) => flags.push(`date_${n}`));
+  // A dollar amount with a date like 05/12/2026: the day/month order is a guess.
+  const dollarish = currency.symbol === '$' || DOLLAR_CODES.includes(currency.value);
+  let dateConfidence = date.confidence;
+  if (dollarish && date.bothOrders) {
+    flags.push('date_order_unclear');
+    if (dateConfidence === CONFIDENCE.HIGH || dateConfidence === CONFIDENCE.MEDIUM) dateConfidence = CONFIDENCE.LOW;
+  }
 
   const typeValue = KIND_TO_TYPE[kindInfo.kind] || null;
   let typeConfidence = typeValue ? kindInfo.confidence : CONFIDENCE.MISSING;
@@ -639,9 +747,10 @@ export function parseTransaction(rawText, { source = SOURCE.SMS, now = new Date(
     notTransaction: kindInfo.notTransaction || null,
     fields: {
       type: { value: typeValue, confidence: typeConfidence },
-      amount: { value: amount.value, confidence: amount.confidence, options: amount.options },
+      amount: { value: amount.value, confidence: amount.confidence, options: amount.options, optionDetails: amount.optionDetails },
+      currency: { value: currency.value, confidence: currency.confidence, options: currency.options },
       merchant,
-      date: { value: date.value, confidence: date.confidence, hasTime: !!date.hasTime },
+      date: { value: date.value, confidence: dateConfidence, hasTime: !!date.hasTime },
       references: refs.map((r) => r.value),
       paymentMethod: method,
       app,
@@ -663,6 +772,8 @@ export function computeStatus(result) {
   if (result.notTransaction) return STATUS.NOT_TRANSACTION;
   const f = result.fields;
   if (REQUIRED.some((k) => f[k].value == null || !isSettled(f[k].confidence))) return STATUS.NEEDS_INPUT;
+  // A currency the user must choose ("$", or two currencies in one message).
+  if (f.currency && f.currency.confidence === CONFIDENCE.AMBIGUOUS) return STATUS.NEEDS_INPUT;
   const all = [f.type, f.amount, f.date, f.merchant];
   if (all.every((x) => x.confidence === CONFIDENCE.HIGH) && result.flags.every((fl) => fl === 'balance_ignored')) return STATUS.READY;
   return STATUS.REVIEW;

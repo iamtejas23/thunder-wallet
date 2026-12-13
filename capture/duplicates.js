@@ -39,7 +39,7 @@ export function merchantsMatch(a, b) {
 const refsOf = (tx) => (Array.isArray(tx.captureRefs) ? tx.captureRefs.map(normalizeRef).filter(Boolean) : []);
 
 /**
- * @param {{ type: 'expense'|'income', amount: number, date: string, merchant?: string, references?: string[] }} candidate
+ * @param {{ type: 'expense'|'income', amount: number, date: string, merchant?: string, references?: string[], currency?: string|null }} candidate
  * @param {Array<object>} transactions saved transactions (amount signed: expenses negative)
  * @returns {Array<{ transaction: object, level: string, reason: string }>}
  */
@@ -63,6 +63,8 @@ export function findPossibleDuplicates(candidate, transactions, { limit = 3 } = 
     if (refs.length && txRefs.length) continue;
 
     if (tx.type !== candidate.type) continue;
+    // Both say which currency they are in, and they differ: not the same payment.
+    if (candidate.currency && tx.currency && candidate.currency !== tx.currency) continue;
     if (!Number.isFinite(amount) || Math.abs(Math.abs(Number(tx.amount)) - amount) > 0.005) continue;
     const txDay = localDay(tx.date);
     if (day == null || txDay == null) continue;
