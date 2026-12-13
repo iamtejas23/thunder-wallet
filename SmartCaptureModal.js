@@ -65,6 +65,9 @@ const FLAG_TEXT = {
   amount_format_unclear: 'The number format is unclear (for example "1.234" or "12,50"). Choose the amount that matches the message, or type it.',
   currency_dollar_unclear: '"$" is used by several currencies. Choose which dollar this was.',
   currency_unclear: 'The message mentions more than one currency. Choose the one this payment was made in.',
+  amount_symbol_misread: 'Screenshots often show the ₹ sign as a "7" (₹1 is read as 71). Choose the amount that is on the screenshot, or type it.',
+  amount_ocr_corrected: 'Letters in the amount were read as digits (for example O as 0). Check it carefully.',
+  currency_from_upi: 'No currency was shown. This is a UPI payment, and UPI payments are in rupees (INR).',
   multiple_currencies: 'Two amounts in different currencies were found, for example a foreign purchase and the amount charged to your account. Choose the one you want to record.',
 };
 
@@ -103,6 +106,19 @@ function formFromResult(result, { allowType = true } = {}) {
     currency: f.currency?.value || null,
     currencyRequired: f.currency?.confidence === CONFIDENCE.AMBIGUOUS,
   };
+}
+
+// What the amount was read from, in plain words, for the "text that was read" section.
+const ROLE_TEXT = { transaction: 'payment amount', balance: 'balance, ignored', due: 'amount due, ignored', secondary: 'fee or cashback, ignored', unlabelled: 'no label' };
+function evidenceLines(r) {
+  const ev = r.evidence || {};
+  const out = (ev.amounts || []).slice(0, 6).map((a) => {
+    const read = a.readings ? ` (could be ${a.readings.join(' or ')})` : '';
+    return `Amount “${a.text.trim()}” → ${ROLE_TEXT[a.role] || a.role}${read}${a.ocrCorrected ? ', OCR-corrected' : ''}`;
+  });
+  (ev.ocrCorrections || []).forEach((c) => out.push(`Read “${c.from}” as “${c.to}”`));
+  if (ev.direction === 'screen_header') out.push('Direction from the “To …” / “From …” heading');
+  return out;
 }
 
 // Amount in a given currency; a dollar of unknown kind shows a plain "$".
@@ -582,7 +598,7 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
 
         {/* Amount */}
         <FieldLabel text="Amount" confidence={confidenceOf('amount')} C={C} />
-        {amountChoices.length > 1 && !form.amount && (
+        {amountChoices.length > 1 && !form.amount && !r.flags.includes('amount_symbol_misread') && !r.flags.includes('amount_format_unclear') && (
           <Text style={[styles.hint, { color: C.text2 }]}>Several amounts were found. Which one was this payment?</Text>
         )}
         {amountChoices.length > 0 && (
@@ -764,7 +780,12 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
           <Text style={[styles.showTextLabel, { color: C.text2 }]}>{showText ? 'Hide' : 'Show'} the text that was read</Text>
         </TouchableOpacity>
         {showText && (
-          <Text selectable style={[styles.rawText, { color: C.text2, backgroundColor: C.cardInner, borderColor: C.border }]}>{r.text}</Text>
+          <>
+            <Text selectable style={[styles.rawText, { color: C.text2, backgroundColor: C.cardInner, borderColor: C.border }]}>{r.text}</Text>
+            {evidenceLines(r).map((line) => (
+              <Text key={line} selectable style={[styles.hint, { color: C.text3 }]}>{line}</Text>
+            ))}
+          </>
         )}
       </View>
     );

@@ -29,8 +29,8 @@ const MAX_AMOUNT = 10_000_000; // anything larger is almost certainly a misread 
 // Prefix markers. Longer forms come first in the alternation so "US$" and "C$"
 // are not read as a bare "$". Codes may touch the number ("INR500", "EUR25").
 export const CURRENCY_PREFIX_SRC = String.raw`(₹|\bRs\.?|\bINR|€|\bEUR|£|\bGBP|\bUSD|\bUS\s?\$|\bCA?\$|\bCAD|\bAU?\$|\bAUD|\bCHF|\$)`;
-// Suffix markers ("12,50 €", "25.00 EUR", "100 USD").
-export const CURRENCY_SUFFIX_SRC = String.raw`(₹|€|£|\$|INR|EUR|GBP|USD|CAD|AUD|CHF)(?![A-Za-z])`;
+// Suffix markers ("12,50 €", "25.00 EUR", "100 USD", "1 Rs", "1Rs").
+export const CURRENCY_SUFFIX_SRC = String.raw`(₹|€|£|\$|Rs\.?|INR|EUR|GBP|USD|CAD|AUD|CHF)(?![A-Za-z])`;
 // A number with optional grouping and decimal marks. A separator is only part
 // of the number when a digit follows; a space only when exactly three digits
 // follow (French/European grouping "1 234,56").
@@ -154,4 +154,65 @@ export function parseAmountNumber(token, { currency = null } = {}) {
   }
 
   return done(Number(s), { format: 'plain' });
+}
+
+// ── OCR repair of amount lines (screenshots only) ───────────────────────────────
+//
+// On-device OCR has no ₹ glyph and sometimes confuses digits with letters. Only a
+// line that is nothing but an amount (optional marker + number + optional marker)
+// is repaired, so merchant names, UPI IDs and reference numbers are never touched.
+//   • O/o → 0 and I/l/| → 1 inside the number
+//   • spaces around a decimal or grouping mark are removed ("1, 234 . 50")
+// Look-alike letters for ₹ (F, Z, R…) are left as they are: they are not proof
+// of a currency.
+
+const REAL_MARKER = String.raw`₹|Rs\.?|INR|€|EUR|£|GBP|US\s?\$|USD|C\$|CA\$|CAD|A\$|AU\$|AUD|CHF|\$`;
+const LOOKALIKE = '[ZFR¥%]';
+const AMOUNT_LINE_RE = new RegExp(String.raw`^((?:${REAL_MARKER})|${LOOKALIKE})?(\s?)([0-9OoIl|][0-9OoIl|.,' ]*?)(\s?(?:₹|€|£|\$|Rs\.?|INR|EUR|GBP|USD|CAD|AUD|CHF))?$`, 'i');
+
+/**
+ * @param {string} text normalised OCR text
+ * @returns {{ text: string, corrected: Array<{ start: number, end: number, from: string, to: string }> }}
+ */
+export function repairOcrAmountLines(text) {
+  const corrected = [];
+  const lines = [];
+  let offset = 0; // position in the repaired text
+  for (const line of String(text || '').split('\n')) {
+    let next = line;
+    const m = line.match(AMOUNT_LINE_RE);
+    if (m) {
+      const [, pre = '', gap = '', num, suf = ''] = m;
+      const realMarker = !!pre && !new RegExp(`^${LOOKALIKE}$`).test(pre);
+      const realDigits = /[0-9]/.test(num);
+      // Needs a real digit, or a real currency marker, to be an amount at all ("FI" is not);
+      // lower-case letters after a look-alike prefix are a word ("Ro", "Fl"), not digits.
+      const wordLike = !realMarker && !suf && /^[A-Za-z]/.test(pre) && /[a-z]/.test(num);
+      if ((realDigits || realMarker || suf) && !wordLike) {
+        const fixed = num.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1').replace(/\s*([.,])\s*(?=[0-9])/g, '$1');
+        if (fixed !== num) {
+          next = `${pre}${gap}${fixed}${suf}`;
+          corrected.push({ start: offset, end: offset + next.length, from: line, to: next });
+        }
+      }
+    }
+    lines.push(next);
+    offset += next.length + 1;
+  }
+  return { text: lines.join('\n'), corrected };
+}
+
+/**
+ * The ₹ sign on a big screenshot amount is often read as a "7" ("₹1" → "71",
+ * "₹349" → "7349"). For a bare number that starts with 7, both readings are
+ * returned so the user chooses; nothing is decided from the digits alone.
+ * @returns {number[]|null} [without the 7, as read] or null when only one reading makes sense
+ */
+export function rupeeAsSevenReadings(token) {
+  const s = String(token || '');
+  if (!/^7[1-9]/.test(s)) return null;
+  const rest = parseAmountNumber(s.slice(1));
+  const whole = parseAmountNumber(s);
+  if (!rest || !whole) return null;
+  return [rest.value, whole.value];
 }

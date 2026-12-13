@@ -17,7 +17,7 @@
 
 import {
   AMOUNT_TOKEN_SRC, CURRENCY_PREFIX_SRC, CURRENCY_SUFFIX_SRC, DOLLAR_CODES,
-  currencyCodesInText, currencyFromMarker, parseAmountNumber,
+  currencyCodesInText, currencyFromMarker, parseAmountNumber, repairOcrAmountLines, rupeeAsSevenReadings,
 } from './currency';
 
 export const CONFIDENCE = Object.freeze({
@@ -114,9 +114,11 @@ const SECONDARY_BEFORE_RE = /\b(?:cashback|cash back|fee|fees|charges?|gst|tax|d
 const TX_BEFORE_RE = /\b(?:(?:paid|sent) you|debited|credited|spent|paid|sent|received|withdrawn|withdrawal|transferred|deposited|purchase|txn|transaction|payment|refund(?:ed)?|reversed|reversal|amount|amt|debit|credit|dr|cr|for|of|by|with)\b[^a-z0-9]*$/;
 const TX_AFTER_RE = /^\s*(?:\/-\s*)?(?:has been |is |was |have been )?(?:successfully )?(?:debited|credited|spent|paid|sent|received|withdrawn|transferred|deposited|refunded|reversed)\b/;
 
-function amountRole(text, start, end, floor) {
+function amountRole(text, start, end, floor, { sameLineAfter = false } = {}) {
   const before = clauseBefore(text, start, floor);
-  const after = text.slice(end, end + 40).toLowerCase();
+  let after = text.slice(end, end + 40).toLowerCase();
+  // On a screenshot each line is its own field: words on the next line describe the next value.
+  if (sameLineAfter) after = after.split('\n')[0];
   if (BALANCE_BEFORE_RE.test(before) || BALANCE_AFTER_RE.test(after)) return 'balance';
   if (TX_AFTER_RE.test(after)) return 'transaction';
   if (DUE_BEFORE_RE.test(before)) return 'due';
@@ -141,10 +143,26 @@ function candidateFrom(token, marker, contextCode) {
   };
 }
 
-const BARE_LINE_RE = new RegExp(`^(?:[ZFR¥%₹]\\s?)?(${AMOUNT_TOKEN_SRC})$`);
+const BARE_LINE_RE = new RegExp(`^(?:([ZFR¥%₹])\\s?)?(${AMOUNT_TOKEN_SRC})$`);
+
+// Screenshot lines just above or below an amount that say what it is. Payment
+// apps put the label on its own line ("Paid to", "Completed", "Available balance").
+const PAY_LINE_RE = /^(?:paid to|sent to|you paid|you sent|payment to|amount paid|paid amount|transaction amount|total amount|amount|you received|received from|money received|money sent|payment successful|payment completed|transaction successful|paid successfully|completed|successful|success|paid|sent|received|debited|credited)\b/i;
+const BALANCE_LINE_RE = /^(?:(?:available|avl\.?|avail\.?|current|account|closing|total)\s+)?(?:bal(?:ance)?|limit)\b/i;
+
+// A label describes the value under it; only a status ("Completed") may sit under the amount.
+const STATUS_LINE_RE = /^(?:completed|successful|success|payment successful|transaction successful|paid successfully|paid|sent|received)\b/i;
+
+function lineContextRole(lines, index) {
+  const prev = lines[index - 1] || '';
+  const next = lines[index + 1] || '';
+  if (BALANCE_LINE_RE.test(prev)) return 'balance';
+  if (PAY_LINE_RE.test(prev) || STATUS_LINE_RE.test(next)) return 'transaction';
+  return null;
+}
 
 // Every amount-looking number with what surrounds it, and the currency it is written in.
-export function findAmountCandidates(text, { source = SOURCE.SMS } = {}) {
+export function findAmountCandidates(text, { source = SOURCE.SMS, corrected = [] } = {}) {
   const found = [];
   const taken = [];
   const overlaps = (s, e) => taken.some(([a, b]) => s < b && e > a);
@@ -181,11 +199,15 @@ export function findAmountCandidates(text, { source = SOURCE.SMS } = {}) {
     for (const line of text.split('\n')) {
       const m = line.match(BARE_LINE_RE);
       if (m) {
-        const digits = m[1].replace(/[,.' ]/g, '');
-        const isYear = /^(19|20)\d\d$/.test(m[1]);
-        const c = candidateFrom(m[1], null, contextCode);
+        const token = m[2];
+        const digits = token.replace(/[,.' ]/g, '');
+        const isYear = /^(19|20)\d\d$/.test(token);
+        const c = candidateFrom(token, null, contextCode);
         if (c && !isYear && digits.length <= 8) {
-          found.push({ ...c, start: offset, end: offset + line.length, marked: false, bare: true });
+          // No symbol at all and a leading 7: the "7" may be the ₹ sign ("₹1" → "71").
+          const sevens = m[1] ? null : rupeeAsSevenReadings(token);
+          if (sevens) Object.assign(c, { formatAmbiguous: true, readings: sevens, symbolMisread: true });
+          found.push({ ...c, start: offset, end: offset + line.length, marked: false, bare: true, lookalike: m[1] || null });
         }
       }
       offset += line.length + 1;
@@ -193,9 +215,15 @@ export function findAmountCandidates(text, { source = SOURCE.SMS } = {}) {
   }
 
   found.sort((a, b) => a.start - b.start);
+  const lines = text.split('\n');
+  const lineStarts = [];
+  lines.reduce((pos, l) => { lineStarts.push(pos); return pos + l.length + 1; }, 0);
+  const lineOf = (pos) => { let i = 0; while (i + 1 < lineStarts.length && lineStarts[i + 1] <= pos) i += 1; return i; };
   let prevEnd = 0;
   for (const c of found) {
-    c.role = c.bare ? 'unlabelled' : amountRole(text, c.start, c.end, prevEnd);
+    c.role = c.bare ? 'unlabelled' : amountRole(text, c.start, c.end, prevEnd, { sameLineAfter: source === SOURCE.SCREENSHOT });
+    if (source === SOURCE.SCREENSHOT && c.role === 'unlabelled') c.role = lineContextRole(lines, lineOf(c.start)) || 'unlabelled';
+    if (corrected.some((r) => c.start < r.end && c.end > r.start)) c.ocrCorrected = true;
     prevEnd = c.end;
   }
   return found;
@@ -213,7 +241,10 @@ const optionOf = (c) => ({ value: c.value, currency: c.currency || null, dollar:
 // One clear amount whose number format allows more than one reading: ask.
 function formatQuestion(c, base) {
   const options = c.readings.map((value) => ({ ...optionOf(c), value }));
-  return { ...base, value: null, confidence: CONFIDENCE.AMBIGUOUS, options: options.map((o) => o.value), optionDetails: options, chosen: [c], formatUnclear: true };
+  return {
+    ...base, value: null, confidence: CONFIDENCE.AMBIGUOUS, options: options.map((o) => o.value), optionDetails: options, chosen: [c],
+    formatUnclear: !c.symbolMisread, symbolMisread: !!c.symbolMisread, ocrCorrected: !!c.ocrCorrected,
+  };
 }
 
 function pickAmount(cands, source) {
@@ -230,8 +261,11 @@ function pickAmount(cands, source) {
     // A different unlabelled number next to a clear transaction amount is just noise
     // (e.g. a reward amount); the labelled one wins.
     const c = txDistinct[0];
-    if (c.formatAmbiguous) return formatQuestion(c, base);
-    return { ...base, value: c.value, confidence: cap(CONFIDENCE.HIGH), options: [], chosen: tx.filter((x) => amountKey(x) === amountKey(c)) };
+    if (c.formatAmbiguous) return { ...formatQuestion(c, base), bare: !!c.bare };
+    const chosen = tx.filter((x) => amountKey(x) === amountKey(c));
+    // A digit repaired from OCR, or a number read without any symbol, is never more than "check".
+    const weak = chosen.every((x) => x.ocrCorrected || x.bare);
+    return { ...base, value: c.value, confidence: weak ? CONFIDENCE.LOW : cap(CONFIDENCE.HIGH), options: [], chosen, bare: chosen.every((x) => x.bare), ocrCorrected: chosen.some((x) => x.ocrCorrected) };
   }
   if (txDistinct.length > 1) {
     const all = distinct([...tx, ...unlabelled]);
@@ -243,7 +277,8 @@ function pickAmount(cands, source) {
     const c = unDistinct[0];
     const bare = unlabelled.every((x) => x.bare);
     if (c.formatAmbiguous) return { ...formatQuestion(c, base), bare };
-    return { ...base, value: c.value, confidence: bare ? CONFIDENCE.LOW : cap(CONFIDENCE.MEDIUM), options: [], bare, chosen: unlabelled };
+    const ocrCorrected = unlabelled.some((x) => x.ocrCorrected);
+    return { ...base, value: c.value, confidence: bare || ocrCorrected ? CONFIDENCE.LOW : cap(CONFIDENCE.MEDIUM), options: [], bare, ocrCorrected, chosen: unlabelled };
   }
   if (unDistinct.length > 1) {
     return { ...base, value: null, confidence: CONFIDENCE.AMBIGUOUS, options: [...new Set(unDistinct.map((c) => c.value))], optionDetails: unDistinct.map(optionOf), chosen: unDistinct };
@@ -252,6 +287,8 @@ function pickAmount(cands, source) {
 }
 
 // ── Currency ────────────────────────────────────────────────────────────────────
+
+const UPI_EVIDENCE_RE = /\bUPI\b|\bBHIM\b|[a-z0-9._-]+@(?:ok(?:icici|sbi|hdfcbank|axis)|ybl|ibl|axl|paytm|apl|upi|pt(?:yes|sbi|hdfc|axis)|icici|sbi|hdfcbank|axisbank|kotak|yesbank)\b/i;
 
 /**
  * The currency of the chosen amount: what its own symbol or code says, or the
@@ -288,6 +325,9 @@ export function resolveCurrency(chosen, text, source) {
   // The amount itself has no symbol ("debited by 500.0"): use the one currency the message names.
   if (textCodes.size === 1) return { value: [...textCodes][0], confidence: CONFIDENCE.MEDIUM, options: [] };
   if (textCodes.size > 1) return { value: null, confidence: CONFIDENCE.AMBIGUOUS, options: [...textCodes] };
+  // No currency written anywhere, but it is a UPI payment: UPI moves Indian rupees only.
+  // Marked for checking, since it is inferred rather than read.
+  if (UPI_EVIDENCE_RE.test(text)) return { value: 'INR', confidence: CONFIDENCE.MEDIUM, options: [], fromUpi: true };
   return { value: null, confidence: CONFIDENCE.MISSING, options: [] };
 }
 
@@ -354,6 +394,23 @@ function isCounterpartyDebit(lower, hit) {
   if (/^debited from (?!your\b)/.test(after)) return true;
   if (/^sent by\b/.test(after) || /\bsender\b/.test(before)) return true;
   return false;
+}
+
+// Payment-app receipts name the other party in a header line with no colon:
+// "To RAHUL SHARMA" (money sent) or "From RAHUL SHARMA" (money received), next to
+// a status such as "Completed". The details card below repeats both "To:" and
+// "From:" (with colons), so only the header decides the direction.
+const SCREEN_HEADER_TO_RE = /^to\s+(?!:)[a-z0-9]/i;
+const SCREEN_HEADER_FROM_RE = /^from\s+(?!:)[a-z0-9]/i;
+const SCREEN_DONE_RE = /^(?:completed|successful|success|payment successful|transaction successful|paid|sent|received|money sent|money received)\b/i;
+
+export function screenHeaderKind(text) {
+  const lines = String(text || '').split('\n').slice(0, 8);
+  const to = lines.filter((l) => SCREEN_HEADER_TO_RE.test(l)).length;
+  const from = lines.filter((l) => SCREEN_HEADER_FROM_RE.test(l)).length;
+  if (to + from !== 1) return null; // none, or both: do not decide
+  if (!String(text).split('\n').some((l) => SCREEN_DONE_RE.test(l))) return null;
+  return { kind: to ? KIND.DEBIT : KIND.CREDIT, confidence: CONFIDENCE.MEDIUM, fromHeader: true };
 }
 
 export function classifyKind(text) {
@@ -700,21 +757,31 @@ export function parseTransaction(rawText, { source = SOURCE.SMS, now = new Date(
     },
     flags: [],
     text,
+    evidence: { amounts: [], ocrCorrections: [], direction: null },
   };
   if (!text || !/[0-9]/.test(text)) return empty;
 
   const flags = [];
-  const kindInfo = classifyKind(text);
-  const candidates = findAmountCandidates(text, { source });
+  let kindInfo = classifyKind(text);
+  if (source === SOURCE.SCREENSHOT && kindInfo.kind === KIND.UNKNOWN && !kindInfo.notTransaction && !kindInfo.conflict) {
+    kindInfo = screenHeaderKind(text) || kindInfo;
+  }
+  // Screenshot amount lines are repaired for common OCR slips; the rest of the
+  // text (merchant, IDs, dates) is read exactly as recognised.
+  const repair = source === SOURCE.SCREENSHOT ? repairOcrAmountLines(text) : { text, corrected: [] };
+  const candidates = findAmountCandidates(repair.text, { source, corrected: repair.corrected });
   const amount = pickAmount(candidates, source);
-  const currency = resolveCurrency(amount.chosen, text, source);
+  const currency = resolveCurrency(amount.chosen, repair.text, source);
   const date = extractDate(text, { now });
   const refs = extractReferences(text);
   const { method, app } = detectPaymentMethod(text);
   const merchant = extractMerchant(text, kindInfo.kind, { source });
 
-  if (amount.bare) flags.push('amount_without_currency');
+  if (amount.bare && !amount.symbolMisread) flags.push('amount_without_currency');
   if (amount.formatUnclear) flags.push('amount_format_unclear');
+  if (amount.symbolMisread) flags.push('amount_symbol_misread');
+  if (amount.ocrCorrected) flags.push('amount_ocr_corrected');
+  if (currency.fromUpi) flags.push('currency_from_upi');
   if (currency.confidence === CONFIDENCE.AMBIGUOUS) flags.push(currency.symbol === '$' ? 'currency_dollar_unclear' : 'currency_unclear');
   const txCodes = new Set(candidates.filter((c) => c.role === 'transaction' && c.currency).map((c) => c.currency));
   if (txCodes.size > 1) flags.push('multiple_currencies');
@@ -759,6 +826,22 @@ export function parseTransaction(rawText, { source = SOURCE.SMS, now = new Date(
     },
     flags,
     text,
+    // Why these values were chosen. Kept for the review screen and debugging only;
+    // it is never saved with the transaction.
+    evidence: {
+      amounts: candidates.map((c) => ({
+        value: c.value,
+        currency: c.currency || (c.dollar ? '$' : null),
+        role: c.role,
+        from: c.bare ? 'line' : c.labelled ? 'label' : 'marker',
+        text: repair.text.slice(c.start, c.end),
+        ...(c.formatAmbiguous ? { readings: c.readings } : {}),
+        ...(c.lookalike ? { lookalike: c.lookalike } : {}),
+        ...(c.ocrCorrected ? { ocrCorrected: true } : {}),
+      })),
+      ocrCorrections: repair.corrected.map(({ from, to }) => ({ from, to })),
+      direction: kindInfo.fromHeader ? 'screen_header' : kindInfo.kind === KIND.UNKNOWN ? null : 'wording',
+    },
   };
 
   result.status = computeStatus(result);
