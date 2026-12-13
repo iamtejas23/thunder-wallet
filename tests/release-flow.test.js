@@ -351,7 +351,11 @@ describe('android-release workflow: jobs, tokens and publishing gates', () => {
     assert.match(upgrade, /adb install -r "\$NEW_APK"/);
     assert.match(upgrade, /firstInstallTime changed/);
     assert.match(upgrade, /App data files lost in the update/);
-    assert.match(upgrade, /reactivecircus\/android-emulator-runner@[0-9a-f]{40} # v/);
+    assert.match(upgrade, /reactivecircus\/android-emulator-runner@[0-9a-f]{40} # v/);    // The script runs with pipefail: a reader that stops early (grep -q, grep -m, head)
+    // kills the writer with SIGPIPE (exit 141) and fails or skips a check.
+    const script = upgrade.split("<<'SCRIPT'")[1].split('\n          SCRIPT')[0];
+    assert.match(script, /set -euo pipefail/);
+    assert.doesNotMatch(script, /\|\s*(grep\s+-[a-zA-Z]*[qm]|head\b)/);
   });
 
   test('all workflow run scripts are valid bash', () => {
