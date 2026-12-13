@@ -45,7 +45,8 @@ HOST = urlparse(SITE).netloc
 DONATE_URL = 'https://buymeacoffee.com/tsmane8787t'
 
 # Public pages that must always exist and be in the sitemap. Add new pages here.
-REQUIRED_PATHS = ['', 'download/', 'features/', 'privacy/', 'guides/', 'tools/', 'donate/',
+REQUIRED_PATHS = ['', 'download/', 'features/', 'features/smart-expense-capture/', 'privacy/', 'guides/',
+                  'tools/', 'donate/',
                   'guides/offline-expense-tracking/', 'guides/monthly-budget-planning/',
                   'guides/csv-expense-tracking/', 'guides/recurring-bill-management/']
 
