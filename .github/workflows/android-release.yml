@@ -381,13 +381,23 @@ jobs:
           set -euo pipefail
           PKG="$EXPECTED_APPLICATION_ID"
           fail() { echo "::error::$1"; exit 1; }
-          field() { adb shell dumpsys package "$PKG" | tr -d '\r' | grep -m1 -oE "$1=[^ ]+( [0-9:]+)?" | cut -d= -f2-; }
+          # Capture command output before filtering: with pipefail, a reader that stops
+          # early (grep -m1, grep -q) makes the writer exit with SIGPIPE (141).
+          field() {
+            local dump match
+            dump=$(adb shell dumpsys package "$PKG" | tr -d '\r')
+            match=$(grep -oE "$1=[^ ]+( [0-9:]+)?" <<<"$dump" || true)
+            match=${match%%$'\n'*}
+            printf '%s\n' "${match#*=}"
+          }
           launch() {
             adb logcat -c
             adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
             sleep 20
-            adb shell pidof "$PKG" >/dev/null || { adb logcat -d -b crash | tail -40; fail "$1 did not stay running after launch."; }
-            if adb logcat -d -b crash | grep -q "$PKG"; then adb logcat -d -b crash | tail -40; fail "$1 crashed on launch."; fi
+            local crashes
+            crashes=$(adb logcat -d -b crash 2>&1 || true)
+            adb shell pidof "$PKG" >/dev/null || { tail -40 <<<"$crashes"; fail "$1 did not stay running after launch."; }
+            if grep -qF "$PKG" <<<"$crashes"; then tail -40 <<<"$crashes"; fail "$1 crashed on launch."; fi
             echo "$1 launched and is running."
           }
 
@@ -413,7 +423,7 @@ jobs:
           echo "== Installing $TAG_NAME over it in place, keeping the existing app"
           OUT=$(adb install -r "$NEW_APK" 2>&1 || true)
           echo "$OUT"
-          grep -q '^Success' <<<"$OUT" || fail "Update install failed: $(grep -oE 'INSTALL_[A-Z_]+[^]]*' <<<"$OUT" | head -1). Users would see 'App not installed'."
+          grep -q '^Success' <<<"$OUT" || fail "Update install failed: $(grep -m1 -oE 'INSTALL_[A-Z_]+[^]]*' <<<"$OUT" || true). Users would see 'App not installed'."
 
           NEW_CODE=$(field versionCode)
           [[ "$(field firstInstallTime)" == "$FIRST_INSTALL" ]] || fail "firstInstallTime changed: the app was reinstalled, not updated."
