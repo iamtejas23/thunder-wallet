@@ -1,0 +1,21 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.tejas8787.thunderwallet'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.thunderocr"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+dependencies {
+  // Bundled Latin text-recognition model: ships inside the APK, so recognition
+  // runs fully offline and never downloads a model through Play services.
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+}

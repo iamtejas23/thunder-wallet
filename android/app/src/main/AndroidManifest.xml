@@ -61,7 +61,34 @@
         <category android:name="android.intent.category.BROWSABLE"/>
         <data android:scheme="com.tejas8787.thunderwallet"/>
       </intent-filter>
+      <!-- Smart Expense Capture: receive a bank message or a payment screenshot
+           through the system Share sheet. Read by expo-sharing; no permission needed. -->
+      <intent-filter>
+        <action android:name="android.intent.action.SEND"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:mimeType="text/plain"/>
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.SEND"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:mimeType="image/*"/>
+      </intent-filter>
+      <intent-filter>
+        <action android:name="android.intent.action.SEND_MULTIPLE"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <data android:mimeType="image/*"/>
+      </intent-filter>
     </activity>
+
+    <!-- No usage telemetry: ML Kit (on-device text recognition) would report anonymous
+         API-usage metrics through Google's datatransport "cct" backend. Without the
+         backend, those events are never uploaded. Nothing in the app uses it (no push). -->
+    <service
+      android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+      android:exported="false"
+      tools:node="merge">
+      <meta-data android:name="backend:com.google.android.datatransport.cct.CctBackendFactory" tools:node="remove"/>
+    </service>
 
     <activity android:name="com.facebook.react.devsupport.DevSettingsActivity" android:exported="false"/>
   </application>

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Animated,
+  AppState,
   Easing,
   FlatList,
   Image,
@@ -30,6 +31,9 @@ import { formatMoney, getCurrencySymbol, hasFraction, money, moneyCompact, parse
 import SettingsScreen from './SettingsScreen';
 import TransactionList from './TransactionList';
 import TransactionModal from './TransactionModal';
+import SmartCaptureModal from './SmartCaptureModal';
+import { clearIncomingShare, readIncomingShare } from './capture/shareInbox';
+import { MERCHANT_MEMORY_KEY } from './capture/categorySuggest';
 import BillsScreen, { BILLS_KEY, getBillingPeriod } from './BillsScreen';
 import CardScreen, { clearAllCardData } from './CardScreen';
 import { clearStoredPin } from './PinScreen';
@@ -992,7 +996,7 @@ function DashboardScreen({ wallet }) {
   const { C } = useTheme();
   useCurrency();
   const navigation = useNavigation();
-  const { insight, monthlyBudget, stats, adjustMonthlyBudget, openTransactionModal, goals, deleteGoal, openGoalModal, categoryBudgets, openCategoryBudgetModal, hideBalanceFeature } = wallet;
+  const { insight, monthlyBudget, stats, adjustMonthlyBudget, openTransactionModal, openSmartCapture, goals, deleteGoal, openGoalModal, categoryBudgets, openCategoryBudgetModal, hideBalanceFeature } = wallet;
   const healthScore = calculateHealthScore(stats, monthlyBudget);
   const scoreColor = healthScore >= 70 ? C.income : healthScore >= 40 ? C.amber : C.expense;
   const scoreLabel = healthScore >= 80 ? 'Excellent' : healthScore >= 60 ? 'Good' : healthScore >= 40 ? 'Fair' : 'Needs Work';
@@ -1058,6 +1062,14 @@ function DashboardScreen({ wallet }) {
           >
             <Ionicons name="remove-circle" size={18} color={C.expense} />
             <Text style={{ color: C.expense, fontSize: 13, fontFamily: 'DMSans_900Black' }}>Expense</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityLabel="Smart capture: add from a screenshot or bank message"
+            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.blueBg, borderColor: `${C.blue}30`, borderRadius: 14, borderWidth: 1, paddingVertical: 14 }}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); openSmartCapture(); }}
+          >
+            <Ionicons name="scan" size={18} color={C.blue} />
+            <Text style={{ color: C.blue, fontSize: 13, fontFamily: 'DMSans_900Black' }}>Capture</Text>
           </TouchableOpacity>
         </View>
 
@@ -1823,7 +1835,7 @@ function AnalyticsScreen({ wallet }) {
 // ─── Activity Screen ──────────────────────────────────────────────────────────
 function ActivityScreen({ wallet }) {
   const { C } = useTheme();
-  const { activeFilter, clearTransactions, deleteTransaction, editTransaction, importTransactions, openTransactionModal, searchQuery, setActiveFilter, setSearchQuery, transactions } = wallet;
+  const { activeFilter, clearTransactions, deleteTransaction, editTransaction, importTransactions, openTransactionModal, openSmartCapture, searchQuery, setActiveFilter, setSearchQuery, transactions } = wallet;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
@@ -1846,6 +1858,9 @@ function ActivityScreen({ wallet }) {
           <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: C.incomeBg, borderColor: `${C.income}35`, borderRadius: 14, borderWidth: 1, minHeight: 52 }} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); openTransactionModal('income'); }}>
             <Ionicons name="add-circle" size={20} color={C.income} />
             <Text style={{ color: C.income, fontSize: 14, fontFamily: 'DMSans_900Black' }}>Income</Text>
+          </TouchableOpacity>
+          <TouchableOpacity accessibilityLabel="Smart capture: add from a screenshot or bank message" style={{ alignItems: 'center', backgroundColor: C.blueBg, borderColor: `${C.blue}30`, borderRadius: 14, borderWidth: 1, justifyContent: 'center', width: 52 }} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); openSmartCapture(); }}>
+            <Ionicons name="scan" size={19} color={C.blue} />
           </TouchableOpacity>
           <TouchableOpacity style={{ alignItems: 'center', backgroundColor: C.expenseBg, borderColor: `${C.expense}30`, borderRadius: 14, borderWidth: 1, justifyContent: 'center', width: 52 }} onPress={clearTransactions}>
             <Ionicons name="trash-outline" size={19} color={C.expense} />
@@ -2070,7 +2085,7 @@ function CustomTabBar({ state, navigation }) {
 }
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
-function MainApp() {
+function MainApp({ locked = false }) {
   const { C } = useTheme();
   const { code: currencyCode } = useCurrency();
   const { hasUpdate, latestVersion, downloadUrl, dismiss } = useUpdateChecker();
@@ -2098,6 +2113,9 @@ function MainApp() {
   const [hideBalanceFeature, setHideBalanceFeature] = useState(false);
   const [dailySpendLimit, setDailySpendLimit] = useState(0);
   const [showBackupReminder, setShowBackupReminder] = useState(false);
+  const [isCaptureVisible, setCaptureVisible] = useState(false);
+  const [captureShare, setCaptureShare] = useState(null);
+  const [appActiveTick, setAppActiveTick] = useState(0);
 
   // Saves are refused until stored data has loaded, and for any key that could
   // not be read, so in-memory empty state can never overwrite real records.
@@ -2181,6 +2199,25 @@ function MainApp() {
   };
 
   const openTransactionModal = (type) => { setTransactionType(type); setModalVisible(true); };
+  const openSmartCapture = () => { setCaptureShare(null); setCaptureVisible(true); };
+
+  // Text or an image shared into Thunder Wallet opens Smart Capture. Shared
+  // content is not read while the PIN lock is showing.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setAppActiveTick((t) => t + 1);
+    });
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    // Wait while locked, or while a manual entry is open so nothing typed is lost.
+    if (locked || isModalVisible) return;
+    const share = readIncomingShare();
+    if (!share) return;
+    clearIncomingShare(); // handled once; the content itself stays in memory only
+    setCaptureShare(share);
+    setCaptureVisible(true);
+  }, [appActiveTick, locked, isModalVisible]);
 
   const editTransaction = (tx) => {
     setEditingTransaction(tx);
@@ -2326,7 +2363,8 @@ function MainApp() {
     try {
       let next;
       if (editingTransaction) {
-        next = transactions.map((t) => t.id === editingTransaction.id ? txData : t);
+        // Spread first so optional fields (Smart Capture's merchant/references) survive an edit.
+        next = transactions.map((t) => t.id === editingTransaction.id ? { ...t, ...txData } : t);
       } else {
         next = [txData, ...transactions];
       }
@@ -2335,22 +2373,39 @@ function MainApp() {
       setModalVisible(false);
 
       // Daily spend limit check — only for new expenses, not edits
-      if (transactionType === 'expense' && !editingTransaction && dailySpendLimit > 0) {
-        const todayStr = localDateStr(new Date());
-        const todayTotal = next
-          .filter(t => localDateStr(new Date(t.date)) === todayStr && t.amount < 0)
-          .reduce((s, t) => s + Math.abs(t.amount), 0);
-        if (todayTotal >= dailySpendLimit) {
-          setTimeout(() => {
-            Alert.alert(
-              'Daily Limit Reached',
-              `You've spent ${currency.format(todayTotal)} today, exceeding your daily limit of ${currency.format(dailySpendLimit)}.`,
-              [{ text: 'OK' }]
-            );
-          }, 350);
-        }
-      }
+      if (transactionType === 'expense' && !editingTransaction) alertIfDailyLimitReached(next);
     } catch { Alert.alert('Save error', 'Could not save transaction.'); }
+  };
+
+  const alertIfDailyLimitReached = (next) => {
+    if (!(dailySpendLimit > 0)) return;
+    const todayStr = localDateStr(new Date());
+    const todayTotal = next
+      .filter(t => localDateStr(new Date(t.date)) === todayStr && t.amount < 0)
+      .reduce((s, t) => s + Math.abs(t.amount), 0);
+    if (todayTotal >= dailySpendLimit) {
+      setTimeout(() => {
+        Alert.alert(
+          'Daily Limit Reached',
+          `You've spent ${currency.format(todayTotal)} today, exceeding your daily limit of ${currency.format(dailySpendLimit)}.`,
+          [{ text: 'OK' }]
+        );
+      }, 350);
+    }
+  };
+
+  // Smart Capture saves a reviewed, user-confirmed transaction through the same
+  // guarded write as manual entry. Returns false if nothing was saved.
+  const saveCapturedTransaction = async (tx) => {
+    try {
+      const next = [normalizeTransaction(tx), ...transactions];
+      if (!(await persistTransactions(next))) return false;
+      if (tx.type === 'expense') alertIfDailyLimitReached(next);
+      return true;
+    } catch {
+      Alert.alert('Save error', 'Could not save transaction.');
+      return false;
+    }
   };
 
   const deleteTransaction = async (id) => {
@@ -2404,6 +2459,7 @@ function MainApp() {
         AsyncStorage.removeItem(SAVINGS_KEY),
         AsyncStorage.removeItem(HIDE_BALANCE_KEY),
         AsyncStorage.removeItem(DAILY_LIMIT_KEY),
+        AsyncStorage.removeItem(MERCHANT_MEMORY_KEY),
         clearStoredPin(),
         clearAllCardData(),
       ]);
@@ -2423,7 +2479,7 @@ function MainApp() {
 
   const wallet = {
     activeFilter, adjustMonthlyBudget, clearTransactions, deleteTransaction, editTransaction,
-    deleteGoal, goals, insight, monthlyBudget, openTransactionModal, openGoalModal,
+    deleteGoal, goals, insight, monthlyBudget, openTransactionModal, openSmartCapture, openGoalModal,
     openCategoryBudgetModal, categoryBudgets, searchQuery, setActiveFilter, setSearchQuery,
     stats, streak, transactions, importTransactions,
     bills, addBill, updateBill, deleteBill, markBillPaid, markBillUnpaid,
@@ -2498,6 +2554,14 @@ function MainApp() {
         editingTransaction={editingTransaction}
       />
 
+      <SmartCaptureModal
+        visible={isCaptureVisible}
+        initialShare={captureShare}
+        transactions={transactions}
+        onSave={saveCapturedTransaction}
+        onClose={() => { setCaptureVisible(false); setCaptureShare(null); }}
+      />
+
       <AddGoalModal visible={isGoalModalVisible} onClose={() => setGoalModalVisible(false)} onAdd={addGoal} />
       <AddSavingsModal visible={isSavingsModalVisible} type={savingsModalType} onClose={() => setSavingsModalVisible(false)} onSave={addSavingsEntry} />
 
@@ -2523,7 +2587,7 @@ function MainApp() {
       />
 
       <BackupReminderModal
-        visible={showBackupReminder && !hasUpdate}
+        visible={showBackupReminder && !hasUpdate && !isCaptureVisible}
         onDismiss={() => setShowBackupReminder(false)}
       />
     </View>
