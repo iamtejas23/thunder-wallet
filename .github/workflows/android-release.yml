@@ -410,7 +410,7 @@ jobs:
           echo "App data files before update:"; echo "$BEFORE"
           [[ -n "$BEFORE" ]] || fail "The previous release created no data files; cannot check data retention."
 
-          echo "== Installing $TAG_NAME over it (no uninstall)"
+          echo "== Installing $TAG_NAME over it in place, keeping the existing app"
           OUT=$(adb install -r "$NEW_APK" 2>&1 || true)
           echo "$OUT"
           grep -q '^Success' <<<"$OUT" || fail "Update install failed: $(grep -oE 'INSTALL_[A-Z_]+[^]]*' <<<"$OUT" | head -1). Users would see 'App not installed'."
