@@ -310,7 +310,7 @@ describe('android-release workflow: jobs, tokens and publishing gates', () => {
       assert.match(build, new RegExp(`\\n {6}${out}: \\$\\{\\{ steps\\.\\w+\\.outputs\\.${out} \\}\\}`), out);
       assert.match(publish, new RegExp(`: \\$\\{\\{ needs\\.build-release-apk\\.outputs\\.${out} \\}\\}`), out);
     }
-    assert.match(wfStep(publish, 'Download APK artifact'), /actions\/download-artifact@[0-9a-f]{40} # v4\.3\.0\n\s+with:\n\s+name: thunder-wallet-release-apk\n\s+path: release/);
+    assert.match(wfStep(publish, 'Download APK artifact'), /actions\/download-artifact@[0-9a-f]{40} # v8\.0\.2\n\s+with:\n\s+name: thunder-wallet-release-apk\n\s+path: release/);
   });
 
   test('eligibility runs on every run, before dependencies or secrets', () => {
