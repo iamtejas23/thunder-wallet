@@ -330,9 +330,127 @@ jobs:
             if [[ -f "$f" ]]; then shred -u "$f"; fi
           done
 
+  # Installs the newest published release on a clean emulator, records a data
+  # marker, then installs the new APK over it exactly as a user's phone would.
+  # A signature, package or versionCode problem fails here, before publishing.
+  # Runs on GitHub's machines only; nothing is built or emulated locally.
+  upgrade-install-test:
+    name: Update over previous release
+    needs: build-release-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    permissions:
+      contents: read
+
+    env:
+      EXPECTED_APPLICATION_ID: com.tejas8787.thunderwallet
+      TAG_NAME: ${{ needs.build-release-apk.outputs.tag }}
+      APK_NAME: ${{ needs.build-release-apk.outputs.apk_name }}
+      NEW_VERSION_CODE: ${{ needs.build-release-apk.outputs.version_code }}
+
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: thunder-wallet-release-apk
+          path: release
+
+      - name: Download previous published release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          PREV=$(gh release list --limit 100 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName' \
+            | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | grep -vxF "$TAG_NAME" | sort -V | tail -1 || true)
+          if [[ -z "$PREV" ]]; then
+            echo "::error::No previous published release found to test the update against."
+            exit 1
+          fi
+          mkdir -p previous
+          gh release download "$PREV" --pattern "thunder-wallet-${PREV}.apk" --dir previous
+          echo "PREV_TAG=$PREV" >> "$GITHUB_ENV"
+          echo "PREV_APK=$PWD/previous/thunder-wallet-${PREV}.apk" >> "$GITHUB_ENV"
+          echo "NEW_APK=$PWD/release/${APK_NAME}" >> "$GITHUB_ENV"
+          echo "Testing update: $PREV -> $TAG_NAME"
+
+      - name: Write update test script
+        run: |
+          cat > "$RUNNER_TEMP/upgrade-test.sh" <<'SCRIPT'
+          set -euo pipefail
+          PKG="$EXPECTED_APPLICATION_ID"
+          fail() { echo "::error::$1"; exit 1; }
+          field() { adb shell dumpsys package "$PKG" | tr -d '\r' | grep -m1 -oE "$1=[^ ]+( [0-9:]+)?" | cut -d= -f2-; }
+          launch() {
+            adb logcat -c
+            adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
+            sleep 20
+            adb shell pidof "$PKG" >/dev/null || { adb logcat -d -b crash | tail -40; fail "$1 did not stay running after launch."; }
+            if adb logcat -d -b crash | grep -q "$PKG"; then adb logcat -d -b crash | tail -40; fail "$1 crashed on launch."; fi
+            echo "$1 launched and is running."
+          }
+
+          ABIS=$(adb shell getprop ro.product.cpu.abilist | tr -d '\r')
+          echo "Emulator ABIs: $ABIS"
+          [[ ",$ABIS," == *",arm64-v8a,"* ]] || fail "Emulator cannot run arm64-v8a apps ($ABIS); the test would be meaningless."
+
+          echo "== Installing previous release $PREV_TAG"
+          adb install "$PREV_APK"
+          OLD_CODE=$(field versionCode)
+          FIRST_INSTALL=$(field firstInstallTime)
+          echo "Installed $PREV_TAG: versionCode=$OLD_CODE firstInstallTime=$FIRST_INSTALL"
+          launch "$PREV_TAG"
+
+          # Data written by the old version must survive the update.
+          adb root >/dev/null; sleep 3; adb wait-for-device
+          DATA="/data/data/$PKG"
+          adb shell "mkdir -p $DATA/files && echo ci-upgrade-marker > $DATA/files/ci-upgrade-marker.txt"
+          BEFORE=$(adb shell "cd $DATA && find . -type f \( -path './databases/*' -o -path './files/*' -o -path './shared_prefs/*' \) | sort" | tr -d '\r')
+          echo "App data files before update:"; echo "$BEFORE"
+          [[ -n "$BEFORE" ]] || fail "The previous release created no data files; cannot check data retention."
+
+          echo "== Installing $TAG_NAME over it in place, keeping the existing app"
+          OUT=$(adb install -r "$NEW_APK" 2>&1 || true)
+          echo "$OUT"
+          grep -q '^Success' <<<"$OUT" || fail "Update install failed: $(grep -oE 'INSTALL_[A-Z_]+[^]]*' <<<"$OUT" | head -1). Users would see 'App not installed'."
+
+          NEW_CODE=$(field versionCode)
+          [[ "$(field firstInstallTime)" == "$FIRST_INSTALL" ]] || fail "firstInstallTime changed: the app was reinstalled, not updated."
+          [[ "$NEW_CODE" == "$NEW_VERSION_CODE" ]] || fail "Installed versionCode $NEW_CODE, expected $NEW_VERSION_CODE."
+          (( NEW_CODE >= OLD_CODE )) || fail "versionCode went down ($OLD_CODE -> $NEW_CODE)."
+
+          AFTER=$(adb shell "cd $DATA && find . -type f \( -path './databases/*' -o -path './files/*' -o -path './shared_prefs/*' \) | sort" | tr -d '\r')
+          MISSING=$(comm -23 <(echo "$BEFORE") <(echo "$AFTER"))
+          [[ -z "$MISSING" ]] || fail "App data files lost in the update: $MISSING"
+          [[ "$(adb shell cat $DATA/files/ci-upgrade-marker.txt | tr -d '\r')" == ci-upgrade-marker ]] || fail "Data marker lost in the update."
+          echo "Updated in place: versionCode $OLD_CODE -> $NEW_CODE, all app data files kept."
+
+          launch "$TAG_NAME"
+          echo "Update test passed: $PREV_TAG -> $TAG_NAME"
+          SCRIPT
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Android 15 x86_64 Google APIs image: rootable, and runs arm64-v8a apps
+      # through ARM translation, like the arm64-only release APK needs.
+      - name: Run update test on emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect
+          script: bash "$RUNNER_TEMP/upgrade-test.sh"
+
   publish-release:
     name: Publish APK to GitHub Release
-    needs: build-release-apk
+    needs: [build-release-apk, upgrade-install-test]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
 

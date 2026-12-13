@@ -252,10 +252,11 @@ describe('android-release workflow: jobs, tokens and publishing gates', () => {
   const wf = read(WORKFLOW);
   const jobs = wfJobs(wf);
   const build = jobs['build-release-apk'];
+  const upgrade = jobs['upgrade-install-test'];
   const publish = jobs['publish-release'];
 
-  test('exactly two jobs: build and publish', () => {
-    assert.deepEqual(Object.keys(jobs), ['build-release-apk', 'publish-release']);
+  test('exactly three jobs: build, update test and publish', () => {
+    assert.deepEqual(Object.keys(jobs), ['build-release-apk', 'upgrade-install-test', 'publish-release']);
   });
 
   test('triggers only on vX.Y.Z tags; manual runs take no release input', () => {
@@ -294,8 +295,10 @@ describe('android-release workflow: jobs, tokens and publishing gates', () => {
     assert.equal((publish.match(/GH_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}/g) || []).length, 2);
   });
 
-  test('publish runs only after build, only for pushed tags', () => {
-    assert.match(publish, /\n {4}needs: build-release-apk\n {4}if: github\.event_name == 'push' && startsWith\(github\.ref, 'refs\/tags\/'\)\n/);
+  test('publish runs only after build and a passing update test, only for pushed tags', () => {
+    assert.match(publish, /\n {4}needs: \[build-release-apk, upgrade-install-test\]\n {4}if: github\.event_name == 'push' && startsWith\(github\.ref, 'refs\/tags\/'\)\n/);
+    // No status function (always(), failure(), cancelled()) may let publish run after a failed test.
+    assert.doesNotMatch(publish.split('\n    steps:')[0], /always\(\)|failure\(\)|cancelled\(\)|!cancelled/);
     assert.doesNotMatch(build, /Publish APK|gh release/);
   });
 
@@ -330,10 +333,25 @@ describe('android-release workflow: jobs, tokens and publishing gates', () => {
 
   test('signing identity, package and cleanup safeguards are unchanged', () => {
     assert.equal((wf.match(/EXPECTED_SIGNING_CERT_SHA256: 9b8d9e6622c1d34613562a56f38b2158f62a3ff3d032b3e5ae3b06147ac9a324\n/g) || []).length, 2);
-    assert.equal((wf.match(/EXPECTED_APPLICATION_ID: com\.tejas8787\.thunderwallet\n/g) || []).length, 2);
+    assert.equal((wf.match(/EXPECTED_APPLICATION_ID: com\.tejas8787\.thunderwallet\n/g) || []).length, 3);
     assert.match(wfStep(build, 'Verify APK signer, package and version'), /apksigner/);
     assert.match(build, /name: Remove signing material\n\s+if: always\(\)/);
     assert.ok(build.indexOf('- name: Remove signing material') > build.indexOf('- name: Upload APK artifact'));
+  });
+
+  test('update test: read-only, no signing secrets, real in-place update of a published release', () => {
+    assert.match(upgrade, /\n {4}needs: build-release-apk\n/);
+    assert.doesNotMatch(upgrade.split('\n    steps:')[0], /\n {4}if:/, 'must run for tag and manual builds');
+    assert.match(upgrade, /\n {4}permissions:\n {6}contents: read\n\n/);
+    assert.doesNotMatch(upgrade, /RELEASE_KEY|keystore|secrets\.(?!GITHUB_TOKEN)/i);
+    assert.doesNotMatch(upgrade, /actions\/checkout|gradlew|\bnpm\b/);
+    assert.doesNotMatch(upgrade, /uninstall|pm clear|gh release (create|upload|delete|edit)/);
+    assert.match(upgrade, /gh release download "\$PREV"/);
+    assert.match(upgrade, /adb install "\$PREV_APK"/);
+    assert.match(upgrade, /adb install -r "\$NEW_APK"/);
+    assert.match(upgrade, /firstInstallTime changed/);
+    assert.match(upgrade, /App data files lost in the update/);
+    assert.match(upgrade, /reactivecircus\/android-emulator-runner@[0-9a-f]{40} # v/);
   });
 
   test('all workflow run scripts are valid bash', () => {
