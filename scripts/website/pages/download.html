@@ -1,7 +1,7 @@
 <!--meta {
  "path": "download/",
  "title": "Download Thunder Wallet APK for Android: Install Guide",
- "description": "Download the free Thunder Wallet APK v3.1.3 from GitHub. Install guide for Android 10 and later, SHA-256 checksum and safe update instructions.",
+ "description": "Download the free Thunder Wallet APK v3.4.0 from GitHub. Install guide for Android 10 and later, SHA-256 checksum and safe update instructions.",
  "nav": "download",
  "software": true,
  "crumbs": [["Download", "download/"]]
@@ -59,7 +59,19 @@
   </div>
 </section>
 
-<section aria-labelledby="inst-h">
+<section aria-labelledby="new-h">
+  <div class="wrap narrow">
+    <h2 id="new-h">What is new in v{{version}}</h2>
+    <ul>
+      <li><strong>Smart Expense Capture in seven currencies.</strong> Payment screenshots and bank or card messages in ₹, $, €, £, C$, A$ and CHF are read, with the symbol or code before or after the number. Amounts are saved as written and are not converted. <a href="{{root}}features/smart-expense-capture/#currencies">How currencies are read</a></li>
+      <li><strong>More careful amount reading.</strong> Small payments such as ₹1 or 1 Rs, common text-recognition slips and Google Pay style payment screens are handled more carefully, and you can see the text that was read.</li>
+      <li><strong>Sharing images from more apps</strong> into Thunder Wallet.</li>
+    </ul>
+    <p>Read the full <a href="{{release_url}}" rel="noopener">v{{version}} release notes on GitHub</a>.</p>
+  </div>
+</section>
+
+<section class="section-alt" aria-labelledby="inst-h">
   <div class="wrap narrow">
     <h2 id="inst-h">How to install the APK</h2>
     <ol class="steps">
@@ -72,7 +84,7 @@
   </div>
 </section>
 
-<section class="section-alt" aria-labelledby="ver-h">
+<section aria-labelledby="ver-h">
   <div class="wrap narrow">
     <h2 id="ver-h">Optional: verify the download</h2>
     <p>To check that the file was not changed, compare its SHA-256 checksum with the value in the table above. On a computer:</p>
@@ -85,12 +97,12 @@
   </div>
 </section>
 
-<section aria-labelledby="upd-h">
+<section class="section-alt" aria-labelledby="upd-h">
   <div class="wrap narrow">
     <h2 id="upd-h">Updating</h2>
     <p>Thunder Wallet tells you when a new version is available on GitHub. To find the version you have, open <strong>Settings → Check for Updates</strong> in the app, or Android <strong>Settings → Apps → Thunder Wallet</strong>, where the version is shown under App info (the exact path varies between phone makers).</p>
     <h3>If you have v3.1.1 or later</h3>
-    <p>Download the new APK and install it over the existing app. Versions 3.1.1, 3.1.2 and {{version}} are signed with the same release certificate, so Android updates the app in place and keeps your transactions, budgets, bills and cards. <strong>Do not uninstall first</strong>: uninstalling deletes all of your data.</p>
+    <p>Download the new APK and install it over the existing app. Versions 3.1.1 and later, including v{{version}}, are signed with the same release certificate, so Android updates the app in place and keeps your transactions, budgets, bills and cards. <strong>Do not uninstall first</strong>: uninstalling deletes all of your data.</p>
     <h3 id="older-versions">If you have v3.1.0 or earlier</h3>
     <div class="note warn"><p><strong>You cannot install v{{version}} over v3.1.0 or older.</strong> Those versions were signed with different certificates, so Android refuses the update and shows "App not installed". Moving to the current version means uninstalling, and <strong>uninstalling permanently deletes everything stored in the app</strong>. Follow these steps in order and do not skip the backup.</p></div>
     <ol class="steps">
