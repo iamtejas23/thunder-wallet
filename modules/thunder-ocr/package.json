@@ -1,0 +1,8 @@
+{
+  "name": "thunder-ocr",
+  "version": "1.0.0",
+  "private": true,
+  "description": "On-device text recognition for Smart Expense Capture (Google ML Kit, bundled Latin model). No network use.",
+  "main": "index.js",
+  "license": "MIT"
+}

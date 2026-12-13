@@ -62,7 +62,21 @@
       "expo-secure-store",
       "expo-document-picker",
       "expo-font",
-      "expo-sharing",
+      [
+        "expo-sharing",
+        {
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "text/plain",
+              "image/*"
+            ],
+            "multipleShareMimeTypes": [
+              "image/*"
+            ]
+          }
+        }
+      ],
       "expo-status-bar",
       [
         "expo-splash-screen",

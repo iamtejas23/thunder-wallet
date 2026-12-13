@@ -81,3 +81,6 @@ android/*.keystore
 !android/app/debug.keystore
 android/ci-release.keystore
 android/local.properties
+# Local Expo native modules: Gradle build output
+modules/*/android/build/
+modules/*/android/.cxx/
