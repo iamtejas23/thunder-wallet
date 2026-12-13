@@ -69,6 +69,8 @@ export async function captureFromImage(uri, { recognize, cleanup, now = new Date
     if (text.replace(/\s/g, '').length < 6 || !/[0-9]/.test(text)) return { ok: false, error: CAPTURE_ERROR.UNREADABLE };
     const result = parseTransaction(text, { source: SOURCE.SCREENSHOT, now });
     if (result.status === STATUS.EMPTY) return { ok: false, error: CAPTURE_ERROR.UNREADABLE };
+    // The recognised text in reading order, before any clean-up, for review and debugging (never saved).
+    result.ocrText = text;
     return { ok: true, result };
   } finally {
     // The picked copy of the screenshot is deleted whatever happened.
