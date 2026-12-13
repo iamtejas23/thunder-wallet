@@ -65,11 +65,13 @@
 
 <section id="capture" class="section-alt" aria-labelledby="cap-h">
   <div class="wrap narrow">
-    <span class="eyebrow">New in v3.3.0</span>
-    <h2 id="cap-h">Smart Expense Capture from UPI screenshots and bank SMS</h2>
-    <p>Tap <strong>Capture</strong> on the Dashboard to scan a payment screenshot or paste a bank message, or share one into Thunder Wallet from Google Pay, PhonePe, Paytm or your gallery. The amount, payee, date and reference are read on your phone, offline, and you review everything before it is added.</p>
+    <span class="eyebrow">Updated in v3.4.0</span>
+    <h2 id="cap-h">Smart Expense Capture from payment screenshots and bank SMS</h2>
+    <p>Tap <strong>Capture</strong> on the Dashboard to scan a payment screenshot or paste a bank message, or share one into Thunder Wallet from Google Pay, PhonePe, Paytm, your gallery or another app. The amount, currency, payee, date and reference are read on your phone, offline, and you review everything before it is added.</p>
     <ul>
-      <li>On-device text recognition: screenshots and messages are never uploaded.</li>
+      <li>Reads amounts in ₹, $, €, £, C$, A$ and CHF, with the currency symbol or code before or after the number. A bare $ asks you which dollar.</li>
+      <li>Amounts are saved as written and never converted. A payment in another currency than your wallet is marked in the activity list.</li>
+      <li>On-device text recognition: screenshots and messages are never uploaded. Recognition can make mistakes, so every field is shown for you to check.</li>
       <li>Credits, refunds and balances are recognised, so they are not added as expenses by mistake.</li>
       <li>Warns you about payments you have already recorded.</li>
       <li>Suggests a category and learns from your corrections.</li>
@@ -125,7 +127,7 @@
   <div class="wrap narrow">
     <h2 id="ie-h">CSV import, CSV export and PDF reports</h2>
     <h3>Import a CSV</h3>
-    <p>Import transactions from a CSV file, for example a statement downloaded from your bank's website. The file needs a date column and either an amount column or separate debit and credit columns. Common headings such as <code>Date</code>, <code>Posted Date</code>, <code>Amount</code>, <code>Debit</code>, <code>Credit</code>, <code>Withdrawal</code>, <code>Deposit</code>, <code>Description</code>, <code>Memo</code>, <code>Merchant</code> and <code>Category</code> are recognised. Dates can be <code>DD/MM/YYYY</code> or <code>YYYY-MM-DD</code>, and amounts can use either <code>1,234.56</code> or <code>1.234,56</code>. Rows that look like duplicates are flagged, and you choose how to handle them.</p>
+    <p>Import transactions from a CSV file, for example a statement downloaded from your bank's website. The file needs a date column and either an amount column or separate debit and credit columns. Common headings such as <code>Date</code>, <code>Posted&nbsp;Date</code>, <code>Amount</code>, <code>Debit</code>, <code>Credit</code>, <code>Withdrawal</code>, <code>Deposit</code>, <code>Description</code>, <code>Memo</code>, <code>Merchant</code> and <code>Category</code> are recognised. Dates can be <code>DD/MM/YYYY</code> or <code>YYYY-MM-DD</code>, and amounts can use either <code>1,234.56</code> or <code>1.234,56</code>. Rows that look like duplicates are flagged, and you choose how to handle them.</p>
     <h3>Export a CSV</h3>
     <p>Export your transactions, or just the filtered list, to a CSV with date, type, amount, category, note and recurrence columns. It opens in Excel, LibreOffice Calc, Numbers and Google Sheets.</p>
     <h3>PDF reports</h3>

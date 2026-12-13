@@ -25,14 +25,14 @@ REPO = 'https://github.com/iamtejas23/thunder-wallet'
 
 # Facts about the current production release. Verify against GitHub before changing.
 RELEASE = {
-    'version': '3.1.3',
-    'date': '2026-12-08',
-    'date_human': '8 December 2026',
-    'apk_url': f'{REPO}/releases/download/v3.1.3/thunder-wallet-v3.1.3.apk',
-    'release_url': f'{REPO}/releases/tag/v3.1.3',
-    'sha256': 'f530ad2c30aa6fb8fb3f98e465a3b71081669207d6e9126b4482b256b42adae9',
+    'version': '3.4.0',
+    'date': '2026-12-13',
+    'date_human': '13 December 2026',
+    'apk_url': f'{REPO}/releases/download/v3.4.0/thunder-wallet-v3.4.0.apk',
+    'release_url': f'{REPO}/releases/tag/v3.4.0',
+    'sha256': '214420cc9f827ed81c6b38b9042c0629e087cd56c6120b60df85622ded3c0a48',
     'cert_sha256': '9b8d9e6622c1d34613562a56f38b2158f62a3ff3d032b3e5ae3b06147ac9a324',
-    'size': '48.5 MB',
+    'size': '51.2 MB',
     'min_android': 'Android 10',
     'package': 'com.tejas8787.thunderwallet',
 }
@@ -47,7 +47,8 @@ KEYWORDS = ('Thunder Wallet, expense tracker, offline expense tracker, free expe
             'privacy-first finance app, no ads, no account')
 SEARCH_CONSOLE_TOKEN = 'EL7LhBf-fv5zMHBMOLp38OoUIS8XBA1Atx-Iv8m4waA'  # existing verification, keep
 POSITIONING = ('Thunder Wallet is a free, offline-first personal finance and expense tracking app for '
-               'Android. Track income and expenses, manage budgets and recurring bills, explore spending '
+               'Android. Track income and expenses, add payments from screenshots and bank SMS with Smart '
+               'Expense Capture, manage budgets and recurring bills, explore spending '
                'analytics, export reports, and store card details in an on-device secure vault. No account, '
                'no cloud sync and no ads.')
 
@@ -230,6 +231,11 @@ def jsonld(meta, url):
                'softwareVersion': RELEASE['version'], 'downloadUrl': RELEASE['apk_url'],
                'installUrl': f'{SITE}/download/', 'fileSize': RELEASE['size'],
                'releaseNotes': RELEASE['release_url'], 'isAccessibleForFree': True,
+               'featureList': ['Offline expense and income tracking', 'Smart Expense Capture from payment '
+                               'screenshots and bank SMS, read on the device',
+                               'Amounts in INR, USD, EUR, GBP, CAD, AUD and CHF, shown without conversion',
+                               'Budgets, savings goals and recurring bills', 'Spending analytics',
+                               'CSV import and export, PDF reports', 'On-device card vault'],
                'image': f'{SITE}/assets/img/icon-512.png', 'url': f'{SITE}/',
                'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'EUR'},
                'publisher': {'@id': f'{SITE}/#organization'}}
