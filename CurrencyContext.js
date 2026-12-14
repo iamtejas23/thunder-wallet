@@ -119,6 +119,35 @@ export function formatMoney(value, { code, maximumFractionDigits = 2, compact = 
 }
 
 /**
+ * The same text as formatMoney, split for display so the symbol and decimals
+ * can be de-emphasised: { sign, symbol, symbolFirst, main, minor }.
+ * `minor` includes the decimal mark (".50"); `main` keeps grouping ("1,23,456").
+ * Joining the parts in order reproduces formatMoney's output (minus spacing).
+ */
+export function formatMoneyParts(value, options = {}) {
+  const text = formatMoney(value, options);
+  const info = getCurrencyInfo(options.code || currentCode);
+  const sign = /^[-\u2212]/.test(text) ? '-' : '';
+  let rest = sign ? text.slice(1) : text;
+  let symbol = '';
+  let symbolFirst = true;
+  if (rest.startsWith(info.symbol)) {
+    symbol = info.symbol;
+    rest = rest.slice(info.symbol.length);
+  } else if (rest.endsWith(info.symbol)) {
+    symbol = info.symbol;
+    symbolFirst = false;
+    rest = rest.slice(0, -info.symbol.length);
+  }
+  rest = rest.replace(/^[\s\u00a0\u202f]+|[\s\u00a0\u202f]+$/g, '');
+  // Minor part: a decimal mark followed by exactly 2 digits at the end, not grouping.
+  const m = rest.match(/^(.*\d)([.,])(\d{2})$/);
+  const isGrouping = m && m[2] === ',' && /^\d{1,3}(,\d{2,3})*$/.test(rest) && !hasFraction(value);
+  if (m && !isGrouping) return { sign, symbol, symbolFirst, main: m[1], minor: `${m[2]}${m[3]}` };
+  return { sign, symbol, symbolFirst, main: rest, minor: '' };
+}
+
+/**
  * Parse a user-typed or imported amount into a number (NaN if invalid).
  * Accepts either decimal mark so European keyboards work:
  *   "12.50", "12,50", "1,234.56", "1.234,56", "12,34,567" (Indian), "€ 45", "CHF 1’234.50", "-C$12".

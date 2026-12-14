@@ -195,3 +195,24 @@ describe('currency setting persistence & migration', () => {
     assert.equal(store.get('transactions'), '[]');
   });
 });
+
+describe('formatMoneyParts (display split for de-emphasised symbol and decimals)', () => {
+  const join = (p) => `${p.sign}${p.symbolFirst ? p.symbol : ''}${p.main}${p.minor}${p.symbolFirst ? '' : p.symbol}`;
+
+  test('splits symbol, whole part and decimals without changing the text', () => {
+    const c = loadFresh('CurrencyContext.js');
+    const p = c.formatMoneyParts(123456.5, { code: 'INR' });
+    assert.deepEqual(p, { sign: '', symbol: '₹', symbolFirst: true, main: '1,23,456', minor: '.50' });
+    for (const [v, o] of [[123456.5, {}], [-1200, { maximumFractionDigits: 'auto' }], [0.5, {}], [1234, { maximumFractionDigits: 0 }], [152000, { compact: true }]]) {
+      assert.equal(join(c.formatMoneyParts(v, { code: 'INR', ...o })), c.formatMoney(v, { code: 'INR', ...o }).replace(/[\s  ]/g, ''));
+    }
+  });
+
+  test('keeps the sign and leaves Indian grouping in the whole part', () => {
+    const c = loadFresh('CurrencyContext.js');
+    const p = c.formatMoneyParts(-1234567, { code: 'INR', maximumFractionDigits: 0 });
+    assert.equal(p.sign, '-');
+    assert.equal(p.main, '12,34,567');
+    assert.equal(p.minor, '');
+  });
+});

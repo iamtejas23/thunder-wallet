@@ -2,10 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
-  Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,7 +13,10 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useTheme } from './ThemeContext';
+import { alpha, useTheme } from './ThemeContext';
+import { T } from './Typography';
+import { R, S } from './Tokens';
+import { Button, Chip, Segmented, Sheet } from './Sheet';
 import { formatMoney, getCurrencyInfo, parseAmount, useCurrency } from './CurrencyContext';
 import { expenseCategories, incomeCategories } from './Categories';
 import { CONFIDENCE, KIND, NOT_TRANSACTION_REASON, STATUS } from './capture/parseTransaction';
@@ -27,7 +27,7 @@ import { buildCapturedTransaction, FORM_ERROR, FORM_WARNING, validateCaptureForm
 import { deleteCachedCopy, isOcrAvailable, pickScreenshot, recognizeText } from './capture/ocr';
 import { CAPTURE_CURRENCIES } from './capture/currency';
 
-// Smart Expense Capture: screenshot or bank message → review → save.
+// Add from message: screenshot or bank message → review → save.
 // Everything here runs on the device. Nothing is saved until the user taps Save.
 
 const EDITED = 'edited';
@@ -126,18 +126,18 @@ const moneyIn = (value, code, fallbackCode) => (code === '$' ? `$${Number(value)
 
 function Badge({ confidence, C }) {
   const map = {
-    [CONFIDENCE.HIGH]: { label: 'Found', color: C.income, bg: C.incomeBg, icon: 'checkmark-circle' },
-    [CONFIDENCE.MEDIUM]: { label: 'Check', color: C.amber, bg: C.amberBg, icon: 'eye' },
-    [CONFIDENCE.LOW]: { label: 'Check', color: C.amber, bg: C.amberBg, icon: 'alert-circle' },
-    [CONFIDENCE.AMBIGUOUS]: { label: 'Choose', color: C.expense, bg: C.expenseBg, icon: 'help-circle' },
-    [CONFIDENCE.MISSING]: { label: 'Missing', color: C.expense, bg: C.expenseBg, icon: 'alert-circle' },
-    [EDITED]: { label: 'Edited', color: C.text2, bg: C.accentBg, icon: 'create' },
+    [CONFIDENCE.HIGH]: { label: 'Found', color: C.income, icon: 'checkmark-circle' },
+    [CONFIDENCE.MEDIUM]: { label: 'Check', color: C.amber, icon: 'eye-outline' },
+    [CONFIDENCE.LOW]: { label: 'Check', color: C.amber, icon: 'alert-circle' },
+    [CONFIDENCE.AMBIGUOUS]: { label: 'Choose', color: C.expense, icon: 'help-circle' },
+    [CONFIDENCE.MISSING]: { label: 'Missing', color: C.expense, icon: 'alert-circle' },
+    [EDITED]: { label: 'Edited', color: C.text2, icon: 'create-outline' },
   };
   const b = map[confidence] || map[CONFIDENCE.MISSING];
   return (
-    <View style={[styles.badge, { backgroundColor: b.bg }]} accessibilityLabel={`${b.label}`}>
-      <Ionicons name={b.icon} size={11} color={b.color} />
-      <Text style={[styles.badgeText, { color: b.color }]}>{b.label}</Text>
+    <View style={styles.badge} accessibilityLabel={`${b.label}`}>
+      <Ionicons name={b.icon} size={13} color={b.color} />
+      <Text style={[styles.badgeText, { color: b.label === 'Found' || b.label === 'Edited' ? C.text2 : b.color }]}>{b.label}</Text>
     </View>
   );
 }
@@ -152,8 +152,8 @@ function FieldLabel({ text, confidence, C }) {
 }
 
 const fieldBorder = (confidence, C) => {
-  if (confidence === CONFIDENCE.MISSING || confidence === CONFIDENCE.AMBIGUOUS) return `${C.expense}70`;
-  if (confidence === CONFIDENCE.LOW || confidence === CONFIDENCE.MEDIUM) return `${C.amber}70`;
+  if (confidence === CONFIDENCE.MISSING || confidence === CONFIDENCE.AMBIGUOUS) return alpha(C.expense, 0.6);
+  if (confidence === CONFIDENCE.LOW || confidence === CONFIDENCE.MEDIUM) return alpha(C.amber, 0.6);
   return C.border;
 };
 
@@ -362,21 +362,21 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
     <View>
       <OptionTile
         C={C}
-        icon="scan"
-        title="Scan screenshot"
+        icon="image-outline"
+        title="Read a screenshot"
         subtitle={ocrAvailable ? 'Choose a payment screenshot from your gallery' : 'Not available in this version of the app'}
         disabled={!ocrAvailable}
         onPress={startScan}
       />
       <OptionTile
         C={C}
-        icon="chatbox-ellipses"
-        title="Paste bank message"
+        icon="chatbox-ellipses-outline"
+        title="Paste a bank message"
         subtitle="Paste an SMS or payment notification"
         onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setStep('paste'); }}
       />
-      <View style={[styles.privacy, { backgroundColor: C.cardInner, borderColor: C.border }]}>
-        <Ionicons name="lock-closed" size={15} color={C.text2} />
+      <View style={styles.privacy}>
+        <Ionicons name="lock-closed-outline" size={14} color={C.text2} style={{ marginTop: 2 }} />
         <Text style={[styles.privacyText, { color: C.text2 }]}>
           Read on this phone, offline. Screenshots and messages are never uploaded or stored. You review everything before it's saved.
         </Text>
@@ -398,7 +398,7 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
         autoCorrect={false}
         maxLength={5000}
       />
-      <PrimaryButton C={C} label="Read message" icon="sparkles" disabled={!pasteText.trim()} onPress={() => handleText(pasteText)} color={C.accent} textColor={C.bg} />
+      <PrimaryButton label="Read message" disabled={!pasteText.trim()} onPress={() => handleText(pasteText)} />
       <TextButton C={C} label="Back" onPress={() => setStep('choose')} />
     </View>
   );
@@ -406,7 +406,7 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
   const renderReading = () => (
     <View style={styles.reading}>
       <ActivityIndicator size="large" color={C.text1} />
-      <Text style={[styles.readingTitle, { color: C.text1 }]}>Reading screenshot…</Text>
+      <Text style={[styles.readingTitle, { color: C.text1 }]}>Reading the screenshot</Text>
       <Text style={[styles.readingBody, { color: C.text2 }]}>On this phone, offline.</Text>
     </View>
   );
@@ -416,8 +416,8 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
     const isError = Object.values(CAPTURE_ERROR).includes(notice?.reason);
     return (
       <View>
-        <View style={[styles.noticeCard, { backgroundColor: C.amberBg, borderColor: `${C.amber}40` }]}>
-          <Ionicons name={isError ? 'image' : 'information-circle'} size={22} color={C.amber} />
+        <View style={styles.noticeCard}>
+          <Ionicons name={isError ? 'image-outline' : 'information-circle-outline'} size={24} color={C.text2} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.noticeTitle, { color: C.text1 }]}>{title}</Text>
             <Text style={[styles.noticeBody, { color: C.text2 }]}>{body}</Text>
@@ -426,14 +426,14 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
         {isError ? (
           <>
             {notice?.reason !== CAPTURE_ERROR.OCR_UNAVAILABLE && ocrAvailable && (
-              <PrimaryButton C={C} label="Try another screenshot" icon="images" onPress={startScan} color={C.accent} textColor={C.bg} />
+              <PrimaryButton label="Try another screenshot" onPress={startScan} />
             )}
             <TextButton C={C} label="Paste a message instead" onPress={() => setStep('paste')} />
           </>
         ) : (
           <>
-            <PrimaryButton C={C} label="Done" icon="checkmark" onPress={close} color={C.accent} textColor={C.bg} />
-            <TextButton C={C} label="It did happen — enter the details" onPress={reviewAnyway} />
+            <PrimaryButton label="Done" onPress={close} />
+            <TextButton C={C} label="It did happen. Enter the details" onPress={reviewAnyway} />
           </>
         )}
       </View>
@@ -445,16 +445,16 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
     const status = r.status;
     const allGood = status === STATUS.READY && !Object.keys(edited).length;
     const banner = allGood
-      ? { icon: 'checkmark-circle', color: C.income, bg: C.incomeBg, title: 'Details found', body: 'Check them, then save.' }
+      ? { icon: 'checkmark-circle', color: C.income, title: 'Details found', body: 'Check them, then save.' }
       : status === STATUS.NEEDS_INPUT || r.notTransaction
-        ? { icon: 'alert-circle', color: C.amber, bg: C.amberBg, title: 'Some details need you', body: 'Fill in or choose the fields marked below.' }
-        : { icon: 'eye', color: C.amber, bg: C.amberBg, title: 'Check the highlighted details', body: r.source === 'screenshot' ? 'Text read from a screenshot can contain mistakes.' : 'Some details were not certain.' };
+        ? { icon: 'alert-circle', color: C.amber, title: 'Some details need you', body: 'Fill in or choose the fields marked below.' }
+        : { icon: 'eye', color: C.amber, title: 'Check the highlighted details', body: r.source === 'screenshot' ? 'Text read from a screenshot can contain mistakes.' : 'Some details were not certain.' };
     const flags = r.flags.filter((fl) => FLAG_TEXT[fl]);
     if (skippedImages > 0) flags.push('skipped_images');
 
     return (
       <>
-        <View style={[styles.banner, { backgroundColor: banner.bg, borderColor: `${banner.color}40` }]}>
+        <View style={styles.banner}>
           <Ionicons name={banner.icon} size={20} color={banner.color} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.bannerTitle, { color: C.text1 }]}>{banner.title}</Text>
@@ -463,8 +463,8 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
         </View>
 
         {flags.map((fl) => (
-          <View key={fl} style={[styles.flag, { borderColor: C.border, backgroundColor: C.cardInner }]}>
-            <Ionicons name="information-circle" size={15} color={C.blue} />
+          <View key={fl} style={[styles.flag, { backgroundColor: C.cardInner }]}>
+            <Ionicons name="information-circle-outline" size={16} color={C.text2} />
             <Text style={[styles.flagText, { color: C.text2 }]}>
               {fl === 'skipped_images' ? `${skippedImages + 1} images were shared. Only the first is read; share the others one at a time.` : FLAG_TEXT[fl]}
             </Text>
@@ -475,9 +475,9 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
   };
 
   const renderDuplicates = () => (duplicates.length > 0 ? (
-    <View style={[styles.dupCard, { backgroundColor: C.amberBg, borderColor: `${C.amber}45` }]}>
+    <View style={[styles.dupCard, { backgroundColor: C.cardInner }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-        <Ionicons name="copy" size={16} color={C.amber} />
+        <Ionicons name="copy-outline" size={16} color={C.amber} />
         <Text style={[styles.dupTitle, { color: C.text1 }]}>
           {duplicates[0].level === 'exact' ? 'Already saved' : 'Possible duplicate'}
         </Text>
@@ -498,7 +498,7 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
     const f = result.fields;
     const amountValue = amountNumber;
     const row = (label, value, confidence) => (
-      <View style={styles.sumRow}>
+      <View style={[styles.sumRow, { borderTopColor: C.border }]}>
         <Text style={[styles.sumLabel, { color: C.text3 }]}>{label}</Text>
         <View style={styles.sumValueWrap}>
           <Text style={[styles.sumValue, { color: value ? C.text1 : C.text3 }]} numberOfLines={2}>{value || 'Not found'}</Text>
@@ -509,10 +509,10 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
     return (
       <View>
         {renderStatus()}
-        <View style={[styles.sumCard, { backgroundColor: C.cardInner, borderColor: C.border }]}>
+        <View style={[styles.sumCard, { backgroundColor: C.cardInner }]}>
           <View style={styles.sumHero}>
             <Text style={[styles.sumType, { color: typeColor }]}>
-              {form.type === 'income' ? 'Income' : form.type === 'expense' ? 'Expense' : 'Type not decided'}
+              {form.type === 'income' ? 'Income' : form.type === 'expense' ? 'Expense' : 'Expense or income?'}
             </Text>
             <Badge confidence={confidenceOf('type')} C={C} />
           </View>
@@ -540,22 +540,18 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
                 <Text style={[styles.suggestText, { color: C.text2 }]}>{suggestion.source === 'keyword' ? 'Suggested' : 'From your past choices'}</Text>
               ) : null}
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 14 }} keyboardShouldPersistTaps="handled">
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 14, paddingVertical: 4 }} keyboardShouldPersistTaps="handled">
               {(form.category && !categories.some((c) => c.label === form.category)
-                ? [{ icon: 'pricetag', label: form.category, color: C.blue }, ...categories]
-                : categories).map((cat) => {
-                const sel = form.category === cat.label;
-                return (
-                  <TouchableOpacity
-                    key={cat.label}
-                    style={[styles.catChip, { backgroundColor: C.cardInner, borderColor: C.border }, sel && { backgroundColor: `${cat.color}18`, borderColor: `${cat.color}55` }]}
-                    onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); update('category', cat.label); }}
-                  >
-                    <Ionicons name={cat.icon} size={14} color={sel ? cat.color : C.text2} />
-                    <Text style={[styles.catText, { color: sel ? cat.color : C.text2 }]}>{cat.label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
+                ? [{ icon: 'pricetag-outline', label: form.category }, ...categories]
+                : categories).map((cat) => (
+                <Chip
+                  key={cat.label}
+                  label={cat.label}
+                  icon={cat.icon}
+                  selected={form.category === cat.label}
+                  onPress={() => { Haptics.selectionAsync(); update('category', cat.label); }}
+                />
+              ))}
             </ScrollView>
           </>
         ) : null}
@@ -576,24 +572,15 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
 
         {/* Type */}
         <FieldLabel text="Type" confidence={confidenceOf('type')} C={C} />
-        <View style={[styles.segment, { backgroundColor: C.cardInner, borderColor: form.type ? C.border : `${C.expense}70` }]}>
-          {['expense', 'income'].map((type) => {
-            const tc = type === 'expense' ? C.expense : C.income;
-            const tbg = type === 'expense' ? C.expenseBg : C.incomeBg;
-            const active = form.type === type;
-            return (
-              <TouchableOpacity
-                key={type}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={[styles.segBtn, active && { backgroundColor: tbg, borderColor: `${tc}50`, borderWidth: 1 }]}
-                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); update('type', type); setEdited((e) => ({ ...e, category: false })); }}
-              >
-                <Ionicons name={type === 'expense' ? 'arrow-up-circle' : 'arrow-down-circle'} size={17} color={active ? tc : C.text2} />
-                <Text style={[styles.segText, { color: active ? tc : C.text2 }]}>{type === 'expense' ? 'Expense' : 'Income'}</Text>
-              </TouchableOpacity>
-            );
-          })}
+        <View style={{ marginBottom: S.md }}>
+          <Segmented
+            value={form.type}
+            onChange={(type) => { Haptics.selectionAsync(); update('type', type); setEdited((e) => ({ ...e, category: false })); }}
+            options={[
+              { value: 'expense', label: 'Expense' },
+              { value: 'income', label: 'Income' },
+            ]}
+          />
         </View>
 
         {/* Amount */}
@@ -606,17 +593,16 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
             {amountChoices.map((o) => {
               const sel = form.amount === String(o.value) && (!o.currency || form.currency === o.currency);
               return (
-                <TouchableOpacity
+                <Chip
                   key={`${o.value}|${o.currency || (o.dollar ? '$' : '')}`}
-                  style={[styles.chip, { backgroundColor: C.cardInner, borderColor: C.border }, sel && { backgroundColor: C.accentBg, borderColor: C.accentBorder }]}
+                  label={moneyIn(o.value, o.currency || (o.dollar ? '$' : null), shownCurrency)}
+                  selected={sel}
                   onPress={() => {
                     // Choosing an amount also chooses the currency it was written in.
                     setForm((cur) => ({ ...cur, amount: String(o.value), currency: o.currency || cur.currency }));
                     setEdited((e) => ({ ...e, amount: true, ...(o.currency ? { currency: true } : {}) }));
                   }}
-                >
-                  <Text style={[styles.chipText, { color: sel ? C.accent : C.text2 }]}>{moneyIn(o.value, o.currency || (o.dollar ? '$' : null), shownCurrency)}</Text>
-                </TouchableOpacity>
+                />
               );
             })}
           </View>
@@ -641,24 +627,21 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
 
         {/* Currency */}
         <FieldLabel text="Currency" confidence={confidenceOf('currency')} C={C} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 8 }} keyboardShouldPersistTaps="handled">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 8, paddingVertical: 4 }} keyboardShouldPersistTaps="handled">
           {currencyChoices.map((code) => {
             const sel = form.currency === code;
             return (
-              <TouchableOpacity
+              <Chip
                 key={code}
-                accessibilityRole="button"
-                accessibilityState={{ selected: sel }}
-                accessibilityLabel={`${getCurrencyInfo(code).name}${sel ? ', selected' : ''}`}
-                style={[styles.chip, { backgroundColor: C.cardInner, borderColor: form.currencyRequired && !form.currency ? `${C.expense}70` : C.border }, sel && { backgroundColor: C.accentBg, borderColor: C.accentBorder }]}
+                label={`${getCurrencyInfo(code).symbol} ${code}`}
+                accessibilityLabel={getCurrencyInfo(code).name}
+                selected={sel}
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  Haptics.selectionAsync();
                   // Tapping the chosen currency again clears it, unless one is required.
                   update('currency', sel && !form.currencyRequired ? null : code);
                 }}
-              >
-                <Text style={[styles.chipText, { color: sel ? C.accent : C.text2 }]}>{getCurrencyInfo(code).symbol} {code}</Text>
-              </TouchableOpacity>
+              />
             );
           })}
         </ScrollView>
@@ -700,16 +683,14 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
               setEdited((e) => ({ ...e, date: true }));
             }}
           />
-          <TouchableOpacity
-            style={[styles.chip, { backgroundColor: C.cardInner, borderColor: C.border, minHeight: 48 }]}
+          <Chip
+            label="Today"
             onPress={() => {
               const now = new Date();
               setForm((cur) => ({ ...cur, date: now.toISOString(), dateText: toDateText(now.toISOString()) }));
               setEdited((e) => ({ ...e, date: true }));
             }}
-          >
-            <Text style={[styles.chipText, { color: C.text2 }]}>Today</Text>
-          </TouchableOpacity>
+          />
         </View>
         {!form.date && (
           <Text style={[styles.hint, { color: C.expense }]}>{form.dateText ? 'Enter a real date as DD/MM/YYYY.' : 'No date was found. Enter the date of the payment.'}</Text>
@@ -727,23 +708,19 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
           <Text style={[styles.hint, { color: C.text2 }]}>Choose Expense or Income first.</Text>
         ) : (
           <>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 10 }} keyboardShouldPersistTaps="handled">
-              {categories.map((cat) => {
-                const sel = form.category === cat.label;
-                return (
-                  <TouchableOpacity
-                    key={cat.label}
-                    style={[styles.catChip, { backgroundColor: C.cardInner, borderColor: C.border }, sel && { backgroundColor: `${cat.color}18`, borderColor: `${cat.color}55` }]}
-                    onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); update('category', cat.label); }}
-                  >
-                    <Ionicons name={cat.icon} size={14} color={sel ? cat.color : C.text2} />
-                    <Text style={[styles.catText, { color: sel ? cat.color : C.text2 }]}>{cat.label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 10, paddingVertical: 4 }} keyboardShouldPersistTaps="handled">
+              {categories.map((cat) => (
+                <Chip
+                  key={cat.label}
+                  label={cat.label}
+                  icon={cat.icon}
+                  selected={form.category === cat.label}
+                  onPress={() => { Haptics.selectionAsync(); update('category', cat.label); }}
+                />
+              ))}
             </ScrollView>
             <TextInput
-              style={[styles.input, { backgroundColor: C.cardInner, borderColor: missing.includes(FORM_ERROR.CATEGORY) ? `${C.amber}70` : C.border, color: C.text1 }]}
+              style={[styles.input, { backgroundColor: C.cardInner, borderColor: missing.includes(FORM_ERROR.CATEGORY) ? alpha(C.amber, 0.6) : C.border, color: C.text1 }]}
               placeholder="Custom category"
               placeholderTextColor={C.text3}
               value={form.category}
@@ -754,7 +731,7 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
 
         {/* Note */}
         <Text style={[styles.label, { color: C.text1 }]}>
-          Note <Text style={{ color: C.text3, fontSize: 11, fontFamily: 'DMSans_500Medium', textTransform: 'none' }}>(optional)</Text>
+          Note (optional)
         </Text>
         <TextInput
           style={[styles.input, { backgroundColor: C.cardInner, borderColor: C.border, color: C.text1 }]}
@@ -766,7 +743,7 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
 
         {/* Read-only details */}
         {(f.references.length > 0 || f.paymentMethod || f.account) && (
-          <View style={[styles.details, { backgroundColor: C.cardInner, borderColor: C.border }]}>
+          <View style={[styles.details, { backgroundColor: C.cardInner }]}>
             {f.paymentMethod ? <DetailRow C={C} label="Paid via" value={[f.paymentMethod, f.app].filter(Boolean).join(' · ')} /> : null}
             {f.account ? <DetailRow C={C} label="Account" value={`•••• ${f.account}`} /> : null}
             {f.references.length ? <DetailRow C={C} label="Reference" value={f.references[0]} /> : null}
@@ -776,7 +753,7 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
         {renderDuplicates()}
 
         <TouchableOpacity onPress={() => setShowText((s) => !s)} style={styles.showText} accessibilityRole="button">
-          <Ionicons name={showText ? 'chevron-up' : 'chevron-down'} size={14} color={C.text2} />
+          <Ionicons name={showText ? 'chevron-up' : 'chevron-down'} size={16} color={C.text2} />
           <Text style={[styles.showTextLabel, { color: C.text2 }]}>{showText ? 'Hide' : 'Show'} the text that was read</Text>
         </TouchableOpacity>
         {showText && (
@@ -802,94 +779,60 @@ export default function SmartCaptureModal({ visible, onClose, initialShare, tran
   };
 
   const titles = {
-    choose: ['Smart capture', 'Add from a payment'],
-    paste: ['Smart capture', 'Paste bank message'],
-    reading: ['Smart capture', 'Reading'],
-    notice: ['Smart capture', 'Nothing to save'],
-    confirm: [initialShare ? 'Shared with Thunder Wallet' : 'Smart capture', 'Confirm transaction'],
-    review: ['Edit', 'Check and save'],
+    choose: 'Add from message',
+    paste: 'Paste a bank message',
+    reading: 'Reading',
+    notice: 'Nothing to save',
+    confirm: initialShare ? 'Shared payment' : 'Check the details',
+    review: 'Edit the details',
   };
-  const [eyebrow, title] = titles[step];
+  const title = titles[step];
   const blocker = step === 'review' || step === 'confirm' ? missingLabel() : null;
 
+  const saveLabel = (verb) => (saving ? 'Saving' : `${verb} ${form.type === 'income' ? 'income' : 'expense'}`);
+
   return (
-    <Modal animationType="slide" transparent visible={visible} onRequestClose={close}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
-        <Pressable style={styles.backdrop} onPress={close} />
-        <View style={[styles.sheet, { backgroundColor: C.card, borderTopColor: C.border }]}>
-          <View style={[styles.handle, { backgroundColor: C.border }]} />
-          <View style={styles.modalHeader}>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.eyebrow, { color: C.text3 }]}>{eyebrow}</Text>
-              <Text style={[styles.modalTitle, { color: C.text1 }]}>{title}</Text>
-            </View>
-            <TouchableOpacity accessibilityLabel="Close" style={[styles.closeBtn, { backgroundColor: C.cardInner, borderColor: C.border }]} onPress={close}>
-              <Ionicons name="close" size={19} color={C.text2} />
-            </TouchableOpacity>
+    <Sheet visible={visible} onClose={close} title={title}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {step === 'choose' && renderChoose()}
+        {step === 'paste' && renderPaste()}
+        {step === 'reading' && renderReading()}
+        {step === 'notice' && renderNotice()}
+        {step === 'confirm' && result && renderConfirm()}
+        {step === 'review' && result && renderReview()}
+      </ScrollView>
+
+      {step === 'confirm' && (
+        <View style={{ marginTop: S.sm }}>
+          <Button
+            label={blocker ? (validation.errors.length === 1 && validation.errors[0] === FORM_ERROR.CATEGORY ? `${blocker} above` : `${blocker}. Tap Edit`) : saveLabel('Add')}
+            accessibilityLabel={blocker ? `Add unavailable: ${blocker}` : `Add ${form.type}`}
+            disabled={!!blocker}
+            loading={saving}
+            onPress={save}
+          />
+          <View style={styles.actionRow}>
+            <Button
+              label="Edit"
+              variant="secondary"
+              style={{ flex: 1 }}
+              onPress={() => { Haptics.selectionAsync(); setStep('review'); }}
+            />
+            <Button label="Cancel" variant="secondary" style={{ flex: 1 }} onPress={close} />
           </View>
-
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            {step === 'choose' && renderChoose()}
-            {step === 'paste' && renderPaste()}
-            {step === 'reading' && renderReading()}
-            {step === 'notice' && renderNotice()}
-            {step === 'confirm' && result && renderConfirm()}
-            {step === 'review' && result && renderReview()}
-          </ScrollView>
-
-          {step === 'confirm' && (
-            <View>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={blocker ? `Add unavailable: ${blocker}` : `Add ${form.type}`}
-                accessibilityState={{ disabled: !!blocker || saving }}
-                disabled={!!blocker || saving}
-                style={[styles.saveBtn, { backgroundColor: blocker ? C.cardInner : typeColor, shadowColor: blocker ? 'transparent' : typeColor }]}
-                onPress={save}
-              >
-                {saving ? <ActivityIndicator color={form.type === 'income' ? '#000' : '#fff'} /> : (
-                  <>
-                    <Ionicons name={blocker ? 'alert-circle' : 'add-circle'} size={21} color={blocker ? C.text2 : form.type === 'income' ? '#000' : '#fff'} />
-                    <Text style={[styles.saveBtnText, { color: blocker ? C.text2 : form.type === 'income' ? '#000' : '#fff' }]}>
-                      {blocker ? (validation.errors.length === 1 && validation.errors[0] === FORM_ERROR.CATEGORY ? `${blocker} above` : `${blocker} — tap Edit`) : `Add ${form.type === 'income' ? 'income' : 'expense'}`}
-                    </Text>
-                  </>
-                )}
-              </TouchableOpacity>
-              <View style={styles.actionRow}>
-                <TouchableOpacity accessibilityRole="button" style={[styles.actionBtn, { borderColor: C.border, backgroundColor: C.cardInner }]} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setStep('review'); }}>
-                  <Ionicons name="create" size={17} color={C.text1} />
-                  <Text style={[styles.actionText, { color: C.text1 }]}>Edit</Text>
-                </TouchableOpacity>
-                <TouchableOpacity accessibilityRole="button" style={[styles.actionBtn, { borderColor: C.border, backgroundColor: C.cardInner }]} onPress={close}>
-                  <Ionicons name="close-circle" size={17} color={C.text2} />
-                  <Text style={[styles.actionText, { color: C.text2 }]}>Cancel</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          )}
-
-          {step === 'review' && (
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !!blocker || saving }}
-              disabled={!!blocker || saving}
-              style={[styles.saveBtn, { backgroundColor: blocker ? C.cardInner : typeColor, shadowColor: blocker ? 'transparent' : typeColor }]}
-              onPress={save}
-            >
-              {saving ? <ActivityIndicator color={form.type === 'income' ? '#000' : '#fff'} /> : (
-                <>
-                  <Ionicons name={blocker ? 'alert-circle' : 'checkmark-circle'} size={21} color={blocker ? C.text2 : form.type === 'income' ? '#000' : '#fff'} />
-                  <Text style={[styles.saveBtnText, { color: blocker ? C.text2 : form.type === 'income' ? '#000' : '#fff' }]}>
-                    {blocker || `Save ${form.type === 'income' ? 'income' : 'expense'}`}
-                  </Text>
-                </>
-              )}
-            </TouchableOpacity>
-          )}
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      )}
+
+      {step === 'review' && (
+        <Button
+          label={blocker || saveLabel('Save')}
+          disabled={!!blocker}
+          loading={saving}
+          onPress={save}
+          style={{ marginTop: S.sm }}
+        />
+      )}
+    </Sheet>
   );
 }
 
@@ -900,11 +843,9 @@ function OptionTile({ C, icon, title, subtitle, onPress, disabled }) {
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.tile, { backgroundColor: C.cardInner, borderColor: C.border, opacity: disabled ? 0.5 : 1 }]}
+      style={[styles.tile, { backgroundColor: C.cardInner, opacity: disabled ? 0.5 : 1 }]}
     >
-      <View style={[styles.tileIcon, { backgroundColor: C.accentBg }]}>
-        <Ionicons name={icon} size={22} color={C.text1} />
-      </View>
+      <Ionicons name={icon} size={24} color={C.text1} />
       <View style={{ flex: 1 }}>
         <Text style={[styles.tileTitle, { color: C.text1 }]}>{title}</Text>
         <Text style={[styles.tileSub, { color: C.text2 }]}>{subtitle}</Text>
@@ -914,19 +855,8 @@ function OptionTile({ C, icon, title, subtitle, onPress, disabled }) {
   );
 }
 
-function PrimaryButton({ C, label, icon, onPress, disabled, color, textColor }) {
-  return (
-    <TouchableOpacity
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.primaryBtn, { backgroundColor: disabled ? C.cardInner : color }]}
-    >
-      <Ionicons name={icon} size={18} color={disabled ? C.text3 : textColor} />
-      <Text style={[styles.primaryText, { color: disabled ? C.text3 : textColor }]}>{label}</Text>
-    </TouchableOpacity>
-  );
+function PrimaryButton({ label, onPress, disabled }) {
+  return <Button label={label} onPress={onPress} disabled={disabled} style={{ marginTop: S.xxs }} />;
 }
 
 function TextButton({ C, label, onPress }) {
@@ -947,89 +877,65 @@ function DetailRow({ C, label, value }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.72)' },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, maxHeight: '93%', padding: 20, paddingBottom: 34 },
-  handle: { alignSelf: 'center', borderRadius: 3, height: 4, marginBottom: 16, width: 40 },
-  modalHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
-  eyebrow: { fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' },
-  modalTitle: { fontSize: 24, fontFamily: 'DMSans_900Black', marginTop: 2 },
-  closeBtn: { alignItems: 'center', borderRadius: 20, borderWidth: 1, height: 40, justifyContent: 'center', width: 40 },
-
-  tile: { alignItems: 'center', borderRadius: 16, borderWidth: 1, flexDirection: 'row', gap: 14, marginBottom: 10, minHeight: 72, paddingHorizontal: 14, paddingVertical: 14 },
-  tileIcon: { alignItems: 'center', borderRadius: 12, height: 44, justifyContent: 'center', width: 44 },
-  tileTitle: { fontSize: 16, fontFamily: 'DMSans_800ExtraBold' },
-  tileSub: { fontSize: 13, fontFamily: 'DMSans_500Medium', marginTop: 2 },
-  privacy: { alignItems: 'flex-start', borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 10, marginTop: 6, padding: 12 },
-  privacyText: { flex: 1, fontSize: 12.5, fontFamily: 'DMSans_500Medium', lineHeight: 18 },
+  tile: { alignItems: 'center', borderRadius: R.md, flexDirection: 'row', gap: S.md, marginBottom: S.xs, minHeight: 72, paddingHorizontal: S.md, paddingVertical: S.sm },
+  tileTitle: { ...T.bodyStrong },
+  tileSub: { ...T.caption, marginTop: 2 },
+  privacy: { alignItems: 'flex-start', flexDirection: 'row', gap: S.xs, marginTop: S.xs, paddingHorizontal: S.xxs },
+  privacyText: { ...T.caption, flex: 1 },
 
   reading: { alignItems: 'center', paddingVertical: 48 },
-  readingTitle: { fontSize: 16, fontFamily: 'DMSans_800ExtraBold', marginTop: 16 },
-  readingBody: { fontSize: 13, fontFamily: 'DMSans_500Medium', marginTop: 4 },
+  readingTitle: { ...T.headline, marginTop: S.md },
+  readingBody: { ...T.caption, marginTop: S.xxs },
 
-  noticeCard: { borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 12, marginBottom: 16, padding: 14 },
-  noticeTitle: { fontSize: 15, fontFamily: 'DMSans_800ExtraBold' },
-  noticeBody: { fontSize: 13, fontFamily: 'DMSans_500Medium', lineHeight: 19, marginTop: 3 },
+  noticeCard: { gap: S.sm, marginBottom: S.lg, paddingTop: S.xxs },
+  noticeTitle: { ...T.headline },
+  noticeBody: { ...T.body, marginTop: S.xxs },
 
-  banner: { alignItems: 'flex-start', borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 10, marginBottom: 12, padding: 12 },
-  bannerTitle: { fontSize: 14, fontFamily: 'DMSans_800ExtraBold' },
-  bannerBody: { fontSize: 12.5, fontFamily: 'DMSans_500Medium', marginTop: 2 },
-  flag: { alignItems: 'flex-start', borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 8, marginBottom: 10, padding: 10 },
-  flagText: { flex: 1, fontSize: 12.5, fontFamily: 'DMSans_500Medium', lineHeight: 18 },
+  banner: { alignItems: 'flex-start', flexDirection: 'row', gap: S.sm, marginBottom: S.md },
+  bannerTitle: { ...T.bodyStrong },
+  bannerBody: { ...T.caption, marginTop: 2 },
+  flag: { alignItems: 'flex-start', borderRadius: R.sm, flexDirection: 'row', gap: S.xs, marginBottom: S.xs, padding: S.sm },
+  flagText: { ...T.caption, flex: 1 },
 
-  labelRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8, marginTop: 4 },
-  label: { fontSize: 12, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 0.6, marginBottom: 8, textTransform: 'uppercase' },
-  badge: { alignItems: 'center', borderRadius: 10, flexDirection: 'row', gap: 4, marginBottom: 8, paddingHorizontal: 8, paddingVertical: 3 },
-  badgeText: { fontSize: 11, fontFamily: 'DMSans_800ExtraBold' },
-  suggestText: { fontSize: 11, fontFamily: 'DMSans_700Bold', marginBottom: 8 },
-  hint: { fontSize: 12, fontFamily: 'DMSans_500Medium', lineHeight: 17, marginBottom: 10, marginTop: -4 },
+  labelRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: S.xs, marginTop: S.xxs },
+  label: { ...T.label, marginBottom: S.xs },
+  badge: { alignItems: 'center', flexDirection: 'row', gap: S.xxs, marginBottom: S.xs },
+  badgeText: { ...T.label },
+  suggestText: { ...T.caption, marginBottom: S.xs },
+  hint: { ...T.caption, marginBottom: S.sm, marginTop: -S.xxs },
 
-  segment: { borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 6, marginBottom: 16, padding: 5 },
-  segBtn: { alignItems: 'center', borderRadius: 10, flex: 1, flexDirection: 'row', gap: 6, justifyContent: 'center', minHeight: 44 },
-  segText: { fontSize: 14, fontFamily: 'DMSans_800ExtraBold' },
-
-  input: { borderRadius: 12, borderWidth: 1, fontSize: 15, marginBottom: 16, minHeight: 48, paddingHorizontal: 14, paddingVertical: 12 },
+  input: { ...T.body, borderRadius: R.md, borderWidth: StyleSheet.hairlineWidth, marginBottom: S.md, minHeight: 48, paddingHorizontal: S.md, paddingVertical: S.sm },
   pasteInput: { minHeight: 150, textAlignVertical: 'top' },
-  amountWrap: { alignItems: 'center', borderRadius: 14, borderWidth: 2, flexDirection: 'row', marginBottom: 12, minHeight: 60, paddingHorizontal: 16 },
-  currencySign: { fontSize: 22, fontFamily: 'DMSans_900Black', marginRight: 8 },
-  amountInput: { flex: 1, fontSize: 28, fontFamily: 'DMSans_900Black', letterSpacing: -0.5 },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
-  chip: { alignItems: 'center', borderRadius: 20, borderWidth: 1, justifyContent: 'center', minHeight: 36, paddingHorizontal: 14 },
-  chipText: { fontSize: 13, fontFamily: 'DMSans_800ExtraBold' },
-  dateRow: { alignItems: 'center', flexDirection: 'row', gap: 8, marginBottom: 6 },
-  catChip: { alignItems: 'center', borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingVertical: 9 },
-  catText: { fontSize: 13, fontFamily: 'DMSans_700Bold' },
+  amountWrap: { alignItems: 'center', borderRadius: R.md, borderWidth: 1, flexDirection: 'row', marginBottom: S.sm, minHeight: 56, paddingHorizontal: S.md },
+  currencySign: { ...T.amountLarge, marginRight: S.xs, opacity: 0.8 },
+  amountInput: { ...T.amountLarge, flex: 1, fontSize: 26, lineHeight: 32 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: S.xs, marginBottom: S.sm },
+  dateRow: { alignItems: 'center', flexDirection: 'row', gap: S.xs, marginBottom: 6 },
 
-  details: { borderRadius: 12, borderWidth: 1, marginBottom: 14, paddingHorizontal: 12, paddingVertical: 6 },
-  detailRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 6 },
-  detailLabel: { fontSize: 12, fontFamily: 'DMSans_700Bold' },
-  detailValue: { flexShrink: 1, fontSize: 13, fontFamily: 'DMSans_700Bold' },
+  details: { borderRadius: R.md, marginBottom: S.md, paddingHorizontal: S.sm, paddingVertical: 6 },
+  detailRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', gap: S.sm, paddingVertical: 6 },
+  detailLabel: { ...T.caption },
+  detailValue: { ...T.caption, flexShrink: 1 },
 
-  dupCard: { borderRadius: 14, borderWidth: 1, marginBottom: 14, padding: 12 },
-  dupTitle: { fontSize: 14, fontFamily: 'DMSans_800ExtraBold' },
-  dupLine: { fontSize: 13, fontFamily: 'DMSans_600SemiBold', lineHeight: 19 },
-  dupHint: { fontSize: 12, fontFamily: 'DMSans_500Medium', marginTop: 6 },
+  dupCard: { borderRadius: R.md, marginBottom: S.md, padding: S.sm },
+  dupTitle: { ...T.bodyStrong },
+  dupLine: { ...T.caption },
+  dupHint: { ...T.caption, marginTop: 6 },
 
-  showText: { alignItems: 'center', flexDirection: 'row', gap: 6, minHeight: 40 },
-  showTextLabel: { fontSize: 13, fontFamily: 'DMSans_700Bold' },
-  rawText: { borderRadius: 12, borderWidth: 1, fontFamily: Platform.OS === 'android' ? 'monospace' : 'Menlo', fontSize: 12, lineHeight: 17, marginBottom: 8, padding: 12 },
+  showText: { alignItems: 'center', flexDirection: 'row', gap: 6, minHeight: 44 },
+  showTextLabel: { ...T.bodyStrong, fontSize: 14 },
+  rawText: { borderRadius: R.sm, borderWidth: StyleSheet.hairlineWidth, fontFamily: Platform.OS === 'android' ? 'monospace' : 'Menlo', fontSize: 12, lineHeight: 17, marginBottom: S.xs, padding: S.sm },
 
-  primaryBtn: { alignItems: 'center', borderRadius: 14, flexDirection: 'row', gap: 8, justifyContent: 'center', marginTop: 4, minHeight: 52 },
-  primaryText: { fontSize: 15, fontFamily: 'DMSans_900Black' },
   textBtn: { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
-  textBtnLabel: { fontSize: 14, fontFamily: 'DMSans_700Bold' },
-  saveBtn: { alignItems: 'center', borderRadius: 14, elevation: 6, flexDirection: 'row', gap: 8, justifyContent: 'center', marginTop: 8, minHeight: 56, shadowOffset: { height: 8, width: 0 }, shadowOpacity: 0.35, shadowRadius: 16 },
-  saveBtnText: { fontSize: 16, fontFamily: 'DMSans_900Black', letterSpacing: 0.3 },
+  textBtnLabel: { ...T.bodyStrong },
 
-  sumCard: { borderRadius: 16, borderWidth: 1, marginBottom: 16, paddingHorizontal: 14, paddingVertical: 12 },
+  sumCard: { borderRadius: R.md, marginBottom: S.md, paddingHorizontal: S.md, paddingVertical: S.sm },
   sumHero: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
-  sumType: { fontSize: 13, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 0.6, marginBottom: 6, textTransform: 'uppercase' },
-  sumAmount: { flexShrink: 1, fontSize: 32, fontFamily: 'DMSans_900Black', letterSpacing: -0.5, marginBottom: 8 },
-  sumRow: { borderTopColor: 'rgba(127,127,127,0.15)', borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: 12, justifyContent: 'space-between', paddingVertical: 9 },
-  sumLabel: { fontSize: 12, fontFamily: 'DMSans_700Bold', paddingTop: 2, width: 96 },
-  sumValueWrap: { alignItems: 'flex-end', flex: 1, gap: 4 },
-  sumValue: { fontSize: 14, fontFamily: 'DMSans_700Bold', textAlign: 'right' },
-  actionRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  actionBtn: { alignItems: 'center', borderRadius: 14, borderWidth: 1, flex: 1, flexDirection: 'row', gap: 6, justifyContent: 'center', minHeight: 48 },
-  actionText: { fontSize: 15, fontFamily: 'DMSans_800ExtraBold' },
+  sumType: { ...T.label, marginBottom: S.xxs },
+  sumAmount: { ...T.amountLarge, flexShrink: 1, fontSize: 32, lineHeight: 38, marginBottom: S.xs },
+  sumRow: { borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: S.sm, justifyContent: 'space-between', paddingVertical: 10 },
+  sumLabel: { ...T.caption, paddingTop: 1, width: 96 },
+  sumValueWrap: { alignItems: 'flex-end', flex: 1, gap: S.xxs },
+  sumValue: { ...T.bodyStrong, fontSize: 14, textAlign: 'right' },
+  actionRow: { flexDirection: 'row', gap: S.xs, marginTop: S.xs },
 });

@@ -3,7 +3,6 @@ import {
   Alert,
   Animated,
   FlatList,
-  Modal,
   PanResponder,
   Share,
   StyleSheet,
@@ -18,7 +17,11 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as Print from 'expo-print';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from './ThemeContext';
+import { useTheme, useThemedStyles } from './ThemeContext';
+import Money from './Money';
+import { FieldLabel, Input, Segmented, Sheet } from './Sheet';
+import { T } from './Typography';
+import { HIT, R, S } from './Tokens';
 import { hasFraction, money, moneyCompact, moneyWhole, parseAmount, useCurrency } from './CurrencyContext';
 
 // Formatters follow the user's currency preference (display only — never converts amounts).
@@ -258,19 +261,21 @@ const getUniqueExportPath = async (baseFileName) => {
   return `${FileSystem.documentDirectory}${baseFileName}-${Date.now()}.pdf`;
 };
 
-function SwipeableRow({ children, onEdit, onDelete }) {
+function SwipeableRow({ children, onEdit, onDelete, style, accessibilityLabel }) {
+  const { C } = useTheme();
   const translateX = useRef(new Animated.Value(0)).current;
   const isOpen = useRef(false);
 
+  // Snap without bounce: the row settles, it does not wobble.
+  const snapTo = (toValue) => Animated.spring(translateX, { toValue, useNativeDriver: true, bounciness: 0, speed: 24 }).start();
   const snapOpen = () => {
     isOpen.current = true;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Animated.spring(translateX, { toValue: OPEN_X, useNativeDriver: true, bounciness: 4, speed: 20 }).start();
+    snapTo(OPEN_X);
   };
-
   const snapClose = () => {
     isOpen.current = false;
-    Animated.spring(translateX, { toValue: 0, useNativeDriver: true, bounciness: 4, speed: 20 }).start();
+    snapTo(0);
   };
 
   const panResponder = useRef(
@@ -294,30 +299,37 @@ function SwipeableRow({ children, onEdit, onDelete }) {
     })
   ).current;
 
+  const action = (label, icon, bg, fg, fn) => (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{ alignItems: 'center', backgroundColor: bg, gap: S.xxs, justifyContent: 'center', width: -OPEN_X / 2 }}
+      onPress={() => { snapClose(); setTimeout(fn, 180); }}
+    >
+      <Ionicons name={icon} size={20} color={fg} />
+      <Text style={[T.label, { color: fg }]}>{label}</Text>
+    </TouchableOpacity>
+  );
+
   return (
-    <View style={{ overflow: 'hidden' }}>
-      {/* Action buttons sit behind the row */}
-      <View style={[StyleSheet.absoluteFill, { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'stretch' }]}>
-        <TouchableOpacity
-          style={[styles.swipeAction, { backgroundColor: '#3B82F6' }]}
-          onPress={() => { snapClose(); setTimeout(onEdit, 180); }}
-        >
-          <Ionicons name="create-outline" size={20} color="#fff" />
-          <Text style={styles.swipeActionText}>Edit</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.swipeAction, { backgroundColor: '#EF4444' }]}
-          onPress={() => { snapClose(); setTimeout(onDelete, 180); }}
-        >
-          <Ionicons name="trash-outline" size={20} color="#fff" />
-          <Text style={styles.swipeActionText}>Delete</Text>
-        </TouchableOpacity>
+    <View
+      style={[{ overflow: 'hidden' }, style]}
+      // Screen readers get the actions without swiping.
+      accessibilityActions={[{ name: 'edit', label: 'Edit' }, { name: 'delete', label: 'Delete' }]}
+      onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'edit' ? onEdit() : onDelete())}
+      accessible
+      accessibilityLabel={accessibilityLabel}
+    >
+      {/* Actions sit behind the row */}
+      <View style={[StyleSheet.absoluteFill, { flexDirection: 'row', justifyContent: 'flex-end' }]}>
+        {action('Edit', 'create-outline', C.cardInner, C.text1, onEdit)}
+        {action('Delete', 'trash-outline', C.expense, C.onExpense, onDelete)}
       </View>
 
-      {/* Row content — slides with finger */}
+      {/* Row content: slides with the finger */}
       <Animated.View style={{ transform: [{ translateX }] }} {...panResponder.panHandlers}>
         <TouchableOpacity
-          activeOpacity={0.75}
+          activeOpacity={0.7}
           onPress={() => { if (isOpen.current) snapClose(); }}
           delayPressIn={60}
         >
@@ -337,8 +349,13 @@ const TransactionList = ({
   searchQuery,
   setSearchQuery,
   importTransactions,
+  onClearAll,
+  onAddEntry,
+  headerExtra = null,
 }) => {
   const { C } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const [moreVisible, setMoreVisible] = useState(false);
   const { symbol: currencySymbol, code: walletCurrency } = useCurrency();
   const safeTransactions = Array.isArray(transactions) ? transactions : [];
   const [expandedMonths, setExpandedMonths] = useState(() => {
@@ -600,91 +617,63 @@ const TransactionList = ({
 <head>
 <meta charset="utf-8"/>
 <style>
+  /* Printed statement: white paper, ink text, one gold rule. Fixed colours (paper is always white). */
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; background: #fff; color: #0F172A; font-size: 13px; }
+  body { font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; background: #fff; color: #12151C; font-size: 12px; font-variant-numeric: tabular-nums; }
 
-  /* ── Page header ── */
-  .page-header {
-    background: linear-gradient(135deg, #0F172A 0%, #1E293B 60%, #1a1040 100%);
-    padding: 36px 40px 28px;
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .brand { display: flex; align-items: center; gap: 14px; }
-  .brand-icon {
-    width: 48px; height: 48px; background: rgba(167,139,250,0.2);
-    border-radius: 14px; display: flex; align-items: center; justify-content: center;
-    font-size: 24px;
-  }
-  .brand-name { color: #fff; font-size: 22px; font-weight: 900; letter-spacing: -0.5px; }
-  .brand-sub  { color: rgba(255,255,255,0.5); font-size: 12px; margin-top: 2px; }
+  .page-header { padding: 36px 40px 20px; display: flex; align-items: flex-end; justify-content: space-between; border-bottom: 2px solid #E8B93A; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-icon { width: 32px; height: 32px; border-radius: 8px; background: #12151C; color: #E8B93A; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; }
+  .brand-name { color: #12151C; font-size: 18px; font-weight: 600; letter-spacing: -0.2px; }
+  .brand-sub  { color: #5A6170; font-size: 11px; margin-top: 2px; }
   .report-meta { text-align: right; }
-  .report-title { color: rgba(255,255,255,0.9); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
-  .report-date  { color: rgba(255,255,255,0.5); font-size: 11px; margin-top: 4px; }
+  .report-title { color: #12151C; font-size: 14px; font-weight: 600; }
+  .report-date  { color: #5A6170; font-size: 11px; margin-top: 4px; }
 
-  /* ── Body ── */
-  .body { padding: 32px 40px; }
+  .body { padding: 28px 40px; }
 
-  /* ── Section title ── */
-  .section-title {
-    font-size: 10px; font-weight: 800; letter-spacing: 1.4px;
-    text-transform: uppercase; color: #94A3B8; margin-bottom: 14px; margin-top: 28px;
-  }
+  .section-title { font-size: 13px; font-weight: 600; color: #12151C; margin-bottom: 10px; margin-top: 28px; }
   .section-title:first-child { margin-top: 0; }
 
-  /* ── Summary grid ── */
-  .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  .stat-card {
-    border-radius: 14px; padding: 16px; border: 1px solid #E2E8F0;
-  }
-  .stat-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #94A3B8; }
-  .stat-value { font-size: 18px; font-weight: 900; margin-top: 5px; }
-  .stat-sub   { font-size: 10px; color: #94A3B8; margin-top: 3px; }
-  .card-income  { background: #F0FDF4; border-color: #BBF7D0; }
-  .card-expense { background: #FFF1F2; border-color: #FECDD3; }
-  .card-balance { background: #EFF6FF; border-color: #BFDBFE; }
-  .card-savings { background: #FAF5FF; border-color: #E9D5FF; }
-  .col-income  { color: #059669; }
-  .col-expense { color: #DC2626; }
-  .col-balance { color: #2563EB; }
-  .col-savings { color: #7C3AED; }
+  .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #E5E7EB; border-radius: 8px; }
+  .stat-card { padding: 14px 16px; }
+  .stat-card + .stat-card { border-left: 1px solid #E5E7EB; }
+  .stat-label { font-size: 11px; color: #5A6170; }
+  .stat-value { font-size: 17px; font-weight: 600; margin-top: 4px; color: #12151C; }
+  .stat-sub   { font-size: 10px; color: #676D7B; margin-top: 3px; }
+  .card-income, .card-expense, .card-balance, .card-savings { background: #fff; }
+  .col-income  { color: #1E7350; }
+  .col-expense { color: #B03A32; }
+  .col-balance { color: #12151C; }
+  .col-savings { color: #12151C; }
 
-  /* ── This month highlight strip ── */
-  .month-strip {
-    background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 14px;
-    padding: 16px 20px; display: flex; gap: 0; margin-bottom: 4px;
-  }
-  .month-stat { flex: 1; text-align: center; }
-  .month-stat + .month-stat { border-left: 1px solid #E2E8F0; }
-  .month-stat-label { font-size: 10px; font-weight: 700; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.6px; }
-  .month-stat-val   { font-size: 17px; font-weight: 900; margin-top: 4px; }
+  .month-strip { border: 1px solid #E5E7EB; border-radius: 8px; padding: 14px 16px; display: flex; margin-bottom: 4px; }
+  .month-stat { flex: 1; text-align: left; }
+  .month-stat + .month-stat { border-left: 1px solid #E5E7EB; padding-left: 16px; }
+  .month-stat-label { font-size: 11px; color: #5A6170; }
+  .month-stat-val   { font-size: 15px; font-weight: 600; margin-top: 3px; }
 
-  /* ── Category bars ── */
-  .cat-row { margin-bottom: 12px; }
-  .cat-meta { display: flex; justify-content: space-between; margin-bottom: 6px; }
-  .cat-name { font-size: 12px; font-weight: 700; color: #1E293B; }
-  .cat-amt  { font-size: 12px; font-weight: 800; color: #1E293B; }
-  .cat-pct  { font-size: 10px; font-weight: 600; color: #94A3B8; }
-  .bar-bg   { background: #F1F5F9; border-radius: 6px; height: 8px; overflow: hidden; }
-  .bar-fill { background: linear-gradient(90deg, #7C3AED, #A78BFA); border-radius: 6px; height: 8px; }
+  .cat-row { margin-bottom: 10px; }
+  .cat-meta { display: flex; justify-content: space-between; margin-bottom: 5px; }
+  .cat-name { font-size: 12px; color: #12151C; }
+  .cat-amt  { font-size: 12px; font-weight: 600; color: #12151C; }
+  .cat-pct  { font-size: 11px; color: #676D7B; }
+  .bar-bg   { background: #F1F2F4; border-radius: 2px; height: 4px; overflow: hidden; }
+  .bar-fill { background: #12151C; border-radius: 2px; height: 4px; }
 
-  /* ── Table ── */
   table { width: 100%; border-collapse: collapse; }
-  thead tr { background: #0F172A; }
-  thead th { color: rgba(255,255,255,0.85); font-size: 10px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; padding: 11px 12px; text-align: left; }
-  tbody td { padding: 10px 12px; font-size: 12px; color: #334155; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
-  .badge { border-radius: 6px; font-size: 10px; font-weight: 800; padding: 3px 7px; }
-  .badge-in  { background: #D1FAE5; color: #059669; }
-  .badge-ex  { background: #FFE4E6; color: #DC2626; }
-  .amt-in  { color: #059669; font-weight: 800; }
-  .amt-ex  { color: #DC2626; font-weight: 800; }
+  thead tr { background: #fff; }
+  thead th { color: #5A6170; font-size: 11px; font-weight: 500; padding: 8px 10px; text-align: left; border-bottom: 1px solid #12151C; }
+  tbody td { padding: 8px 10px; font-size: 12px; color: #12151C; border-bottom: 1px solid #EEF0F2; vertical-align: middle; }
+  .badge { font-size: 11px; font-weight: 500; padding: 0; }
+  .badge-in  { color: #1E7350; background: none; }
+  .badge-ex  { color: #5A6170; background: none; }
+  .amt-in  { color: #1E7350; font-weight: 600; text-align: right; }
+  .amt-ex  { color: #12151C; font-weight: 600; text-align: right; }
 
-  /* ── Footer ── */
-  .footer {
-    margin-top: 36px; padding-top: 20px; border-top: 1px solid #E2E8F0;
-    display: flex; justify-content: space-between; align-items: center;
-  }
-  .footer-left  { font-size: 11px; color: #94A3B8; }
-  .footer-right { font-size: 10px; color: #CBD5E1; }
+  .footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid #E5E7EB; display: flex; justify-content: space-between; align-items: center; }
+  .footer-left  { font-size: 11px; color: #5A6170; }
+  .footer-right { font-size: 10px; color: #676D7B; }
 </style>
 </head>
 <body>
@@ -692,10 +681,10 @@ const TransactionList = ({
   <!-- Page header -->
   <div class="page-header">
     <div class="brand">
-      <div class="brand-icon">⚡</div>
+      <div class="brand-icon">T</div>
       <div>
         <div class="brand-name">Thunder Wallet</div>
-        <div class="brand-sub">Smart Expense Manager</div>
+        <div class="brand-sub">Statement</div>
       </div>
     </div>
     <div class="report-meta">
@@ -707,32 +696,32 @@ const TransactionList = ({
   <div class="body">
 
     <!-- Monthly summary -->
-    <div class="section-title">Monthly Overview</div>
+    <div class="section-title">Overview</div>
     <div class="summary-grid">
       <div class="stat-card card-income">
-        <div class="stat-label">Total Income</div>
+        <div class="stat-label">Total income</div>
         <div class="stat-value col-income">${fmt(allIncome)}</div>
         <div class="stat-sub">${validTransactions.filter((t) => Number(t.amount) >= 0).length} entries</div>
       </div>
       <div class="stat-card card-expense">
-        <div class="stat-label">Total Spent</div>
+        <div class="stat-label">Total spent</div>
         <div class="stat-value col-expense">${fmt(allExpense)}</div>
         <div class="stat-sub">${validTransactions.filter((t) => Number(t.amount) < 0).length} entries</div>
       </div>
       <div class="stat-card card-balance">
-        <div class="stat-label">Net Balance</div>
+        <div class="stat-label">Net balance</div>
         <div class="stat-value col-balance">${fmt(allIncome - allExpense)}</div>
         <div class="stat-sub">${validTransactions.length} total entries</div>
       </div>
       <div class="stat-card card-savings">
-        <div class="stat-label">This Month Savings</div>
+        <div class="stat-label">Saved this month</div>
         <div class="stat-value col-savings">${savingsRate}%</div>
         <div class="stat-sub">of monthly income</div>
       </div>
     </div>
 
     <!-- Selected month summary -->
-    <div class="section-title">${selectedMonthLabel} Summary</div>
+    <div class="section-title">${selectedMonthLabel}</div>
     <div class="month-strip">
       <div class="month-stat">
         <div class="month-stat-label">Income</div>
@@ -754,16 +743,16 @@ const TransactionList = ({
 
     ${catRows.length ? `
     <!-- Category breakdown -->
-    <div class="section-title">Spending by Category</div>
+    <div class="section-title">Spending by category</div>
     ${catHTML}
     ` : ''}
 
     <!-- Transaction history -->
-    <div class="section-title">All Transactions</div>
+    <div class="section-title">Transactions</div>
     <table>
       <thead>
         <tr>
-          <th>Date</th><th>Type</th><th>Category</th><th>Note</th><th>Amount</th>
+          <th>Date</th><th>Type</th><th>Category</th><th>Note</th><th style="text-align:right">Amount</th>
         </tr>
       </thead>
       <tbody>${txHTML}</tbody>
@@ -771,7 +760,7 @@ const TransactionList = ({
 
     <!-- Footer -->
     <div class="footer">
-      <div class="footer-left">Thunder Wallet · All data stored locally on your device · No cloud sync</div>
+      <div class="footer-left">Thunder Wallet. Data is stored only on this device.</div>
       <div class="footer-right">${actualFileName}</div>
     </div>
 
@@ -822,11 +811,11 @@ const TransactionList = ({
     const mExpense = thisMonth.filter((t) => normalizeNumber(t.amount) < 0).reduce((s, t) => s + Math.abs(normalizeNumber(t.amount)), 0);
     const savingsRate = mIncome > 0 ? Math.round(((mIncome - mExpense) / mIncome) * 100) : 0;
     const msg = [
-      `⚡ Thunder Wallet — ${monthLabel}`,
+      `Thunder Wallet: ${monthLabel}`,
       ``,
-      `💰 Income:  ${currency.format(mIncome)}`,
-      `💸 Spent:   ${currency.format(mExpense)}`,
-      `📊 Saved:   ${savingsRate}% of income`,
+      `Income: ${currency.format(mIncome)}`,
+      `Spent: ${currency.format(mExpense)}`,
+      `Saved: ${savingsRate}% of income`,
       ``,
       `Tracked with Thunder Wallet`,
     ].join('\n');
@@ -843,45 +832,58 @@ const TransactionList = ({
     ]);
   };
 
-  const renderTxRow = (item) => {
+  // Run an action after the More sheet has closed (two modals must not overlap).
+  const fromMore = (fn) => () => { setMoreVisible(false); setTimeout(fn, 320); };
+  const moreActions = [
+    { label: 'Export PDF report', icon: 'document-text-outline', onPress: handleExportPDF },
+    { label: hasAdvancedFilters || activeFilter !== 'all' || searchQuery ? 'Export these entries as CSV' : 'Export as CSV', icon: 'download-outline', onPress: handleExportCSV },
+    { label: isImporting ? 'Importing…' : 'Import from CSV', icon: 'document-attach-outline', onPress: handleImportCSV, disabled: isImporting },
+    { label: "Share this month's summary", icon: 'share-outline', onPress: shareSummary },
+    ...(onClearAll ? [{ label: 'Delete all entries', icon: 'trash-outline', onPress: onClearAll, destructive: true }] : []),
+  ];
+
+  const renderTxRow = (item, { first, last }) => {
     const amount = normalizeNumber(item.amount);
     const isIncome = amount >= 0;
     const cfg = getCfg(item.category || 'Other');
+    const foreign = typeof item.currency === 'string' && item.currency !== walletCurrency;
+    const label = `${item.category || 'Other'}, ${isIncome ? 'income' : 'expense'} ${currency.format(Math.abs(amount))}, ${formatTs(item.date)}${item.note ? `, ${item.note}` : ''}`;
     return (
       <SwipeableRow
         key={item.id}
+        accessibilityLabel={label}
         onEdit={() => editTransaction(item)}
         onDelete={() => confirmDelete(item.id)}
+        style={[
+          styles.groupSide,
+          first && styles.groupTop,
+          last && styles.groupBottom,
+        ]}
       >
-        <View style={[styles.txRow, { borderTopColor: C.border, backgroundColor: C.card }]}>
-          <View style={[styles.txIcon, { backgroundColor: `${cfg.color}18` }]}>
-            <Ionicons name={cfg.icon} size={19} color={cfg.color} />
-          </View>
-          <View style={styles.txDetails}>
+        <View style={styles.txRow}>
+          {!first && <View style={styles.txDivider} />}
+          <Ionicons name={cfg.icon} size={20} color={C.text2} style={styles.txIcon} />
+          <View style={{ flex: 1 }}>
             <View style={styles.txTopRow}>
-              <Text style={[styles.txCategory, { color: C.text1 }]} numberOfLines={1}>{item.category || 'Other'}</Text>
-              <Text style={[styles.txAmount, { color: isIncome ? C.income : C.expense }]}>
-                {isIncome ? '+' : '-'}{currency.format(Math.abs(amount))}
-              </Text>
+              <Text style={[T.body, { color: C.text1, flex: 1 }]} numberOfLines={1}>{item.note || item.category || 'Other'}</Text>
+              <Money value={isIncome ? Math.abs(amount) : -Math.abs(amount)} variant="amount" color={isIncome ? C.income : C.text1} signed />
             </View>
-            {!!item.note && <Text style={[styles.txNote, { color: C.text2 }]} numberOfLines={1}>{item.note}</Text>}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
-              <Text style={[styles.txDate, { color: C.text3 }]}>{formatTs(item.date)}</Text>
+            <View style={styles.txMetaRow}>
+              <Text style={[T.caption, { color: C.text3 }]} numberOfLines={1}>
+                {item.note ? `${item.category || 'Other'} · ` : ''}{formatTs(item.date)}
+              </Text>
               {/* Captured in another currency: say so, since the amount is shown (not converted) in the wallet's currency. */}
-              {typeof item.currency === 'string' && item.currency !== walletCurrency && (
-                <View accessibilityLabel={`Paid in ${item.currency}, not converted`} style={{ backgroundColor: C.amberBg, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
-                  <Text style={{ color: C.amber, fontSize: 9, fontFamily: 'DMSans_800ExtraBold' }}>{item.currency}</Text>
-                </View>
+              {foreign && (
+                <Text accessibilityLabel={`Paid in ${item.currency}, not converted`} style={[T.caption, { color: C.text2 }]}>· {item.currency}, not converted</Text>
               )}
-              {item.recurring && (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: C.accentBg, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 }}>
-                  <Ionicons name="repeat" size={10} color={C.accent} />
-                  <Text style={{ color: C.accent, fontSize: 9, fontFamily: 'DMSans_800ExtraBold' }}>{item.recurring}</Text>
+              {!!item.recurring && (
+                <View style={{ alignItems: 'center', flexDirection: 'row', gap: 3 }}>
+                  <Ionicons name="repeat" size={12} color={C.text2} />
+                  <Text style={[T.caption, { color: C.text2 }]}>{item.recurring}</Text>
                 </View>
               )}
             </View>
           </View>
-          <Ionicons name="chevron-back" size={12} color={C.text3} style={{ opacity: 0.4 }} />
         </View>
       </SwipeableRow>
     );
@@ -891,13 +893,12 @@ const TransactionList = ({
   monthGroups.forEach((group) => {
     listData.push({ type: 'monthHeader', group });
     if (expandedMonths.has(group.key)) {
-      listData.push({ type: 'monthStats', group });
-      group.items.forEach((item) => listData.push({ type: 'tx', item }));
+      group.items.forEach((item, i) => listData.push({ type: 'tx', item, first: i === 0, last: i === group.items.length - 1 }));
     }
   });
 
   const renderItem = ({ item: row }) => {
-    if (row.type === 'tx') return renderTxRow(row.item);
+    if (row.type === 'tx') return renderTxRow(row.item, row);
 
     if (row.type === 'monthHeader') {
       const { group } = row;
@@ -905,350 +906,219 @@ const TransactionList = ({
       const groupNet = group.income - group.expense;
       return (
         <TouchableOpacity
-          style={[styles.monthHeader, { backgroundColor: C.cardInner, borderColor: C.border }]}
+          style={styles.monthHeader}
           onPress={() => toggleMonth(group.key)}
-          activeOpacity={0.7}
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: isExp }}
+          accessibilityLabel={`${group.label}, ${group.items.length} entries, net ${currency.format(groupNet)}`}
         >
-          <View style={styles.monthLeft}>
-            <View style={[styles.monthIcon, { backgroundColor: C.blueBg }]}>
-              <Ionicons name="calendar" size={14} color={C.blue} />
-            </View>
-            <View>
-              <Text style={[styles.monthLabel, { color: C.text1 }]}>{group.label}</Text>
-              <Text style={[styles.monthCount, { color: C.text3 }]}>{group.items.length} entries</Text>
-            </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[T.headline, { color: C.text1 }]}>{group.label}</Text>
+            <Text style={[T.caption, { color: C.text2, fontVariant: ['tabular-nums'], marginTop: 2 }]}>
+              {group.items.length} {group.items.length === 1 ? 'entry' : 'entries'} · In {compactCurrency.format(group.income)} · Out {compactCurrency.format(group.expense)}
+            </Text>
           </View>
-          <View style={styles.monthRight}>
-            <View style={[styles.monthNetPill, { backgroundColor: C.bg, borderColor: C.border }]}>
-              <Text style={[styles.monthNet, { color: groupNet >= 0 ? C.income : C.expense }]}>
-                {groupNet >= 0 ? '+' : ''}{compactCurrency.format(groupNet)}
-              </Text>
-            </View>
-            <Ionicons name={isExp ? 'chevron-up' : 'chevron-down'} size={15} color={C.text2} />
-          </View>
+          <Money value={groupNet} variant="amount" color={groupNet >= 0 ? C.income : C.text1} signed compact />
+          <Ionicons name={isExp ? 'chevron-up' : 'chevron-down'} size={16} color={C.text3} />
         </TouchableOpacity>
-      );
-    }
-
-    if (row.type === 'monthStats') {
-      const { group } = row;
-      return (
-        <View style={[styles.monthSummaryBar, { borderColor: C.border }]}>
-          <View style={[styles.monthStatPill, { backgroundColor: C.cardInner, borderColor: C.border }]}>
-            <Ionicons name="arrow-down-circle" size={11} color={C.income} />
-            <Text style={[styles.monthStatText, { color: C.income }]}>{compactCurrency.format(group.income)}</Text>
-          </View>
-          <View style={[styles.monthStatPill, { backgroundColor: C.cardInner, borderColor: C.border }]}>
-            <Ionicons name="arrow-up-circle" size={11} color={C.expense} />
-            <Text style={[styles.monthStatText, { color: C.expense }]}>{compactCurrency.format(group.expense)}</Text>
-          </View>
-        </View>
       );
     }
 
     return null;
   };
 
-  const ListHeader = () => (
-    <View style={[styles.container, { backgroundColor: C.card, borderColor: C.border }]}>
-      {/* Header */}
-      <View style={styles.header}>
-        <View>
-          <Text style={[styles.eyebrow, { color: C.text3 }]}>Activity</Text>
-          <Text style={[styles.title, { color: C.text1 }]}>Transactions</Text>
-        </View>
-        <View style={styles.headerIcons}>
-          <TouchableOpacity onPress={handleExportPDF} style={[styles.iconBtn, { backgroundColor: C.cardInner, borderColor: C.border }]} accessibilityRole="button" accessibilityLabel="Export PDF">
-            <Ionicons name="document-text-outline" size={16} color={C.income} />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleExportCSV} style={[styles.iconBtn, { backgroundColor: C.cardInner, borderColor: C.border }]} accessibilityRole="button" accessibilityLabel="Export filtered transactions as CSV">
-            <Ionicons name="download-outline" size={16} color={C.blue} />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleImportCSV} disabled={isImporting} style={[styles.iconBtn, { backgroundColor: C.cardInner, borderColor: C.border, opacity: isImporting ? 0.55 : 1 }]} accessibilityRole="button" accessibilityLabel="Import transactions from CSV">
-            <Ionicons name={isImporting ? 'ellipsis-horizontal' : 'document-attach-outline'} size={16} color={C.purple} />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={shareSummary} style={[styles.iconBtn, { backgroundColor: C.cardInner, borderColor: C.border }]} accessibilityRole="button" accessibilityLabel="Share monthly summary">
-            <Ionicons name="share-social-outline" size={16} color={C.blue} />
-          </TouchableOpacity>
-        </View>
+  // Rendered as an element (not a nested component) so the search field keeps
+  // focus while typing.
+  const listHeader = (
+    <View style={styles.header}>
+      <View style={styles.titleRow}>
+        <Text accessibilityRole="header" style={[T.title, { color: C.text1 }]}>Activity</Text>
+        <TouchableOpacity
+          onPress={() => setMoreVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="More actions: export, import, share"
+          style={styles.moreBtn}
+        >
+          <Ionicons name="ellipsis-horizontal" size={22} color={C.text1} />
+        </TouchableOpacity>
       </View>
 
-      {/* Search */}
-      <View style={[styles.searchBox, { backgroundColor: C.cardInner, borderColor: C.border }]}>
-        <Ionicons name="search-outline" size={16} color={C.text3} />
-        <TextInput
-          placeholder="Search category or note"
-          placeholderTextColor={C.text3}
-          style={[styles.searchInput, { color: C.text1 }]}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
+      {headerExtra}
+
+      <Input
+        icon="search-outline"
+        placeholder="Search category or note"
+        value={searchQuery}
+        onChangeText={setSearchQuery}
+        returnKeyType="search"
+        accessibilityLabel="Search entries"
+        style={{ marginTop: S.md }}
+      />
+
+      <View style={{ marginTop: S.sm }}>
+        <Segmented
+          options={filters.map((f) => ({ value: f.key, label: f.key === 'expense' ? 'Expenses' : f.label }))}
+          value={activeFilter}
+          onChange={(key) => { Haptics.selectionAsync(); setActiveFilter(key); }}
         />
-        {!!searchQuery && (
-          <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <Ionicons name="close-circle" size={16} color={C.text3} />
+      </View>
+
+      <View style={styles.filterBar}>
+        <TouchableOpacity
+          style={styles.filterToggle}
+          onPress={() => setFiltersExpanded((expanded) => !expanded)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: filtersExpanded }}
+          accessibilityLabel="Date and amount filters"
+        >
+          <Text style={[T.bodyStrong, { color: hasAdvancedFilters ? C.accent : C.text2 }]}>
+            {hasAdvancedFilters ? 'Date and amount filters on' : 'Date and amount'}
+          </Text>
+          <Ionicons name={filtersExpanded ? 'chevron-up' : 'chevron-down'} size={16} color={hasAdvancedFilters ? C.accent : C.text2} />
+        </TouchableOpacity>
+        {hasAdvancedFilters && (
+          <TouchableOpacity onPress={clearAdvancedFilters} hitSlop={8} style={styles.clearBtn} accessibilityRole="button" accessibilityLabel="Clear date and amount filters">
+            <Text style={[T.bodyStrong, { color: C.accent }]}>Clear</Text>
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Filters */}
-      <View style={styles.filterRow}>
-        {filters.map((f) => (
-          <TouchableOpacity
-            key={f.key}
-            style={[styles.filterChip, { backgroundColor: C.cardInner, borderColor: C.border }, activeFilter === f.key && { backgroundColor: C.accent, borderColor: C.accent }]}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setActiveFilter(f.key); }}
-          >
-            <Ionicons name={f.icon} size={12} color={activeFilter === f.key ? (C.isDark ? '#000' : '#fff') : C.text2} />
-            <Text style={[styles.filterText, { color: activeFilter === f.key ? (C.isDark ? '#000' : '#fff') : C.text2 }]}>{f.label}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      <View style={[styles.advancedToggle, { backgroundColor: hasAdvancedFilters ? C.accentBg : C.cardInner, borderColor: hasAdvancedFilters ? C.accentBorder : C.border }]}>
-        <TouchableOpacity
-          style={styles.advancedToggleAction}
-          onPress={() => setFiltersExpanded((expanded) => !expanded)}
-          accessibilityRole="button"
-          accessibilityLabel="Date and amount filters"
-        >
-          <Ionicons name="options-outline" size={14} color={hasAdvancedFilters ? C.accent : C.text2} />
-          <Text style={[styles.advancedToggleText, { color: hasAdvancedFilters ? C.accent : C.text2 }]}>
-            {hasAdvancedFilters ? 'Date & amount filters active' : 'Date & amount'}
-          </Text>
-          <Ionicons name={filtersExpanded ? 'chevron-up' : 'chevron-down'} size={14} color={hasAdvancedFilters ? C.accent : C.text2} />
-        </TouchableOpacity>
-        {hasAdvancedFilters && <TouchableOpacity onPress={clearAdvancedFilters} hitSlop={8} accessibilityLabel="Clear date and amount filters"><Text style={[styles.resetFilterText, { color: C.accent }]}>Clear</Text></TouchableOpacity>}
-      </View>
       {filtersExpanded && (
-        <View style={[styles.advancedPanel, { backgroundColor: C.cardInner, borderColor: C.border }]}>
-          <Text style={[styles.filterFieldLabel, { color: C.text2 }]}>DATE RANGE</Text>
-          <View style={styles.advancedFieldRow}>
-            <TextInput
-              style={[styles.advancedInput, { color: C.text1, backgroundColor: C.card, borderColor: invalidFrom ? C.expense : C.border }]}
-              placeholder="From · DD/MM/YYYY"
-              placeholderTextColor={C.text3}
-              value={dateFrom}
-              onChangeText={setDateFrom}
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
-            />
-            <TextInput
-              style={[styles.advancedInput, { color: C.text1, backgroundColor: C.card, borderColor: invalidTo ? C.expense : C.border }]}
-              placeholder="To · DD/MM/YYYY"
-              placeholderTextColor={C.text3}
-              value={dateTo}
-              onChangeText={setDateTo}
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
-            />
+        <View style={styles.filterPanel}>
+          <FieldLabel>Dates (DD/MM/YYYY)</FieldLabel>
+          <View style={styles.fieldRow}>
+            <Input style={{ flex: 1 }} placeholder="From" value={dateFrom} onChangeText={setDateFrom} keyboardType="numbers-and-punctuation" maxLength={10} invalid={invalidFrom} accessibilityLabel="From date" />
+            <Input style={{ flex: 1 }} placeholder="To" value={dateTo} onChangeText={setDateTo} keyboardType="numbers-and-punctuation" maxLength={10} invalid={invalidTo} accessibilityLabel="To date" />
           </View>
-          {(invalidFrom || invalidTo) && <Text style={[styles.filterError, { color: C.expense }]}>Enter dates as DD/MM/YYYY.</Text>}
+          {(invalidFrom || invalidTo) && <Text style={[T.caption, styles.fieldError]}>Enter dates as DD/MM/YYYY.</Text>}
           {parseDateFilter(dateFrom) && parseDateFilter(dateTo) && parseDateFilter(dateFrom) > parseDateFilter(dateTo) && (
-            <Text style={[styles.filterError, { color: C.expense }]}>The start date must be on or before the end date.</Text>
+            <Text style={[T.caption, styles.fieldError]}>The start date must be on or before the end date.</Text>
           )}
-          <Text style={[styles.filterFieldLabel, { color: C.text2, marginTop: 12 }]}>AMOUNT ({currencySymbol})</Text>
-          <View style={styles.advancedFieldRow}>
-            <TextInput
-              style={[styles.advancedInput, { color: C.text1, backgroundColor: C.card, borderColor: invalidAmountRange ? C.expense : C.border }]}
-              placeholder="Minimum"
-              placeholderTextColor={C.text3}
-              value={minAmount}
-              onChangeText={setMinAmount}
-              keyboardType="decimal-pad"
-            />
-            <TextInput
-              style={[styles.advancedInput, { color: C.text1, backgroundColor: C.card, borderColor: invalidAmountRange ? C.expense : C.border }]}
-              placeholder="Maximum"
-              placeholderTextColor={C.text3}
-              value={maxAmount}
-              onChangeText={setMaxAmount}
-              keyboardType="decimal-pad"
-            />
+          <View style={{ marginTop: S.md }}>
+            <FieldLabel>Amount ({currencySymbol})</FieldLabel>
+            <View style={styles.fieldRow}>
+              <Input style={{ flex: 1 }} placeholder="Minimum" value={minAmount} onChangeText={setMinAmount} keyboardType="decimal-pad" invalid={invalidAmountRange} accessibilityLabel="Minimum amount" />
+              <Input style={{ flex: 1 }} placeholder="Maximum" value={maxAmount} onChangeText={setMaxAmount} keyboardType="decimal-pad" invalid={invalidAmountRange} accessibilityLabel="Maximum amount" />
+            </View>
           </View>
-          {invalidAmountRange && <Text style={[styles.filterError, { color: C.expense }]}>Use positive amounts; minimum must not exceed maximum.</Text>}
+          {invalidAmountRange && <Text style={[T.caption, styles.fieldError]}>Use positive amounts, with the minimum no higher than the maximum.</Text>}
         </View>
       )}
 
-      {/* Summary Pills */}
-      <View style={styles.pillRow}>
-        {[
-          { icon: 'layers-outline', text: `${visible.length}`, color: C.text2 },
-          { icon: 'arrow-down-circle-outline', text: compactCurrency.format(summary.income), color: C.income },
-          { icon: 'arrow-up-circle-outline', text: compactCurrency.format(summary.expense), color: C.expense },
-          { icon: net >= 0 ? 'trending-up-outline' : 'trending-down-outline', text: compactCurrency.format(Math.abs(net)), color: net >= 0 ? C.income : C.expense },
-        ].map((p, i) => (
-          <View key={i} style={[styles.pill, { backgroundColor: C.cardInner, borderColor: C.border }]}>
-            <Ionicons name={p.icon} size={12} color={p.color} />
-            <Text style={[styles.pillText, { color: p.color }]}>{p.text}</Text>
-          </View>
-        ))}
-      </View>
-
-      <Text style={[styles.swipeHintLabel, { color: C.text3 }]}>Swipe a row left to edit or delete</Text>
+      {visible.length > 0 && (
+        <Text style={[T.caption, { color: C.text2, fontVariant: ['tabular-nums'], marginTop: S.md }]}>
+          {visible.length} {visible.length === 1 ? 'entry' : 'entries'} · In {compactCurrency.format(summary.income)} · Out {compactCurrency.format(summary.expense)} · Net {net < 0 ? '−' : ''}{compactCurrency.format(Math.abs(net))}
+        </Text>
+      )}
+      {visible.length > 0 && (
+        <Text style={[T.caption, { color: C.text3, marginTop: 2 }]}>Swipe left on an entry to edit or delete it.</Text>
+      )}
     </View>
   );
 
-  const ListEmpty = () => {
+  const listEmpty = (() => {
     const filteredEmpty = safeTransactions.length > 0 && visible.length === 0;
     const invalidDateEmpty = !filteredEmpty && visible.length > 0 && monthGroups.length === 0;
+    const text = filteredEmpty
+      ? 'No entries match these filters.'
+      : invalidDateEmpty
+        ? 'Some entries have an invalid date. Edit them to show them here.'
+        : 'No entries yet.';
+    const action = filteredEmpty
+      ? { label: 'Clear filters', onPress: () => { setSearchQuery(''); setActiveFilter('all'); clearAdvancedFilters(); } }
+      : !invalidDateEmpty && onAddEntry
+        ? { label: 'Add expense', onPress: onAddEntry }
+        : null;
     return (
-      <View style={[styles.emptyState, { borderTopColor: C.border, backgroundColor: C.card, borderColor: C.border }]}>
-        <View style={[styles.emptyIconWrap, { backgroundColor: C.cardInner, borderColor: C.border }]}>
-          <Ionicons
-            name={filteredEmpty ? 'search-outline' : invalidDateEmpty ? 'calendar-outline' : 'wallet-outline'}
-            size={36}
-            color={C.text3}
-          />
-        </View>
-        <Text style={[styles.emptyTitle, { color: C.text1 }]}>
-          {filteredEmpty ? 'No matching transactions' : invalidDateEmpty ? 'Could not display transactions' : 'No transactions yet'}
-        </Text>
-        <Text style={[styles.emptyText, { color: C.text2 }]}>
-          {filteredEmpty
-            ? 'Try a different search term or switch the income/expense filter.'
-            : invalidDateEmpty
-              ? 'Some entries have missing or invalid dates. Edit them to fix the date.'
-              : 'Add income or expenses to see your wallet story here.'}
-        </Text>
-        {filteredEmpty && (
-          <TouchableOpacity
-            style={[styles.clearFiltersBtn, { borderColor: C.border, backgroundColor: C.cardInner }]}
-            onPress={() => { setSearchQuery(''); setActiveFilter('all'); clearAdvancedFilters(); }}
-          >
-            <Text style={[styles.clearFiltersText, { color: C.accent }]}>Clear filters</Text>
+      <View style={styles.empty}>
+        <Text style={[T.body, { color: C.text2, flex: 1 }]}>{text}</Text>
+        {action && (
+          <TouchableOpacity onPress={action.onPress} accessibilityRole="button" style={styles.emptyAction}>
+            <Text style={[T.bodyStrong, { color: C.accent }]}>{action.label}</Text>
           </TouchableOpacity>
         )}
       </View>
     );
-  };
+  })();
 
-  const renderContent = () => {
-    if (listData.length === 0) {
-      return (
-        <>
-          <ListHeader />
-          <ListEmpty />
-        </>
-      );
-    }
-
-    return (
+  return (
+    <>
       <FlatList
         data={listData}
         keyExtractor={(row, i) => row.type + (row.item?.id || row.group?.key || i)}
         renderItem={renderItem}
-        ListHeaderComponent={<ListHeader />}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={styles.listContent}
       />
-    );
-  };
 
-  return (
-    <>
-      {renderContent()}
+      {/* More actions */}
+      <Sheet visible={moreVisible} onClose={() => setMoreVisible(false)} title="Activity">
+        {moreActions.map((a, i) => (
+          <TouchableOpacity
+            key={a.label}
+            accessibilityRole="button"
+            disabled={a.disabled}
+            onPress={fromMore(a.onPress)}
+            style={[styles.sheetRow, i > 0 && styles.sheetRowDivider, a.disabled && { opacity: 0.45 }]}
+          >
+            <Ionicons name={a.icon} size={20} color={a.destructive ? C.expense : C.text2} />
+            <Text style={[T.body, { color: a.destructive ? C.expense : C.text1, flex: 1 }]}>{a.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </Sheet>
 
-      <Modal
-        transparent
-        animationType="fade"
-        visible={exportModalVisible}
-        onRequestClose={() => setExportModalVisible(false)}
-      >
-        <View style={styles.exportModalBackdrop}>
-          <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => setExportModalVisible(false)} />
-          <View style={[styles.exportModalCard, { backgroundColor: C.card, borderColor: C.border }]}> 
-            <Text style={[styles.exportModalTitle, { color: C.text1 }]}>Export report</Text>
-            <Text style={[styles.exportModalSubtitle, { color: C.text3 }]}>Choose a month</Text>
-            <FlatList
-              data={exportMonthGroups}
-              keyExtractor={(group) => group.key}
-              style={styles.exportModalList}
-              contentContainerStyle={styles.exportModalListContent}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[styles.exportMonthItem, { borderColor: C.border, backgroundColor: C.cardInner }]}
-                  onPress={() => handleSelectExportMonth(item)}
-                >
-                  <Text style={[styles.exportMonthText, { color: C.text1 }]}>{item.label}</Text>
-                </TouchableOpacity>
-              )}
-            />
+      {/* PDF: choose a month */}
+      <Sheet visible={exportModalVisible} onClose={() => setExportModalVisible(false)} title="Export report" subtitle="Choose a month." maxHeight="75%">
+        <FlatList
+          data={exportMonthGroups}
+          keyExtractor={(group) => group.key}
+          renderItem={({ item, index }) => (
             <TouchableOpacity
-              style={[styles.exportModalCancel, { borderColor: C.border }]}
-              onPress={() => setExportModalVisible(false)}
+              accessibilityRole="button"
+              style={[styles.sheetRow, index > 0 && styles.sheetRowDivider]}
+              onPress={() => handleSelectExportMonth(item)}
             >
-              <Text style={[styles.exportModalCancelText, { color: C.text2 }]}>Cancel</Text>
+              <Text style={[T.body, { color: C.text1, flex: 1 }]}>{item.label}</Text>
+              <Text style={[T.caption, { color: C.text3 }]}>{item.items.length} {item.items.length === 1 ? 'entry' : 'entries'}</Text>
+              <Ionicons name="chevron-forward" size={16} color={C.text3} />
             </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+          )}
+        />
+      </Sheet>
     </>
   );
 };
 
-const styles = StyleSheet.create({
-  container: { borderRadius: 18, borderWidth: 1, elevation: 4, padding: 16, shadowColor: '#000', shadowOffset: { height: 6, width: 0 }, shadowOpacity: 0.15, shadowRadius: 14 },
-  header: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14 },
-  eyebrow: { fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' },
-  title: { fontSize: 22, fontFamily: 'DMSans_900Black', marginTop: 2 },
-  headerIcons: { flexDirection: 'row', gap: 5 },
-  iconBtn: { alignItems: 'center', borderRadius: 18, borderWidth: 1, height: 34, justifyContent: 'center', width: 34 },
-  searchBox: { alignItems: 'center', borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 8, minHeight: 44, paddingHorizontal: 12 },
-  searchInput: { flex: 1, fontSize: 14 },
-  filterRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  filterChip: { alignItems: 'center', borderRadius: 20, borderWidth: 1, flex: 1, flexDirection: 'row', gap: 4, justifyContent: 'center', minHeight: 34 },
-  filterText: { fontSize: 12, fontFamily: 'DMSans_800ExtraBold' },
-  advancedToggle: { alignItems: 'center', borderRadius: 11, borderWidth: 1, flexDirection: 'row', justifyContent: 'space-between', marginTop: 9, minHeight: 38, paddingHorizontal: 10 },
-  advancedToggleAction: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: 7, minHeight: 38 },
-  advancedToggleText: { flex: 1, fontSize: 12, fontFamily: 'DMSans_700Bold' },
-  resetFilterText: { fontSize: 11, fontFamily: 'DMSans_800ExtraBold', paddingHorizontal: 4 },
-  advancedPanel: { borderRadius: 12, borderWidth: 1, marginTop: 8, padding: 10 },
-  filterFieldLabel: { fontSize: 9, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1, marginBottom: 6 },
-  advancedFieldRow: { flexDirection: 'row', gap: 8 },
-  advancedInput: { borderRadius: 9, borderWidth: 1, flex: 1, fontSize: 12, minHeight: 40, paddingHorizontal: 9 },
-  filterError: { fontSize: 10, marginTop: 5 },
-  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10, marginTop: 12 },
-  pill: { alignItems: 'center', borderRadius: 18, borderWidth: 1, flexDirection: 'row', gap: 4, minHeight: 28, paddingHorizontal: 9 },
-  pillText: { fontSize: 11, fontFamily: 'DMSans_800ExtraBold' },
-  swipeHintLabel: { fontSize: 11, fontFamily: 'DMSans_600SemiBold', textAlign: 'center', marginTop: 4, marginBottom: 4 },
-  monthHeader: { alignItems: 'center', borderRadius: 12, borderWidth: 1, flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, paddingHorizontal: 14, paddingVertical: 12 },
-  monthLeft: { alignItems: 'center', flexDirection: 'row', gap: 10 },
-  monthIcon: { alignItems: 'center', borderRadius: 8, height: 26, justifyContent: 'center', width: 26 },
-  monthLabel: { fontSize: 13, fontFamily: 'DMSans_800ExtraBold' },
-  monthCount: { fontSize: 10, fontFamily: 'DMSans_600SemiBold', marginTop: 2 },
-  monthRight: { alignItems: 'center', flexDirection: 'row', gap: 10 },
-  monthNetPill: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },
-  monthNet: { fontSize: 12, fontFamily: 'DMSans_900Black' },
-  monthSummaryBar: { borderBottomWidth: 1, flexDirection: 'row', gap: 8, paddingHorizontal: 4, paddingVertical: 8 },
-  monthStatPill: { alignItems: 'center', borderRadius: 10, borderWidth: 1, flexDirection: 'row', gap: 4, paddingHorizontal: 9, paddingVertical: 5 },
-  monthStatText: { fontSize: 11, fontFamily: 'DMSans_700Bold' },
-  txRow: { alignItems: 'center', borderTopWidth: 1, flexDirection: 'row', minHeight: 70, paddingHorizontal: 16, paddingVertical: 12 },
-  txIcon: { alignItems: 'center', borderRadius: 13, height: 40, justifyContent: 'center', marginRight: 12, width: 40 },
-  txDetails: { flex: 1 },
-  txTopRow: { alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
-  txCategory: { flex: 1, fontSize: 14, fontFamily: 'DMSans_800ExtraBold' },
-  txAmount: { fontSize: 14, fontFamily: 'DMSans_900Black' },
-  txNote: { fontSize: 12, fontFamily: 'DMSans_400Regular', marginTop: 3, lineHeight: 17 },
-  txDate: { fontSize: 10, fontFamily: 'DMSans_500Medium', letterSpacing: 0.2 },
-  swipeHint: { fontSize: 18, fontFamily: 'DMSans_300Light', paddingLeft: 8 },
-  swipeAction: { width: 64, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  swipeActionText: { color: '#fff', fontSize: 10, fontFamily: 'DMSans_800ExtraBold' },
-  emptyState: { alignItems: 'center', borderRadius: 18, borderWidth: 1, marginTop: 12, paddingHorizontal: 20, paddingVertical: 40 },
-  emptyIconWrap: { alignItems: 'center', borderRadius: 28, borderWidth: 1, height: 68, justifyContent: 'center', width: 68 },
-  emptyTitle: { fontSize: 16, fontFamily: 'DMSans_900Black', marginTop: 14 },
-  emptyText: { fontSize: 13, lineHeight: 19, marginTop: 6, textAlign: 'center' },
-  clearFiltersBtn: { borderRadius: 12, borderWidth: 1, marginTop: 16, paddingHorizontal: 16, paddingVertical: 10 },
-  clearFiltersText: { fontSize: 13, fontFamily: 'DMSans_800ExtraBold' },
-  exportModalBackdrop: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.45)', justifyContent: 'center', padding: 20 },
-  exportModalCard: { borderRadius: 18, borderWidth: 1, maxHeight: '70%', padding: 18 },
-  exportModalTitle: { fontSize: 18, fontFamily: 'DMSans_900Black' },
-  exportModalSubtitle: { fontSize: 12, fontFamily: 'DMSans_600SemiBold', marginTop: 4, marginBottom: 12 },
-  exportModalList: { maxHeight: 300 },
-  exportModalListContent: { paddingBottom: 8 },
-  exportMonthItem: { borderRadius: 12, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 8 },
-  exportMonthText: { fontSize: 14, fontFamily: 'DMSans_800ExtraBold' },
-  exportModalCancel: { alignItems: 'center', borderRadius: 12, borderWidth: 1, marginTop: 8, paddingVertical: 10 },
-  exportModalCancelText: { fontSize: 13, fontFamily: 'DMSans_800ExtraBold' },
+const makeStyles = (C) => StyleSheet.create({
+  listContent: { paddingBottom: 120, paddingHorizontal: S.gutter },
+  header: { paddingBottom: S.xs, paddingTop: S.md },
+  titleRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: S.md, minHeight: HIT },
+  moreBtn: { alignItems: 'center', height: HIT, justifyContent: 'center', marginRight: -S.sm, width: HIT },
+  filterBar: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginTop: S.xxs },
+  filterToggle: { alignItems: 'center', flexDirection: 'row', gap: 6, minHeight: HIT },
+  clearBtn: { justifyContent: 'center', minHeight: HIT, paddingLeft: S.sm },
+  filterPanel: { marginTop: S.xxs },
+  fieldRow: { flexDirection: 'row', gap: S.xs },
+  fieldError: { color: C.expense, marginTop: S.xxs },
+  monthHeader: { alignItems: 'center', flexDirection: 'row', gap: S.sm, marginTop: S.xl, minHeight: 56, paddingBottom: S.xs },
+  // Entries of one month read as one grouped surface: sides on every row,
+  // rounded top on the first and rounded bottom on the last.
+  groupSide: { backgroundColor: C.card, borderColor: C.border, borderLeftWidth: StyleSheet.hairlineWidth, borderRightWidth: StyleSheet.hairlineWidth },
+  groupTop: { borderTopLeftRadius: R.md, borderTopRightRadius: R.md, borderTopWidth: StyleSheet.hairlineWidth },
+  groupBottom: { borderBottomLeftRadius: R.md, borderBottomRightRadius: R.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  txRow: { alignItems: 'center', backgroundColor: C.card, flexDirection: 'row', minHeight: 64, paddingHorizontal: S.md, paddingVertical: S.sm },
+  txDivider: { backgroundColor: C.divider, height: StyleSheet.hairlineWidth, left: S.md + 24 + S.sm, position: 'absolute', right: 0, top: 0 },
+  txIcon: { marginRight: S.sm, textAlign: 'center', width: 24 },
+  txTopRow: { alignItems: 'baseline', flexDirection: 'row', gap: S.xs, justifyContent: 'space-between' },
+  txMetaRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
+  empty: { alignItems: 'center', backgroundColor: C.card, borderColor: C.border, borderRadius: R.md, borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: S.sm, marginTop: S.md, minHeight: 56, paddingHorizontal: S.md, paddingVertical: S.xs },
+  emptyAction: { justifyContent: 'center', minHeight: HIT },
+  sheetRow: { alignItems: 'center', flexDirection: 'row', gap: S.sm, minHeight: 52 },
+  sheetRowDivider: { borderTopColor: C.divider, borderTopWidth: StyleSheet.hairlineWidth },
 });
 
 export default TransactionList;

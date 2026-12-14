@@ -12,6 +12,9 @@ import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import * as Haptics from 'expo-haptics';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useTheme, useThemedStyles } from './ThemeContext';
+import { Font, T } from './Typography';
+import { HIT, S } from './Tokens';
 import {
   EMPTY_LOCKOUT,
   attemptsLeft,
@@ -68,6 +71,8 @@ export async function clearStoredPin() {
 }
 
 export default function PinScreen({ mode = 'check', onSuccess, onCancel }) {
+  const { C } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [digits, setDigits] = useState([]);
   const [confirmDigits, setConfirmDigits] = useState(null);
   const initialPhase = mode === 'setup' ? 'enter' : mode === 'change' ? 'verify' : 'check';
@@ -281,53 +286,63 @@ export default function PinScreen({ mode = 'check', onSuccess, onCancel }) {
         ? phase === 'verify' ? 'Enter current PIN' : phase === 'enter' ? 'Enter new PIN' : 'Confirm new PIN'
         : 'Enter PIN to unlock';
 
+  const message = locked ? `Locked. Try again in ${formatRemaining(lockRemain)}.` : error;
+
   return (
     <SafeAreaView style={styles.root}>
       <View style={styles.inner}>
         <View style={styles.header}>
-          <View style={styles.iconCircle}>
-            <Ionicons name="lock-closed" size={28} color="#A78BFA" />
-          </View>
-          <Text style={styles.title}>{title}</Text>
+          <Ionicons name="lock-closed-outline" size={24} color={C.text2} />
+          <Text accessibilityRole="header" style={styles.title}>{title}</Text>
           <Text style={styles.subtitle}>Thunder Wallet</Text>
         </View>
 
-        <Animated.View style={[styles.dotsRow, { transform: [{ translateX: shakeAnim }] }]}>
-          {[0, 1, 2, 3].map((i) => (
-            <View
-              key={i}
-              style={[styles.pinDot, digits.length > i && styles.pinDotFilled]}
-            />
-          ))}
-        </Animated.View>
-
-        {(locked || !!error) && <Text style={styles.error}>{locked ? `Locked. Try again in ${formatRemaining(lockRemain)}.` : error}</Text>}
+        <View style={{ alignItems: 'center', gap: S.md }}>
+          <Animated.View
+            accessible
+            accessibilityLabel={`${digits.length} of 4 digits entered`}
+            style={[styles.dotsRow, { transform: [{ translateX: shakeAnim }] }]}
+          >
+            {[0, 1, 2, 3].map((i) => (
+              <View
+                key={i}
+                style={[styles.pinDot, digits.length > i && styles.pinDotFilled]}
+              />
+            ))}
+          </Animated.View>
+          <Text accessibilityLiveRegion="polite" style={styles.error}>{message || ' '}</Text>
+        </View>
 
         <View style={styles.keypad}>
           {KEYS.map((k, i) => (
-            <TouchableOpacity
-              key={i}
-              style={[styles.key, (k === '' || inputDisabled) && { opacity: 0.35 }]}
-              onPress={() => handleKey(k)}
-              disabled={k === '' || inputDisabled}
-              activeOpacity={0.7}
-              accessibilityLabel={k === '⌫' ? 'Delete' : k === '' ? undefined : `Digit ${k}`}
-            >
-              <Text style={styles.keyText}>{k}</Text>
-            </TouchableOpacity>
+            k === '' ? <View key={i} style={styles.keySpacer} /> : (
+              <TouchableOpacity
+                key={i}
+                style={[styles.key, k === '⌫' && styles.keyPlain, inputDisabled && { opacity: 0.35 }]}
+                onPress={() => handleKey(k)}
+                disabled={inputDisabled}
+                activeOpacity={0.6}
+                accessibilityRole="button"
+                accessibilityLabel={k === '⌫' ? 'Delete' : `Digit ${k}`}
+              >
+                {k === '⌫'
+                  ? <Ionicons name="backspace-outline" size={26} color={C.text1} />
+                  : <Text style={styles.keyText}>{k}</Text>}
+              </TouchableOpacity>
+            )
           ))}
         </View>
 
         <View style={styles.bottomRow}>
           {bioAvailable && mode === 'check' && !inputDisabled && (
-            <TouchableOpacity onPress={tryBiometric} style={styles.bioBtn} accessibilityLabel="Unlock with biometrics">
-              <Ionicons name="finger-print" size={26} color="#A78BFA" />
-              <Text style={styles.bioBtnText}>Use Biometric</Text>
+            <TouchableOpacity onPress={tryBiometric} style={styles.textBtn} accessibilityRole="button" accessibilityLabel="Unlock with fingerprint">
+              <Ionicons name="finger-print" size={22} color={C.text1} />
+              <Text style={styles.textBtnLabel}>Use fingerprint</Text>
             </TouchableOpacity>
           )}
           {onCancel && (
-            <TouchableOpacity onPress={onCancel} style={styles.cancelBtn}>
-              <Text style={styles.cancelText}>Cancel</Text>
+            <TouchableOpacity onPress={onCancel} style={styles.textBtn} accessibilityRole="button">
+              <Text style={styles.textBtnLabel}>Cancel</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -336,23 +351,22 @@ export default function PinScreen({ mode = 'check', onSuccess, onCancel }) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0A0E1A' },
-  inner: { flex: 1, alignItems: 'center', justifyContent: 'space-between', paddingVertical: 40, paddingHorizontal: 24 },
-  header: { alignItems: 'center', gap: 10 },
-  iconCircle: { width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(167,139,250,0.12)', borderWidth: 1, borderColor: 'rgba(167,139,250,0.3)', alignItems: 'center', justifyContent: 'center' },
-  title: { color: '#F9FAFB', fontSize: 22, fontFamily: 'DMSans_900Black', marginTop: 8 },
-  subtitle: { color: 'rgba(249,250,251,0.3)', fontSize: 13, fontFamily: 'DMSans_600SemiBold' },
-  dotsRow: { flexDirection: 'row', gap: 18 },
-  pinDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)', backgroundColor: 'transparent' },
-  pinDotFilled: { backgroundColor: '#A78BFA', borderColor: '#A78BFA' },
-  error: { color: '#F87171', fontSize: 13, fontFamily: 'DMSans_700Bold', textAlign: 'center', paddingHorizontal: 12 },
-  keypad: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16, width: '100%', maxWidth: 300 },
-  key: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#111827', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)', alignItems: 'center', justifyContent: 'center' },
-  keyText: { color: '#F9FAFB', fontSize: 26, fontFamily: 'DMSans_700Bold' },
-  bottomRow: { flexDirection: 'row', gap: 20, alignItems: 'center' },
-  bioBtn: { alignItems: 'center', gap: 6 },
-  bioBtnText: { color: '#A78BFA', fontSize: 12, fontFamily: 'DMSans_700Bold' },
-  cancelBtn: { paddingHorizontal: 20, paddingVertical: 10 },
-  cancelText: { color: 'rgba(249,250,251,0.4)', fontSize: 14, fontFamily: 'DMSans_700Bold' },
+const makeStyles = (C) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  inner: { flex: 1, alignItems: 'center', justifyContent: 'space-between', paddingVertical: S.x3, paddingHorizontal: S.xl },
+  header: { alignItems: 'center', gap: S.xs },
+  title: { ...T.heading, color: C.text1, marginTop: S.xs, textAlign: 'center' },
+  subtitle: { ...T.caption, color: C.text2 },
+  dotsRow: { flexDirection: 'row', gap: S.lg },
+  pinDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: C.text3, backgroundColor: 'transparent' },
+  pinDotFilled: { backgroundColor: C.text1, borderColor: C.text1 },
+  error: { ...T.bodyStrong, color: C.expense, minHeight: 21, paddingHorizontal: S.sm, textAlign: 'center' },
+  keypad: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: S.xl, rowGap: S.md, width: '100%', maxWidth: 312 },
+  key: { width: 76, height: 76, borderRadius: 38, backgroundColor: C.card, borderWidth: StyleSheet.hairlineWidth, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
+  keyPlain: { backgroundColor: 'transparent', borderColor: 'transparent' },
+  keySpacer: { width: 76, height: 76 },
+  keyText: { color: C.text1, fontSize: 30, fontFamily: Font.regular, fontVariant: ['tabular-nums'] },
+  bottomRow: { flexDirection: 'row', gap: S.xl, alignItems: 'center', minHeight: HIT },
+  textBtn: { alignItems: 'center', flexDirection: 'row', gap: S.xs, justifyContent: 'center', minHeight: HIT, paddingHorizontal: S.sm },
+  textBtnLabel: { ...T.bodyStrong, color: C.text1 },
 });

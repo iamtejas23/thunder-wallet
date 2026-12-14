@@ -1,14 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   Linking,
-  Modal,
-  Platform,
   ScrollView,
+  StyleSheet,
   Switch,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -19,7 +18,7 @@ import * as Haptics from 'expo-haptics';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
 import Constants from 'expo-constants';
-import { useTheme } from './ThemeContext';
+import { alpha, useTheme } from './ThemeContext';
 import MeshBackground from './MeshBackground';
 import UpdateModal from './UpdateModal';
 import SupportModal from './SupportScreen';
@@ -34,39 +33,53 @@ import {
   parseRestorePayload,
   BACKUP_KEYS,
 } from './BackupService';
+import { T } from './Typography';
+import { R, S, elevation } from './Tokens';
+import { Button, Input, Segmented, Sheet } from './Sheet';
 
 // ── Primitives ─────────────────────────────────────────────────────────────────
 
-function SectionLabel({ text, C }) {
-  return (
-    <Text style={{ color: C.text3, fontSize: 11, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.3, textTransform: 'uppercase', marginBottom: 8, marginLeft: 4 }}>
-      {text}
-    </Text>
-  );
-}
+const THEME_OPTIONS = [
+  { key: 'system', label: 'System' },
+  { key: 'light', label: 'Light' },
+  { key: 'dark', label: 'Dark' },
+];
 
-function SettingsCard({ children, C }) {
+// A titled group of rows. The title is a plain sentence-case label, and an
+// optional footnote sits under the group.
+function Section({ title, footnote, children }) {
+  const { C } = useTheme();
   return (
-    <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 18, borderWidth: 1, marginBottom: 24, overflow: 'hidden' }}>
-      {children}
+    <View style={{ marginTop: S.xl }}>
+      {!!title && (
+        <Text accessibilityRole="header" style={[T.label, { color: C.text2, marginBottom: S.xs, marginLeft: S.xxs }]}>{title}</Text>
+      )}
+      <View style={[{ backgroundColor: C.card, borderColor: C.border, borderRadius: R.md, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' }, elevation(C)]}>
+        {children}
+      </View>
+      {!!footnote && (
+        <Text style={[T.caption, { color: C.text2, marginLeft: S.xxs, marginTop: S.xs }]}>{footnote}</Text>
+      )}
     </View>
   );
 }
 
-function Row({ icon, iconColor, iconBg, label, sublabel, right, onPress, showSep = true, C, destructive = false, accessibilityLabel, accessibilityHint }) {
-  const labelColor = destructive ? '#F87171' : C.text1;
+// One settings row: neutral leading icon, label, optional sublabel, and a
+// trailing value, switch or chevron.
+function Row({ icon, label, sublabel, value, right, onPress, showSep = true, destructive = false, busy = false, chevron, accessibilityLabel, accessibilityHint }) {
+  const { C } = useTheme();
+  const labelColor = destructive ? C.expense : C.text1;
+  const showChevron = chevron ?? (!!onPress && !destructive);
   const content = (
-    <View style={{ alignItems: 'center', flexDirection: 'row', minHeight: 58, paddingHorizontal: 16 }}>
-      {icon && (
-        <View style={{ alignItems: 'center', backgroundColor: iconBg || `${iconColor}18`, borderRadius: 11, height: 36, justifyContent: 'center', marginRight: 14, width: 36 }}>
-          <Ionicons name={icon} size={17} color={iconColor} />
-        </View>
-      )}
+    <View style={{ alignItems: 'center', flexDirection: 'row', gap: S.sm, minHeight: sublabel ? 64 : 52, paddingHorizontal: S.md, paddingVertical: S.xs }}>
+      {!!icon && <Ionicons name={icon} size={20} color={destructive ? C.expense : C.text2} />}
       <View style={{ flex: 1 }}>
-        <Text style={{ color: labelColor, fontSize: 15, fontFamily: 'DMSans_600SemiBold' }}>{label}</Text>
-        {sublabel ? <Text style={{ color: C.text3, fontSize: 12, fontFamily: 'DMSans_400Regular', marginTop: 1, lineHeight: 17 }}>{sublabel}</Text> : null}
+        <Text style={[T.body, { color: labelColor }]}>{label}</Text>
+        {!!sublabel && <Text style={[T.caption, { color: C.text2, marginTop: 1 }]}>{sublabel}</Text>}
       </View>
-      {right}
+      {!!value && <Text style={[T.body, { color: C.text2 }]} numberOfLines={1}>{value}</Text>}
+      {busy ? <ActivityIndicator size="small" color={C.text2} /> : right}
+      {!busy && showChevron && <Ionicons name="chevron-forward" size={16} color={C.text3} />}
     </View>
   );
 
@@ -75,18 +88,49 @@ function Row({ icon, iconColor, iconBg, label, sublabel, right, onPress, showSep
       {onPress ? (
         <TouchableOpacity
           onPress={onPress}
-          activeOpacity={0.65}
-          accessibilityRole={accessibilityLabel ? 'button' : undefined}
-          accessibilityLabel={accessibilityLabel}
+          disabled={busy}
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel || (sublabel ? `${label}, ${sublabel}` : label)}
           accessibilityHint={accessibilityHint}
+          accessibilityState={{ busy, disabled: busy }}
         >
           {content}
         </TouchableOpacity>
-      ) : content}
+      ) : (
+        // Static rows read as one item; rows holding a control stay unfocused so the control is reachable.
+        <View accessible={!right} accessibilityLabel={right ? undefined : accessibilityLabel || [label, sublabel, value].filter(Boolean).join(', ')}>
+          {content}
+        </View>
+      )}
       {showSep && (
-        <View style={{ backgroundColor: C.border, height: 1, marginLeft: icon ? 66 : 16 }} />
+        <View style={{ backgroundColor: C.divider, height: StyleSheet.hairlineWidth, marginLeft: icon ? S.md + 20 + S.sm : S.md }} />
       )}
     </View>
+  );
+}
+
+// Row with a switch on the right.
+function SwitchRow({ icon, label, sublabel, value, onValueChange, showSep }) {
+  const { C } = useTheme();
+  return (
+    <Row
+      icon={icon}
+      label={label}
+      sublabel={sublabel}
+      showSep={showSep}
+      chevron={false}
+      right={
+        <Switch
+          value={value}
+          onValueChange={onValueChange}
+          accessibilityLabel={label}
+          trackColor={{ false: alpha(C.text3, 0.45), true: C.accentFill }}
+          thumbColor={C.onColor}
+          ios_backgroundColor={alpha(C.text3, 0.45)}
+        />
+      }
+    />
   );
 }
 
@@ -94,72 +138,61 @@ function Row({ icon, iconColor, iconBg, label, sublabel, right, onPress, showSep
 
 const CURRENCY_PREVIEW_AMOUNT = 1234.5;
 
-function CurrencyPickerModal({ visible, onClose, selected, onSelect, C }) {
+function CurrencyPickerModal({ visible, onClose, selected, onSelect }) {
+  const { C } = useTheme();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' }}>
-        <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} accessibilityLabel="Close currency picker" />
-        <View style={{ backgroundColor: C.card, borderColor: C.border, borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, borderBottomWidth: 0, maxHeight: '85%', paddingBottom: 28, paddingHorizontal: 18, paddingTop: 10 }}>
-          <View style={{ alignSelf: 'center', backgroundColor: C.text3, borderRadius: 3, height: 4, marginBottom: 18, width: 40 }} />
-          <View style={{ alignItems: 'center', flexDirection: 'row', marginBottom: 6 }}>
-            <Text style={{ color: C.text1, flex: 1, fontSize: 22, fontFamily: 'DMSans_900Black', letterSpacing: -0.3 }}>Currency</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="Close">
-              <View style={{ alignItems: 'center', backgroundColor: C.cardInner, borderColor: C.border, borderRadius: 16, borderWidth: 1, height: 32, justifyContent: 'center', width: 32 }}>
-                <Ionicons name="close" size={16} color={C.text2} />
-              </View>
-            </TouchableOpacity>
-          </View>
-          <View style={{ alignItems: 'flex-start', backgroundColor: C.amberBg, borderRadius: 12, flexDirection: 'row', gap: 8, marginBottom: 14, marginTop: 6, padding: 12 }}>
-            <Ionicons name="information-circle" size={16} color={C.amber} style={{ marginTop: 1 }} />
-            <Text style={{ color: C.text2, flex: 1, fontSize: 12, fontFamily: 'DMSans_500Medium', lineHeight: 17 }}>
-              Only the symbol and number format change. Existing amounts are not converted — 500 stays 500.
-            </Text>
-          </View>
-          <ScrollView showsVerticalScrollIndicator={false}>
-            {CURRENCIES.map((cur) => {
-              const active = cur.code === selected;
-              return (
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title="Currency"
+      subtitle="Only the symbol and number format change. Amounts are not converted, so 500 stays 500."
+      maxHeight="88%"
+    >
+      <ScrollView showsVerticalScrollIndicator={false}>
+        <View accessibilityRole="radiogroup" style={{ backgroundColor: C.cardInner, borderRadius: R.md, overflow: 'hidden' }}>
+          {CURRENCIES.map((cur, i) => {
+            const active = cur.code === selected;
+            return (
+              <View key={cur.code}>
+                {i > 0 && <View style={{ backgroundColor: C.divider, height: StyleSheet.hairlineWidth, marginLeft: S.md + 40 + S.sm }} />}
                 <TouchableOpacity
-                  key={cur.code}
                   onPress={() => onSelect(cur.code)}
-                  activeOpacity={0.75}
+                  activeOpacity={0.6}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: active }}
                   accessibilityLabel={`${cur.name}, ${cur.code}`}
-                  style={{ alignItems: 'center', backgroundColor: active ? C.purpleBg : C.cardInner, borderColor: active ? C.purple : C.border, borderRadius: 16, borderWidth: active ? 1.5 : 1, flexDirection: 'row', marginBottom: 8, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10 }}
+                  style={{ alignItems: 'center', flexDirection: 'row', gap: S.sm, minHeight: 60, paddingHorizontal: S.md }}
                 >
-                  <View style={{ alignItems: 'center', backgroundColor: active ? C.purple : C.accentBg, borderRadius: 13, height: 42, justifyContent: 'center', marginRight: 14, minWidth: 42, paddingHorizontal: 6 }}>
-                    <Text
-                      style={{ color: active ? '#fff' : C.text1, fontSize: cur.symbol.length > 2 ? 12 : cur.symbol.length > 1 ? 15 : 19, fontFamily: 'DMSans_900Black' }}
-                      numberOfLines={1}
-                    >
-                      {cur.symbol}
-                    </Text>
-                  </View>
+                  <Text
+                    style={[T.headline, { color: C.text1, textAlign: 'center', width: 40 }, cur.symbol.length > 2 && { fontSize: 13 }]}
+                    numberOfLines={1}
+                  >
+                    {cur.symbol}
+                  </Text>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: C.text1, fontSize: 15, fontFamily: 'DMSans_700Bold' }}>{cur.name}</Text>
-                    <Text style={{ color: C.text3, fontSize: 12, fontFamily: 'DMSans_600SemiBold', letterSpacing: 0.3, marginTop: 2 }}>{cur.code} · {cur.region}</Text>
+                    <Text style={[T.bodyStrong, { color: C.text1 }]}>{cur.name}</Text>
+                    <Text style={[T.caption, { color: C.text2 }]}>{cur.code}, {cur.region}</Text>
                   </View>
-                  <Text style={{ color: active ? C.purple : C.text2, fontSize: 13, fontFamily: 'DMSans_800ExtraBold', marginLeft: 8 }} numberOfLines={1}>
+                  <Text style={[T.caption, { color: C.text2, fontVariant: ['tabular-nums'] }]} numberOfLines={1}>
                     {formatMoney(CURRENCY_PREVIEW_AMOUNT, { code: cur.code })}
                   </Text>
-                  <View style={{ alignItems: 'center', backgroundColor: active ? C.purple : 'transparent', borderColor: active ? C.purple : C.text3, borderRadius: 11, borderWidth: 1.5, height: 22, justifyContent: 'center', marginLeft: 12, width: 22 }}>
-                    {active && <Ionicons name="checkmark" size={13} color="#fff" />}
+                  <View style={{ alignItems: 'center', width: 20 }}>
+                    {active && <Ionicons name="checkmark" size={20} color={C.accent} />}
                   </View>
                 </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
+              </View>
+            );
+          })}
         </View>
-      </View>
-    </Modal>
+      </ScrollView>
+    </Sheet>
   );
 }
 
 // ── Main Screen ────────────────────────────────────────────────────────────────
 
 const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange, dailySpendLimit, onDailyLimitChange, onRestoreData }) => {
-  const { C, toggleTheme, isDark } = useTheme();
+  const { C, isDark, preference, setPreference } = useTheme();
   const { code: currencyCode, info: currencyInfo, symbol: currencySymbol, setCurrency } = useCurrency();
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
   const [notifEnabled, setNotifEnabled] = useState(false);
@@ -416,320 +449,155 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
     );
   }
 
+  const version = Constants.expoConfig?.version ?? '?';
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       <MeshBackground blobs="analytics" isDark={C.isDark} />
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 110 }}
+        contentContainerStyle={{ paddingHorizontal: S.gutter, paddingTop: S.xs, paddingBottom: 120 }}
       >
-
-        {/* ── Page title ── */}
-        <Text style={{ color: C.text1, fontSize: 32, fontFamily: 'DMSans_900Black', marginBottom: 24, letterSpacing: -0.5 }}>
-          Settings
-        </Text>
-
-        {/* ── Profile card ── */}
-        <View style={{ alignItems: 'center', backgroundColor: C.card, borderColor: C.border, borderRadius: 22, borderWidth: 1, marginBottom: 28, paddingVertical: 28 }}>
-          <View style={{ alignItems: 'center', backgroundColor: C.accentBg, borderColor: C.accentBorder, borderRadius: 36, borderWidth: 1, height: 72, justifyContent: 'center', width: 72, marginBottom: 14 }}>
-            <Image source={require('./assets/logo.png')} style={{ borderRadius: 16, height: 54, width: 54 }} resizeMode="cover" />
-          </View>
-          <Text style={{ color: C.text1, fontSize: 20, fontFamily: 'DMSans_900Black', letterSpacing: -0.3 }}>Thunder Wallet</Text>
-          <Text style={{ color: C.text3, fontSize: 13, marginTop: 3 }}>Smart local expense manager</Text>
-          <View style={{ alignItems: 'center', backgroundColor: C.accentBg, borderColor: C.accentBorder, borderRadius: 20, borderWidth: 1, flexDirection: 'row', gap: 5, marginTop: 12, paddingHorizontal: 12, paddingVertical: 5 }}>
-            <Ionicons name="flash" size={11} color={C.accent} />
-            <Text style={{ color: C.accent, fontSize: 12, fontFamily: 'DMSans_800ExtraBold' }}>v{Constants.expoConfig?.version ?? '1.0.62'} · Free</Text>
-          </View>
+        <View style={{ justifyContent: 'center', minHeight: 56 }}>
+          <Text accessibilityRole="header" style={[T.title, { color: C.text1 }]}>Settings</Text>
         </View>
 
-        {/* ── Appearance ── */}
-        <SectionLabel text="Appearance" C={C} />
-        <SettingsCard C={C}>
-          {/* Theme toggle — inline visual picker */}
-          <View style={{ padding: 14 }}>
-            <Text style={{ color: C.text2, fontSize: 13, fontFamily: 'DMSans_600SemiBold', marginBottom: 10, marginLeft: 2 }}>Theme</Text>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              {/* Light */}
-              <TouchableOpacity
-                style={{ alignItems: 'center', backgroundColor: !isDark ? 'rgba(217,119,6,0.1)' : C.cardInner, borderColor: !isDark ? '#D97706' : C.border, borderRadius: 14, borderWidth: !isDark ? 2 : 1, flex: 1, gap: 8, paddingVertical: 14, position: 'relative' }}
-                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); if (isDark) toggleTheme(); }}
-                activeOpacity={0.75}
-              >
-                <View style={{ alignItems: 'center', backgroundColor: !isDark ? 'rgba(217,119,6,0.18)' : C.accentBg, borderRadius: 18, height: 40, justifyContent: 'center', width: 40 }}>
-                  <Ionicons name="sunny" size={20} color={!isDark ? '#D97706' : C.text3} />
-                </View>
-                <Text style={{ color: !isDark ? '#D97706' : C.text2, fontSize: 13, fontFamily: 'DMSans_700Bold' }}>Light</Text>
-                {!isDark && (
-                  <View style={{ alignItems: 'center', backgroundColor: '#D97706', borderRadius: 7, height: 14, justifyContent: 'center', position: 'absolute', right: 8, top: 8, width: 14 }}>
-                    <Ionicons name="checkmark" size={9} color="#fff" />
-                  </View>
-                )}
-              </TouchableOpacity>
-              {/* Dark */}
-              <TouchableOpacity
-                style={{ alignItems: 'center', backgroundColor: isDark ? C.purpleBg : C.cardInner, borderColor: isDark ? C.purple : C.border, borderRadius: 14, borderWidth: isDark ? 2 : 1, flex: 1, gap: 8, paddingVertical: 14, position: 'relative' }}
-                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); if (!isDark) toggleTheme(); }}
-                activeOpacity={0.75}
-              >
-                <View style={{ alignItems: 'center', backgroundColor: isDark ? C.purpleBg : C.accentBg, borderRadius: 18, height: 40, justifyContent: 'center', width: 40 }}>
-                  <Ionicons name="moon" size={18} color={isDark ? C.purple : C.text3} />
-                </View>
-                <Text style={{ color: isDark ? C.purple : C.text2, fontSize: 13, fontFamily: 'DMSans_700Bold' }}>Dark</Text>
-                {isDark && (
-                  <View style={{ alignItems: 'center', backgroundColor: C.purple, borderRadius: 7, height: 14, justifyContent: 'center', position: 'absolute', right: 8, top: 8, width: 14 }}>
-                    <Ionicons name="checkmark" size={9} color="#fff" />
-                  </View>
-                )}
-              </TouchableOpacity>
-            </View>
+        {/* Theme: System / Light / Dark. System follows the device setting. */}
+        <Section
+          title="Appearance"
+          footnote={preference === 'system' ? `Matches your device. Currently ${isDark ? 'dark' : 'light'}.` : `Always ${preference}.`}
+        >
+          <View style={{ padding: S.xxs }}>
+            <Segmented
+              value={preference}
+              onChange={(key) => { Haptics.selectionAsync(); setPreference(key); }}
+              options={THEME_OPTIONS.map((opt) => ({ value: opt.key, label: opt.label }))}
+            />
           </View>
-        </SettingsCard>
+        </Section>
 
-        {/* ── Preferences ── */}
-        <SectionLabel text="Preferences" C={C} />
-        <SettingsCard C={C}>
+        <Section title="General">
           <Row
-            C={C}
-            icon="cash"
-            iconColor={C.income}
-            iconBg={C.incomeBg}
+            icon="cash-outline"
             label="Currency"
-            sublabel={`${currencyInfo.name} · ${formatMoney(CURRENCY_PREVIEW_AMOUNT)}`}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setShowCurrencyPicker(true); }}
-            right={
-              <View style={{ alignItems: 'center', flexDirection: 'row', gap: 6 }}>
-                <View style={{ alignItems: 'center', backgroundColor: C.accentBg, borderColor: C.accentBorder, borderRadius: 10, borderWidth: 1, flexDirection: 'row', gap: 5, paddingHorizontal: 10, paddingVertical: 5 }}>
-                  <Text style={{ color: C.text1, fontSize: 13, fontFamily: 'DMSans_900Black' }}>{currencySymbol}</Text>
-                  <Text style={{ color: C.text2, fontSize: 12, fontFamily: 'DMSans_700Bold' }}>{currencyCode}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color={C.text3} />
-              </View>
-            }
+            sublabel={`${currencyInfo.name}, ${formatMoney(CURRENCY_PREVIEW_AMOUNT)}`}
+            value={`${currencySymbol} ${currencyCode}`}
+            onPress={() => { Haptics.selectionAsync(); setShowCurrencyPicker(true); }}
+          />
+          <SwitchRow
+            icon="notifications-outline"
+            label="Day in review"
+            sublabel="A spending summary every day at 9 PM"
+            value={notifEnabled}
+            onValueChange={handleNotifToggle}
           />
           <Row
-            C={C}
-            icon="notifications"
-            iconColor={C.amber}
-            iconBg={C.amberBg}
-            label="Day in Review"
-            sublabel="Daily 9 PM spending summary"
-            right={
-              <Switch
-                value={notifEnabled}
-                onValueChange={handleNotifToggle}
-                trackColor={{ false: C.border, true: C.amber }}
-                thumbColor="#fff"
-              />
-            }
-          />
-          <Row
-            C={C}
-            icon="lock-closed"
-            iconColor={C.purple}
-            iconBg={C.purpleBg}
-            label="PIN & Biometric Lock"
-            sublabel="Require auth to open app"
-            right={
-              <Switch
-                value={pinEnabled}
-                onValueChange={handlePinToggle}
-                trackColor={{ false: C.border, true: C.purple }}
-                thumbColor="#fff"
-              />
-            }
-          />
-          <Row
-            C={C}
-            icon="eye-off"
-            iconColor="#60A5FA"
-            iconBg="rgba(96,165,250,0.12)"
-            label="Hide Balance"
-            sublabel="Mask amounts on Home with eye toggle"
-            right={
-              <Switch
-                value={hideBalanceEnabled}
-                onValueChange={handleHideBalanceToggle}
-                trackColor={{ false: C.border, true: '#60A5FA' }}
-                thumbColor="#fff"
-              />
-            }
-          />
-          <Row
-            C={C}
-            icon="warning"
-            iconColor="#F97316"
-            iconBg="rgba(249,115,22,0.12)"
-            label="Daily Spending Limit"
-            sublabel={dailySpendLimit > 0 ? `Alert at ${formatMoney(dailySpendLimit, { maximumFractionDigits: 'auto' })} / day` : 'Disabled'}
-            showSep={pinEnabled}
+            icon="speedometer-outline"
+            label="Daily spending limit"
+            sublabel="Alerts you when a day's spending goes over it"
+            value={dailySpendLimit > 0 ? formatMoney(dailySpendLimit, { maximumFractionDigits: 'auto' }) : 'Off'}
+            showSep={false}
             onPress={() => { setDailyLimitInput(dailySpendLimit > 0 ? String(dailySpendLimit) : ''); setShowDailyLimitModal(true); }}
-            right={<Ionicons name="chevron-forward" size={16} color={C.text3} />}
+          />
+        </Section>
+
+        <Section title="Security">
+          <SwitchRow
+            icon="lock-closed-outline"
+            label="App lock"
+            sublabel="Ask for your PIN or fingerprint to open the app"
+            value={pinEnabled}
+            onValueChange={handlePinToggle}
           />
           {pinEnabled && (
             <Row
-              C={C}
-              icon="key"
-              iconColor={C.purple}
-              iconBg={C.purpleBg}
+              icon="keypad-outline"
               label="Change PIN"
-              sublabel="Update your 4-digit unlock PIN"
-              showSep={false}
-              onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setShowChangePin(true); }}
-              right={<Ionicons name="chevron-forward" size={16} color={C.text3} />}
+              onPress={() => { Haptics.selectionAsync(); setShowChangePin(true); }}
             />
           )}
-        </SettingsCard>
-
-        {/* ── Data & Privacy ── */}
-        <SectionLabel text="Data & Privacy" C={C} />
-        <SettingsCard C={C}>
-          <Row
-            C={C}
-            icon="phone-portrait"
-            iconColor={C.income}
-            iconBg={C.incomeBg}
-            label="Storage"
-            right={<Text style={{ color: C.text3, fontSize: 13, fontFamily: 'DMSans_600SemiBold' }}>On-device only</Text>}
+          <SwitchRow
+            icon="eye-off-outline"
+            label="Hide balance"
+            sublabel="Adds an eye button on Home to mask amounts"
+            value={hideBalanceEnabled}
+            onValueChange={handleHideBalanceToggle}
           />
           <Row
-            C={C}
-            icon="cloud-offline"
-            iconColor={C.blue}
-            iconBg={C.blueBg}
-            label="Works offline"
-            right={<Text style={{ color: C.text3, fontSize: 13, fontFamily: 'DMSans_600SemiBold' }}>Always</Text>}
-          />
-          <Row
-            C={C}
-            icon="eye-off"
-            iconColor={C.purple}
-            iconBg={C.purpleBg}
-            label="Data sharing"
-            right={<Text style={{ color: C.income, fontSize: 13, fontFamily: 'DMSans_700Bold' }}>Never</Text>}
-          />
-          <Row
-            C={C}
-            icon="shield-checkmark-outline"
-            iconColor="#34D399"
-            iconBg="rgba(52,211,153,0.12)"
-            label="Screenshot Protection"
-            sublabel="Screenshots are disabled to protect your data"
-            right={
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: 'rgba(52,211,153,0.12)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 }}>
-                <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#34D399' }} />
-                <Text style={{ color: '#34D399', fontSize: 12, fontFamily: 'DMSans_700Bold' }}>Active</Text>
-              </View>
-            }
-          />
-          <Row
-            C={C}
-            icon="cloud-upload-outline"
-            iconColor="#60A5FA"
-            iconBg="rgba(96,165,250,0.12)"
-            label="Backup Data"
-            sublabel={isBackingUp ? 'Creating backup…' : lastBackupLabel || 'Save a copy before any update'}
-            onPress={isBackingUp ? undefined : handleBackup}
-            right={
-              isBackingUp
-                ? <Ionicons name="ellipsis-horizontal" size={16} color={C.text3} />
-                : <Ionicons name="chevron-forward" size={16} color={C.text3} />
-            }
-          />
-          <Row
-            C={C}
-            icon="cloud-download-outline"
-            iconColor="#A78BFA"
-            iconBg="rgba(167,139,250,0.12)"
-            label="Restore Data"
-            sublabel="Import from a Thunder Wallet backup file"
+            icon="phone-portrait-outline"
+            label="Screenshot protection"
+            sublabel="Screenshots and screen recording are blocked"
+            value="On"
             showSep={false}
-            onPress={isRestoring ? undefined : handleRestore}
-            right={
-              isRestoring
-                ? <Ionicons name="ellipsis-horizontal" size={16} color={C.text3} />
-                : <Ionicons name="chevron-forward" size={16} color={C.text3} />
-            }
           />
-        </SettingsCard>
+        </Section>
 
-        {/* ── Danger zone ── */}
-        <SectionLabel text="Danger Zone" C={C} />
-        <SettingsCard C={C}>
+        <Section
+          title="Your data"
+          footnote="Everything is stored on this device and works offline. Nothing is shared or sent anywhere."
+        >
           <Row
-            C={C}
-            icon="trash"
-            iconColor="#F87171"
-            iconBg="rgba(248,113,113,0.12)"
-            label="Reset All Data"
-            sublabel="Permanently delete everything"
+            icon="arrow-up-circle-outline"
+            label="Back up"
+            sublabel={isBackingUp ? 'Creating the backup file' : lastBackupLabel || 'Save a copy before you update the app'}
+            busy={isBackingUp}
+            onPress={handleBackup}
+          />
+          <Row
+            icon="arrow-down-circle-outline"
+            label="Restore from backup"
+            sublabel="Replaces your data with a Thunder Wallet backup file"
+            busy={isRestoring}
+            showSep={false}
+            onPress={handleRestore}
+          />
+        </Section>
+
+        <Section>
+          <Row
+            icon="trash-outline"
+            label="Reset all data"
+            sublabel="Deletes every entry, bill, goal and saving"
             destructive
             showSep={false}
             onPress={handleReset}
-            right={<Ionicons name="chevron-forward" size={16} color="#F87171" />}
           />
-        </SettingsCard>
+        </Section>
 
-        {/* ── About ── */}
-        <SectionLabel text="About" C={C} />
-        <SettingsCard C={C}>
+        <Section title="About">
           <Row
-            C={C}
-            icon="heart"
-            iconColor="#F472B6"
-            iconBg="rgba(244,114,182,0.12)"
-            label="Support Thunder Wallet ❤️"
-            sublabel="Optional · Buy Me a Coffee"
-            accessibilityLabel="Support Thunder Wallet"
+            icon="heart-outline"
+            label="Support the project"
+            sublabel="Optional, through Buy Me a Coffee"
+            accessibilityLabel="Support the project"
             accessibilityHint="Opens the support screen"
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setShowSupport(true); }}
-            right={<Ionicons name="chevron-forward" size={16} color={C.text3} />}
+            onPress={() => { Haptics.selectionAsync(); setShowSupport(true); }}
           />
           <Row
-            C={C}
-            icon="refresh"
-            iconColor="#34D399"
-            iconBg="rgba(52,211,153,0.12)"
-            label="Check for Updates"
-            sublabel={checking ? 'Checking…' : `Current: v${Constants.expoConfig?.version ?? '?'}`}
-            onPress={checking ? undefined : handleCheckUpdate}
-            right={
-              checking
-                ? <Ionicons name="ellipsis-horizontal" size={16} color={C.text3} />
-                : <Ionicons name="chevron-forward" size={16} color={C.text3} />
-            }
+            icon="refresh-outline"
+            label="Check for updates"
+            sublabel={checking ? 'Checking GitHub' : `Version ${version}`}
+            busy={checking}
+            onPress={handleCheckUpdate}
           />
           <Row
-            C={C}
-            icon="person-circle"
-            iconColor={C.blue}
-            iconBg={C.blueBg}
+            icon="logo-github"
             label="Built by Tejas Mane"
-            right={
-              <TouchableOpacity onPress={() => Linking.openURL('https://github.com/iamtejas23')} activeOpacity={0.7}>
-                <View style={{ alignItems: 'center', backgroundColor: C.cardInner, borderColor: C.border, borderRadius: 10, borderWidth: 1, flexDirection: 'row', gap: 5, paddingHorizontal: 10, paddingVertical: 5 }}>
-                  <Ionicons name="logo-github" size={13} color={C.text2} />
-                  <Text style={{ color: C.text2, fontSize: 12, fontFamily: 'DMSans_700Bold' }}>GitHub</Text>
-                </View>
-              </TouchableOpacity>
-            }
-          />
-          <Row
-            C={C}
-            icon="shield-checkmark"
-            iconColor={C.income}
-            iconBg={C.incomeBg}
-            label="Privacy first"
-            sublabel="No cloud, no tracking, no ads"
+            sublabel="Source code on GitHub"
+            accessibilityHint="Opens GitHub in your browser"
             showSep={false}
-            right={null}
+            chevron={false}
+            right={<Ionicons name="open-outline" size={16} color={C.text3} />}
+            onPress={() => Linking.openURL('https://github.com/iamtejas23')}
           />
-        </SettingsCard>
+        </Section>
 
-        {/* ── Footer ── */}
-        <Text style={{ color: C.text3, fontSize: 12, textAlign: 'center', lineHeight: 18 }}>
-          Thunder Wallet v{Constants.expoConfig?.version ?? '1.0.62'}{'\n'}Your finances. Your device. Always private.
-        </Text>
-
+        <View style={{ alignItems: 'center', gap: S.xs, marginTop: S.xxl }}>
+          <Image source={require('./assets/logo.png')} style={{ borderRadius: 8, height: 32, width: 32 }} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <Text style={[T.caption, { color: C.text2, textAlign: 'center' }]}>
+            Thunder Wallet {version}{'\n'}Free, with no ads or tracking.
+          </Text>
+        </View>
       </ScrollView>
 
       <CurrencyPickerModal
@@ -737,7 +605,6 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
         onClose={() => setShowCurrencyPicker(false)}
         selected={currencyCode}
         onSelect={handleSelectCurrency}
-        C={C}
       />
 
       <UpdateModal
@@ -749,45 +616,24 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
 
       <SupportModal visible={showSupport} onClose={() => setShowSupport(false)} />
 
-      {/* ── Daily Limit Modal ── */}
-      <Modal visible={showDailyLimitModal} transparent animationType="fade" onRequestClose={() => setShowDailyLimitModal(false)}>
-        <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center' }} activeOpacity={1} onPress={() => setShowDailyLimitModal(false)}>
-          <TouchableOpacity activeOpacity={1} onPress={() => {}}>
-            <View style={{ backgroundColor: C.card, borderRadius: 22, padding: 28, width: 320, borderWidth: 1, borderColor: C.border }}>
-              <Text style={{ color: C.text1, fontSize: 18, fontFamily: 'DMSans_800ExtraBold', marginBottom: 4 }}>Daily Spending Limit</Text>
-              <Text style={{ color: C.text3, fontSize: 13, fontFamily: 'DMSans_400Regular', lineHeight: 19, marginBottom: 20 }}>
-                Get alerted when your daily expenses exceed this amount. Leave blank to disable.
-              </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.cardInner, borderRadius: 12, borderWidth: 1, borderColor: C.border, paddingHorizontal: 14, paddingVertical: 10, marginBottom: 20 }}>
-                <Text style={{ color: '#F97316', fontSize: 22, fontFamily: 'DMSans_900Black', marginRight: 6 }}>{currencySymbol}</Text>
-                <TextInput
-                  style={{ flex: 1, color: C.text1, fontSize: 26, fontFamily: 'DMSans_900Black' }}
-                  value={dailyLimitInput}
-                  onChangeText={setDailyLimitInput}
-                  keyboardType="number-pad"
-                  placeholder="0"
-                  placeholderTextColor={C.text3}
-                  autoFocus
-                />
-              </View>
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <TouchableOpacity
-                  style={{ flex: 1, padding: 14, borderRadius: 12, backgroundColor: C.cardInner, borderWidth: 1, borderColor: C.border, alignItems: 'center' }}
-                  onPress={() => setShowDailyLimitModal(false)}
-                >
-                  <Text style={{ color: C.text2, fontFamily: 'DMSans_700Bold', fontSize: 15 }}>Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={{ flex: 1, padding: 14, borderRadius: 12, backgroundColor: '#F97316', alignItems: 'center' }}
-                  onPress={handleSaveDailyLimit}
-                >
-                  <Text style={{ color: '#fff', fontFamily: 'DMSans_800ExtraBold', fontSize: 15 }}>Save</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
+      <Sheet
+        visible={showDailyLimitModal}
+        onClose={() => setShowDailyLimitModal(false)}
+        title="Daily spending limit"
+        subtitle="You get an alert when a day's expenses go over this amount. Leave it blank to turn the limit off."
+      >
+        <Input
+          large
+          prefix={currencySymbol}
+          value={dailyLimitInput}
+          onChangeText={setDailyLimitInput}
+          keyboardType="number-pad"
+          placeholder="0"
+          autoFocus
+          accessibilityLabel="Daily spending limit"
+        />
+        <Button label="Save" onPress={handleSaveDailyLimit} style={{ marginTop: S.lg }} />
+      </Sheet>
     </SafeAreaView>
   );
 };

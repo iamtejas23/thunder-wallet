@@ -3,7 +3,6 @@ import {
   Alert,
   Animated,
   AppState,
-  Easing,
   FlatList,
   Image,
   KeyboardAvoidingView,
@@ -25,7 +24,13 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 import MeshBackground from './MeshBackground';
-import { useTheme } from './ThemeContext';
+import Reanimated, { FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
+import Money from './Money';
+import PressableScale from './PressableScale';
+import { Button, FieldLabel, Input, Segmented, Sheet } from './Sheet';
+import { T } from './Typography';
+import { HIT, MOTION, R, S, elevation, hitSlop } from './Tokens';
+import { alpha, darkColors, useTheme } from './ThemeContext';
 import { loadWalletData, WALLET_KEY_LABELS } from './WalletStorage';
 import { formatMoney, getCurrencySymbol, hasFraction, money, moneyCompact, parseAmount, useCurrency } from './CurrencyContext';
 import SettingsScreen from './SettingsScreen';
@@ -52,7 +57,6 @@ const SAVINGS_KEY = 'savings_v1';
 const HIDE_BALANCE_KEY = 'hideBalanceFeature';
 const DAILY_LIMIT_KEY = 'dailySpendLimit';
 const DEFAULT_MONTHLY_BUDGET = 30000;
-const CHART_COLORS = ['#F87171', '#60A5FA', '#FCD34D', '#34D399', '#A78BFA', '#FB923C'];
 
 const GOAL_PRESETS = [
   { icon: 'phone-portrait', color: '#60A5FA', label: 'Phone' },
@@ -97,7 +101,7 @@ const toLocalDate = (value) => {
 };
 
 /** Top categories for charts; folds the rest into "Other" so the donut always closes. */
-const buildCategoryPie = (transactions, { monthOnly = false } = {}) => {
+const buildCategoryPie = (transactions, { monthOnly = false, C = darkColors } = {}) => {
   const now = new Date();
   const cm = now.getMonth();
   const cy = now.getFullYear();
@@ -127,7 +131,7 @@ const buildCategoryPie = (transactions, { monthOnly = false } = {}) => {
     category,
     amount,
     percentage: total ? (amount / total) * 100 : 0,
-    color: category === 'Other' ? '#94A3B8' : CHART_COLORS[i % CHART_COLORS.length],
+    color: category === 'Other' ? C.chartOther : C.chart[i % C.chart.length],
   }));
 
   return { pieData, pieTotal: total };
@@ -200,124 +204,116 @@ function generateSmartInsights(transactions) {
   const dowSpend = {};
   expenses.forEach((t) => { const dow = toLocalDate(t.date).getDay(); dowSpend[dow] = (dowSpend[dow] || 0) + Math.abs(t.amount); });
   const [peakDow] = Object.entries(dowSpend).sort(([, a], [, b]) => b - a);
-  if (peakDow) insights.push({ icon: 'calendar', color: '#60A5FA', title: 'Peak Spending Day', body: `${DAY_NAMES[+peakDow[0]]}s are your biggest spending days. Plan ahead!` });
+  if (peakDow) insights.push({ icon: 'calendar-outline', color: 'blue', title: 'Peak spending day', body: `You spend the most on ${DAY_NAMES[+peakDow[0]]}s.` });
 
   const wEnd = expenses.filter((t) => [0, 6].includes(toLocalDate(t.date).getDay())).reduce((s, t) => s + Math.abs(t.amount), 0);
   const wDay = expenses.filter((t) => ![0, 6].includes(toLocalDate(t.date).getDay())).reduce((s, t) => s + Math.abs(t.amount), 0);
-  if (wEnd > wDay * 0.6) insights.push({ icon: 'sunny', color: '#FB923C', title: 'Weekend Spender', body: 'You spend more on weekends. Consider setting a weekend limit.' });
-  else if (expenses.length > 5) insights.push({ icon: 'briefcase', color: '#A78BFA', title: 'Disciplined Weekends', body: 'Great job — your weekend spending stays controlled.' });
+  if (wEnd > wDay * 0.6) insights.push({ icon: 'sunny-outline', color: 'amber', title: 'Weekend spending', body: 'Weekends take a large share of your spending. A weekend limit could help.' });
+  else if (expenses.length > 5) insights.push({ icon: 'briefcase-outline', color: 'purple', title: 'Steady weekends', body: 'Weekend spending stays in line with the rest of the week.' });
 
   if (expenses.length >= 3) {
     const avg = expenses.reduce((s, t) => s + Math.abs(t.amount), 0) / expenses.length;
-    insights.push({ icon: 'receipt', color: '#34D399', title: 'Avg Transaction', body: `Your average expense is ${currency.format(avg)} per transaction.` });
+    insights.push({ icon: 'receipt-outline', color: 'income', title: 'Average expense', body: `${currency.format(avg)} per entry.` });
   }
 
   const incomeRatio = transactions.filter((t) => t.amount >= 0).length / transactions.length;
-  if (incomeRatio < 0.15 && transactions.length >= 8) insights.push({ icon: 'alert-circle', color: '#FCD34D', title: 'Add Income Entries', body: 'Most entries are expenses. Log your income for accurate balance tracking.' });
+  if (incomeRatio < 0.15 && transactions.length >= 8) insights.push({ icon: 'alert-circle-outline', color: 'amber', title: 'Add income entries', body: 'Most entries are expenses. Record income to keep your balance accurate.' });
 
   return insights.slice(0, 4);
 }
 
-// ─── Confetti Overlay ─────────────────────────────────────────────────────────
-function ConfettiOverlay({ visible, goalName, onDismiss }) {
-  const particles = useRef(
-    Array.from({ length: 22 }, (_, i) => ({
-      x: new Animated.Value(0.1 + Math.random() * 0.8),
-      y: new Animated.Value(-0.1),
-      opacity: new Animated.Value(1),
-      rotate: new Animated.Value(0),
-      color: CHART_COLORS[i % CHART_COLORS.length],
-      size: 8 + Math.random() * 8,
-    }))
-  ).current;
-
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.6)).current;
-
-  useEffect(() => {
-    if (!visible) return;
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    Animated.parallel([
-      Animated.spring(fadeAnim, { toValue: 1, useNativeDriver: true, bounciness: 10 }),
-      Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, bounciness: 12 }),
-    ]).start();
-
-    particles.forEach((p) => {
-      p.y.setValue(-0.1);
-      p.opacity.setValue(1);
-      p.rotate.setValue(0);
-      Animated.parallel([
-        Animated.timing(p.y, { toValue: 1.1, duration: 1800 + Math.random() * 800, useNativeDriver: false }),
-        Animated.timing(p.rotate, { toValue: 1, duration: 1800 + Math.random() * 800, useNativeDriver: false }),
-        Animated.sequence([
-          Animated.delay(1200),
-          Animated.timing(p.opacity, { toValue: 0, duration: 600, useNativeDriver: false }),
-        ]),
-      ]).start();
-    });
-  }, [visible]);
-
-  if (!visible) return null;
-
+// ─── Shared building blocks ───────────────────────────────────────────────────
+// Grouped list: one surface, rows separated by inset hairlines. Cards are kept
+// for real objects (the balance card); list-like content uses this.
+function Group({ children, style }) {
+  const { C } = useTheme();
   return (
-    <Modal transparent animationType="fade" visible={visible} onRequestClose={onDismiss}>
-      <View style={confettiStyles.overlay}>
-        {particles.map((p, i) => (
-          <Animated.View
-            key={i}
-            style={{
-              position: 'absolute',
-              left: p.x.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
-              top: p.y.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
-              opacity: p.opacity,
-              width: p.size,
-              height: p.size,
-              borderRadius: p.size / 4,
-              backgroundColor: p.color,
-              transform: [{ rotate: p.rotate.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '720deg'] }) }],
-            }}
-          />
-        ))}
-        <Animated.View style={[confettiStyles.card, { opacity: fadeAnim, transform: [{ scale: scaleAnim }] }]}>
-          <Text style={confettiStyles.trophy}>🏆</Text>
-          <Text style={confettiStyles.heading}>Goal Reached!</Text>
-          <Text style={confettiStyles.goalName}>{goalName}</Text>
-          <Text style={confettiStyles.sub}>Incredible discipline. You earned this.</Text>
-          <TouchableOpacity style={confettiStyles.btn} onPress={onDismiss}>
-            <Text style={confettiStyles.btnText}>Celebrate 🎉</Text>
-          </TouchableOpacity>
-        </Animated.View>
-      </View>
-    </Modal>
+    <View style={[{ backgroundColor: C.card, borderColor: C.border, borderRadius: R.md, borderWidth: StyleSheet.hairlineWidth }, elevation(C), style]}>
+      {children}
+    </View>
   );
 }
 
-const confettiStyles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', alignItems: 'center', justifyContent: 'center' },
-  card: { backgroundColor: '#111827', borderRadius: 28, borderWidth: 1, borderColor: 'rgba(255,215,0,0.3)', padding: 32, alignItems: 'center', marginHorizontal: 32, gap: 8 },
-  trophy: { fontSize: 64 },
-  heading: { color: '#F9FAFB', fontSize: 28, fontFamily: 'DMSans_900Black', letterSpacing: -0.5 },
-  goalName: { color: '#FCD34D', fontSize: 18, fontFamily: 'DMSans_800ExtraBold', textAlign: 'center' },
-  sub: { color: 'rgba(249,250,251,0.5)', fontSize: 14, textAlign: 'center', marginTop: 4 },
-  btn: { backgroundColor: '#FCD34D', borderRadius: 14, paddingHorizontal: 32, paddingVertical: 14, marginTop: 16 },
-  btnText: { color: '#000', fontSize: 16, fontFamily: 'DMSans_900Black' },
-});
+function Divider({ inset = S.md }) {
+  const { C } = useTheme();
+  return <View style={{ backgroundColor: C.divider, height: StyleSheet.hairlineWidth, marginLeft: inset }} />;
+}
 
-// ─── Animated Balance Number ──────────────────────────────────────────────────
-function AnimatedBalance({ value, color, fontSize = 38 }) {
-  const animVal = useRef(new Animated.Value(value)).current;
-  const [displayed, setDisplayed] = useState(value);
+// Section title with optional text actions on the right.
+function SectionHeader({ title, actions = [] }) {
+  const { C } = useTheme();
+  return (
+    <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: S.xs, marginTop: S.xxl, minHeight: HIT }}>
+      <Text accessibilityRole="header" style={[T.headline, { color: C.text1 }]}>{title}</Text>
+      <View style={{ flexDirection: 'row', gap: S.xs }}>
+        {actions.map((a) => (
+          <TextAction key={a.label} label={a.label} onPress={a.onPress} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function TextAction({ label, onPress, color, accessibilityLabel }) {
+  const { C } = useTheme();
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || label}
+      onPress={onPress}
+      activeOpacity={0.6}
+      hitSlop={hitSlop}
+      style={{ justifyContent: 'center', minHeight: HIT, paddingHorizontal: S.xxs }}
+    >
+      <Text style={[T.bodyStrong, { color: color || C.accent }]}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+// Thin progress bar: 4pt, rounded ends, no glow.
+function Bar({ percent, color }) {
+  const { C } = useTheme();
+  return (
+    <View style={{ backgroundColor: C.cardInner, borderRadius: 2, height: 4, overflow: 'hidden' }}>
+      <View style={{ backgroundColor: color, borderRadius: 2, height: 4, width: `${Math.max(0, Math.min(percent, 100))}%` }} />
+    </View>
+  );
+}
+
+// ─── Goal reached (calm confirmation, replaces the confetti modal) ─────────────
+function GoalReachedToast({ goal, onDismiss }) {
+  const { C } = useTheme();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    const id = animVal.addListener(({ value: v }) => setDisplayed(v));
-    Animated.timing(animVal, { toValue: value, duration: 600, useNativeDriver: false }).start();
-    return () => animVal.removeListener(id);
-  }, [value]);
+    if (!goal) return undefined;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const t = setTimeout(onDismiss, 6000);
+    return () => clearTimeout(t);
+  }, [goal, onDismiss]);
 
-  // Whole-unit balances stay clean; balances with cents keep 2 decimals throughout
-  // the animation so the digits don't jump at the end.
-  const formatted = formatMoney(displayed, { maximumFractionDigits: hasFraction(value) ? 2 : 0 });
-  return <Text style={{ color, fontSize, fontFamily: 'DMSans_900Black', letterSpacing: -0.5 }}>{formatted}</Text>;
+  if (!goal) return null;
+  return (
+    <Reanimated.View
+      entering={reduceMotion ? undefined : FadeInDown.duration(MOTION.sheetIn)}
+      exiting={reduceMotion ? undefined : FadeOut.duration(MOTION.sheetOut)}
+      accessibilityLiveRegion="polite"
+      style={{ bottom: TAB_BAR_HEIGHT + insets.bottom + S.sm, left: S.gutter, position: 'absolute', right: S.gutter }}
+    >
+      <Pressable
+        onPress={onDismiss}
+        accessibilityRole="button"
+        accessibilityHint="Dismisses this message"
+        style={[{ alignItems: 'center', backgroundColor: C.sheet, borderColor: C.border, borderRadius: R.md, borderWidth: StyleSheet.hairlineWidth, flexDirection: 'row', gap: S.sm, minHeight: 56, paddingHorizontal: S.md, paddingVertical: S.sm }, elevation(C, 2)]}
+      >
+        <Ionicons name="checkmark-circle" size={20} color={C.income} />
+        <Text style={[T.body, { color: C.text1, flex: 1 }]}>
+          Goal reached. {currency.format(goal.target)} saved for {goal.name}.
+        </Text>
+      </Pressable>
+    </Reanimated.View>
+  );
 }
 
 // ─── AppHeader ────────────────────────────────────────────────────────────────
@@ -325,29 +321,27 @@ function AppHeader({ onSettingsPress }) {
   const { C } = useTheme();
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ backgroundColor: C.cardInner, borderRadius: 14, padding: 2 }}>
-          <Image source={require('./assets/logo.png')} style={{ borderRadius: 12, height: 42, width: 42 }} />
-        </View>
-        <View>
-          <Text style={{ color: C.text1, fontSize: 20, fontFamily: 'DMSans_900Black' }}>Thunder Wallet</Text>
-          <Text style={{ color: C.text2, fontSize: 12, marginTop: 2 }}>Know where your money goes.</Text>
-        </View>
+    <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: S.md, minHeight: HIT }}>
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: S.sm }}>
+        <Image source={require('./assets/logo.png')} style={{ borderRadius: R.sm, height: 28, width: 28 }} accessibilityIgnoresInvertColors />
+        <Text style={[T.headline, { color: C.text1 }]}>Thunder Wallet</Text>
       </View>
       <TouchableOpacity
         onPress={onSettingsPress}
-        style={{ backgroundColor: C.cardInner, borderRadius: 12, padding: 10, borderWidth: 1, borderColor: C.border }}
-        activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel="Settings"
+        style={{ alignItems: 'center', height: HIT, justifyContent: 'center', marginRight: -S.xs, width: HIT }}
+        activeOpacity={0.6}
       >
-        <Ionicons name="settings-outline" size={20} color={C.text2} />
+        <Ionicons name="settings-outline" size={22} color={C.text2} />
       </TouchableOpacity>
     </View>
   );
 }
 
-// ─── Goal Card ────────────────────────────────────────────────────────────────
-function GoalCard({ goal, onDelete, C }) {
+// ─── Goal row ─────────────────────────────────────────────────────────────────
+function GoalRow({ goal, onDelete }) {
+  const { C } = useTheme();
   const progress = Math.min((goal.savedAmount / goal.target) * 100, 100);
   const isComplete = progress >= 100;
   const daysLeft = goal.deadline
@@ -355,35 +349,27 @@ function GoalCard({ goal, onDelete, C }) {
     : null;
 
   return (
-    <View style={{ backgroundColor: C.cardInner, borderColor: isComplete ? `${goal.color}50` : C.border, borderRadius: 14, borderWidth: 1, flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12, marginBottom: 10 }}>
-      <View style={{ alignItems: 'center', backgroundColor: `${goal.color}18`, borderRadius: 14, height: 46, justifyContent: 'center', width: 46 }}>
-        <Ionicons name={isComplete ? 'trophy' : goal.icon} size={22} color={goal.color} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-          <Text style={{ color: C.text1, fontSize: 14, fontFamily: 'DMSans_800ExtraBold' }} numberOfLines={1}>{goal.name}</Text>
-          {isComplete && (
-            <View style={{ backgroundColor: `${C.income}20`, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 }}>
-              <Text style={{ color: C.income, fontSize: 11, fontFamily: 'DMSans_800ExtraBold' }}>Goal Reached! 🎉</Text>
-            </View>
-          )}
-        </View>
-        <View style={{ backgroundColor: C.bg, borderRadius: 6, height: 7, overflow: 'hidden', marginBottom: 6 }}>
-          <View style={{ backgroundColor: isComplete ? C.income : goal.color, borderRadius: 6, height: 7, width: `${progress}%` }} />
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ color: C.text2, fontSize: 11, fontFamily: 'DMSans_600SemiBold' }}>
-            {compactCurrency.format(Math.min(goal.savedAmount, goal.target))} / {compactCurrency.format(goal.target)} · {Math.round(progress)}%
+    <View style={{ flexDirection: 'row', gap: S.sm, paddingLeft: S.md, paddingVertical: S.sm }}>
+      <Ionicons name={goal.icon || 'flag-outline'} size={20} color={C.text2} style={{ marginTop: 1 }} />
+      <View style={{ flex: 1, gap: S.xs }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: S.xs }}>
+          <Text style={[T.bodyStrong, { color: C.text1, flexShrink: 1 }]} numberOfLines={1}>{goal.name}</Text>
+          <Text style={[T.caption, { color: isComplete ? C.income : daysLeft !== null && daysLeft < 7 ? C.expense : C.text3 }]}>
+            {isComplete ? 'Reached' : daysLeft === null ? '' : daysLeft === 0 ? 'Due today' : `${daysLeft} days left`}
           </Text>
-          {daysLeft !== null && (
-            <Text style={{ color: daysLeft < 7 ? C.expense : C.text3, fontSize: 11, fontFamily: 'DMSans_700Bold' }}>
-              {daysLeft === 0 ? 'Due today' : `${daysLeft}d left`}
-            </Text>
-          )}
         </View>
+        <Bar percent={progress} color={isComplete ? C.income : C.accentFill} />
+        <Text style={[T.caption, { color: C.text2, fontVariant: ['tabular-nums'] }]}>
+          {compactCurrency.format(Math.min(goal.savedAmount, goal.target))} of {compactCurrency.format(goal.target)} · {Math.round(progress)}%
+        </Text>
       </View>
-      <TouchableOpacity onPress={() => onDelete(goal.id)} style={{ padding: 4 }}>
-        <Ionicons name="close-circle" size={18} color={C.text3} />
+      <TouchableOpacity
+        onPress={() => onDelete(goal.id)}
+        accessibilityRole="button"
+        accessibilityLabel={`Remove goal ${goal.name}`}
+        style={{ alignItems: 'center', height: HIT, justifyContent: 'center', width: HIT }}
+      >
+        <Ionicons name="close" size={18} color={C.text3} />
       </TouchableOpacity>
     </View>
   );
@@ -419,60 +405,54 @@ function AddGoalModal({ visible, onClose, onAdd }) {
     onClose();
   };
 
+  const close = () => { reset(); onClose(); };
   return (
-    <Modal animationType="slide" transparent visible={visible} onRequestClose={() => { reset(); onClose(); }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.72)' }} onPress={() => { reset(); onClose(); }} />
-        <View style={{ backgroundColor: C.card, borderTopColor: C.border, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, padding: 20, paddingBottom: 36 }}>
-          <View style={{ alignSelf: 'center', backgroundColor: C.border, borderRadius: 3, height: 4, marginBottom: 16, width: 40 }} />
-          <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>New Goal</Text>
-          <Text style={{ color: C.text1, fontSize: 22, fontFamily: 'DMSans_900Black', marginBottom: 20, marginTop: 2 }}>Add Savings Goal</Text>
-
-          <Text style={{ color: C.text2, fontSize: 11, fontFamily: 'DMSans_700Bold', marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.6 }}>Icon & Color</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 14 }}>
-            {GOAL_PRESETS.map((p, i) => (
-              <TouchableOpacity key={i} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setSelectedPreset(i); }} style={{ alignItems: 'center', gap: 4 }}>
-                <View style={{ alignItems: 'center', backgroundColor: selectedPreset === i ? `${p.color}25` : C.cardInner, borderColor: selectedPreset === i ? p.color : C.border, borderRadius: 14, borderWidth: selectedPreset === i ? 2 : 1, height: 52, justifyContent: 'center', width: 52 }}>
-                  <Ionicons name={p.icon} size={24} color={selectedPreset === i ? p.color : C.text2} />
+    <Sheet visible={visible} onClose={close} title="New goal">
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <FieldLabel>Icon</FieldLabel>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: S.xs, paddingBottom: S.md }}>
+          {GOAL_PRESETS.map((p, i) => {
+            const active = selectedPreset === i;
+            return (
+              <TouchableOpacity
+                key={p.label}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: active }}
+                accessibilityLabel={p.label}
+                onPress={() => { Haptics.selectionAsync(); setSelectedPreset(i); }}
+                style={{ alignItems: 'center', gap: S.xxs, width: 56 }}
+              >
+                <View style={{ alignItems: 'center', backgroundColor: active ? C.accentBg : C.cardInner, borderColor: active ? C.accentBorder : C.border, borderRadius: R.md, borderWidth: StyleSheet.hairlineWidth, height: 48, justifyContent: 'center', width: 48 }}>
+                  <Ionicons name={p.icon} size={22} color={active ? C.accent : C.text2} />
                 </View>
-                <Text style={{ color: selectedPreset === i ? p.color : C.text3, fontSize: 10, fontFamily: 'DMSans_700Bold' }}>{p.label}</Text>
+                <Text style={[T.label, { color: active ? C.text1 : C.text3 }]}>{p.label}</Text>
               </TouchableOpacity>
-            ))}
-          </ScrollView>
+            );
+          })}
+        </ScrollView>
 
-          <Text style={{ color: C.text2, fontSize: 11, fontFamily: 'DMSans_700Bold', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.6 }}>Goal Name</Text>
-          <TextInput style={{ backgroundColor: C.cardInner, borderColor: C.border, borderRadius: 12, borderWidth: 1, color: C.text1, fontSize: 15, marginBottom: 14, minHeight: 48, paddingHorizontal: 14 }} placeholder="e.g. New iPhone, Goa Trip…" placeholderTextColor={C.text3} value={name} onChangeText={setName} />
+        <FieldLabel>Name</FieldLabel>
+        <Input placeholder="New phone, a trip" value={name} onChangeText={setName} accessibilityLabel="Goal name" />
 
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: C.text2, fontSize: 11, fontFamily: 'DMSans_700Bold', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.6 }}>Target Amount</Text>
-              <View style={{ alignItems: 'center', backgroundColor: C.cardInner, borderColor: `${GOAL_PRESETS[selectedPreset].color}40`, borderRadius: 12, borderWidth: 2, flexDirection: 'row', minHeight: 50, paddingHorizontal: 12 }}>
-                <Text style={{ color: GOAL_PRESETS[selectedPreset].color, fontSize: 18, fontFamily: 'DMSans_900Black', marginRight: 6 }}>{getCurrencySymbol()}</Text>
-                <TextInput style={{ color: C.text1, flex: 1, fontSize: 18, fontFamily: 'DMSans_800ExtraBold' }} placeholder="0" placeholderTextColor={C.text3} keyboardType="decimal-pad" value={target} onChangeText={setTarget} />
-              </View>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: C.text2, fontSize: 11, fontFamily: 'DMSans_700Bold', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.6 }}>Already Saved</Text>
-              <View style={{ alignItems: 'center', backgroundColor: C.cardInner, borderColor: C.border, borderRadius: 12, borderWidth: 1, flexDirection: 'row', minHeight: 50, paddingHorizontal: 12 }}>
-                <Text style={{ color: C.text3, fontSize: 18, fontFamily: 'DMSans_900Black', marginRight: 6 }}>{getCurrencySymbol()}</Text>
-                <TextInput style={{ color: C.text1, flex: 1, fontSize: 18, fontFamily: 'DMSans_800ExtraBold' }} placeholder="0" placeholderTextColor={C.text3} keyboardType="decimal-pad" value={savedAmount} onChangeText={setSavedAmount} />
-              </View>
-            </View>
+        <View style={{ flexDirection: 'row', gap: S.sm, marginTop: S.md }}>
+          <View style={{ flex: 1 }}>
+            <FieldLabel>Target</FieldLabel>
+            <Input prefix={getCurrencySymbol()} placeholder="0" keyboardType="decimal-pad" value={target} onChangeText={setTarget} accessibilityLabel="Target amount" />
           </View>
-
-          <Text style={{ color: C.text2, fontSize: 11, fontFamily: 'DMSans_700Bold', marginTop: 14, marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.6 }}>Deadline (optional)</Text>
-          <TextInput style={{ backgroundColor: C.cardInner, borderColor: C.border, borderRadius: 12, borderWidth: 1, color: C.text1, fontSize: 14, minHeight: 48, paddingHorizontal: 12 }} placeholder="DD/MM/YYYY" placeholderTextColor={C.text3} value={deadline} onChangeText={setDeadline} />
-
-          <TouchableOpacity
-            style={{ alignItems: 'center', backgroundColor: GOAL_PRESETS[selectedPreset].color, borderRadius: 14, flexDirection: 'row', gap: 8, justifyContent: 'center', marginTop: 20, minHeight: 54, shadowColor: GOAL_PRESETS[selectedPreset].color, shadowOffset: { height: 8, width: 0 }, shadowOpacity: 0.35, shadowRadius: 14, elevation: 6 }}
-            onPress={handleAdd}
-          >
-            <Ionicons name="trophy" size={20} color="#000" />
-            <Text style={{ color: '#000', fontSize: 16, fontFamily: 'DMSans_900Black' }}>Create Goal</Text>
-          </TouchableOpacity>
+          <View style={{ flex: 1 }}>
+            <FieldLabel>Already saved</FieldLabel>
+            <Input prefix={getCurrencySymbol()} placeholder="0" keyboardType="decimal-pad" value={savedAmount} onChangeText={setSavedAmount} accessibilityLabel="Amount already saved" />
+          </View>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+
+        <View style={{ marginTop: S.md }}>
+          <FieldLabel>Deadline (optional)</FieldLabel>
+          <Input placeholder="DD/MM/YYYY" value={deadline} onChangeText={setDeadline} accessibilityLabel="Deadline, day month year" />
+        </View>
+
+        <Button label="Create goal" onPress={handleAdd} style={{ marginTop: S.xl }} />
+      </ScrollView>
+    </Sheet>
   );
 }
 
@@ -483,7 +463,6 @@ function AddSavingsModal({ visible, type, onClose, onSave }) {
   const [note, setNote] = useState('');
 
   const isDeposit = type === 'deposit';
-  const accentColor = isDeposit ? '#34D399' : '#F87171';
 
   const reset = () => { setAmount(''); setNote(''); };
 
@@ -496,54 +475,24 @@ function AddSavingsModal({ visible, type, onClose, onSave }) {
     onClose();
   };
 
+  const close = () => { reset(); onClose(); };
   return (
-    <Modal animationType="slide" transparent visible={visible} onRequestClose={() => { reset(); onClose(); }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.72)' }} onPress={() => { reset(); onClose(); }} />
-        <View style={{ backgroundColor: C.card, borderTopColor: C.border, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, padding: 20, paddingBottom: 36 }}>
-          <View style={{ alignSelf: 'center', backgroundColor: C.border, borderRadius: 3, height: 4, marginBottom: 16, width: 40 }} />
-          <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>
-            {isDeposit ? 'Add Savings' : 'Withdraw Savings'}
-          </Text>
-          <Text style={{ color: C.text1, fontSize: 22, fontFamily: 'DMSans_900Black', marginBottom: 20, marginTop: 2 }}>
-            {isDeposit ? 'Deposit to Savings' : 'Withdraw from Savings'}
-          </Text>
+    <Sheet visible={visible} onClose={close} title={isDeposit ? 'Deposit to savings' : 'Withdraw from savings'}>
+      <FieldLabel>Amount</FieldLabel>
+      <Input large prefix={getCurrencySymbol()} placeholder="0" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} autoFocus accessibilityLabel="Amount" />
 
-          <Text style={{ color: C.text2, fontSize: 11, fontFamily: 'DMSans_700Bold', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.6 }}>Amount</Text>
-          <View style={{ alignItems: 'center', backgroundColor: C.cardInner, borderColor: `${accentColor}50`, borderRadius: 14, borderWidth: 2, flexDirection: 'row', minHeight: 56, paddingHorizontal: 14, marginBottom: 14 }}>
-            <Text style={{ color: accentColor, fontSize: 22, fontFamily: 'DMSans_900Black', marginRight: 8 }}>{getCurrencySymbol()}</Text>
-            <TextInput
-              style={{ color: C.text1, flex: 1, fontSize: 22, fontFamily: 'DMSans_800ExtraBold' }}
-              placeholder="0"
-              placeholderTextColor={C.text3}
-              keyboardType="decimal-pad"
-              value={amount}
-              onChangeText={setAmount}
-              autoFocus
-            />
-          </View>
+      <View style={{ marginTop: S.md }}>
+        <FieldLabel>Note (optional)</FieldLabel>
+        <Input
+          placeholder={isDeposit ? 'Monthly savings, bonus' : 'Emergency, purchase'}
+          value={note}
+          onChangeText={setNote}
+          accessibilityLabel="Note"
+        />
+      </View>
 
-          <Text style={{ color: C.text2, fontSize: 11, fontFamily: 'DMSans_700Bold', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.6 }}>Note (optional)</Text>
-          <TextInput
-            style={{ backgroundColor: C.cardInner, borderColor: C.border, borderRadius: 12, borderWidth: 1, color: C.text1, fontSize: 15, minHeight: 48, paddingHorizontal: 14, marginBottom: 20 }}
-            placeholder={isDeposit ? 'e.g. Monthly savings, bonus…' : 'e.g. Emergency, purchase…'}
-            placeholderTextColor={C.text3}
-            value={note}
-            onChangeText={setNote}
-          />
-
-          <TouchableOpacity
-            style={{ alignItems: 'center', backgroundColor: accentColor, borderRadius: 14, flexDirection: 'row', gap: 8, justifyContent: 'center', minHeight: 54, elevation: 6, shadowColor: accentColor, shadowOffset: { height: 8, width: 0 }, shadowOpacity: 0.35, shadowRadius: 14 }}
-            onPress={handleSave}
-          >
-            <Ionicons name={isDeposit ? 'arrow-down-circle' : 'arrow-up-circle'} size={20} color="#000" />
-            <Text style={{ color: '#000', fontSize: 16, fontFamily: 'DMSans_900Black' }}>
-              {isDeposit ? 'Add to Savings' : 'Withdraw'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      <Button label={isDeposit ? 'Deposit' : 'Withdraw'} onPress={handleSave} style={{ marginTop: S.xl }} />
+    </Sheet>
   );
 }
 
@@ -565,40 +514,25 @@ function CategoryBudgetModal({ visible, onClose, categoryBudgets, onSave, C }) {
   };
 
   return (
-    <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable style={{ ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.72)' }} onPress={onClose} />
-        <View style={{ backgroundColor: C.card, borderTopColor: C.border, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, padding: 20, paddingBottom: 36, maxHeight: '85%' }}>
-          <View style={{ alignSelf: 'center', backgroundColor: C.border, borderRadius: 3, height: 4, marginBottom: 16, width: 40 }} />
-          <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>Budgets</Text>
-          <Text style={{ color: C.text1, fontSize: 22, fontFamily: 'DMSans_900Black', marginBottom: 4, marginTop: 2 }}>Category Limits</Text>
-          <Text style={{ color: C.text2, fontSize: 13, marginBottom: 20 }}>Set monthly limits per category. Leave blank for no limit.</Text>
-
-          <ScrollView showsVerticalScrollIndicator={false}>
-            {BUDGET_CATEGORIES.map((cat) => (
-              <View key={cat} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                <Text style={{ color: C.text1, fontSize: 14, fontFamily: 'DMSans_700Bold', width: 100 }}>{cat}</Text>
-                <View style={{ alignItems: 'center', backgroundColor: C.cardInner, borderColor: C.border, borderRadius: 10, borderWidth: 1, flex: 1, flexDirection: 'row', minHeight: 44, paddingHorizontal: 10 }}>
-                  <Text style={{ color: C.text3, fontSize: 16, fontFamily: 'DMSans_800ExtraBold', marginRight: 4 }}>{getCurrencySymbol()}</Text>
-                  <TextInput
-                    style={{ color: C.text1, flex: 1, fontSize: 16, fontFamily: 'DMSans_700Bold' }}
-                    placeholder="No limit"
-                    placeholderTextColor={C.text3}
-                    keyboardType="decimal-pad"
-                    value={budgets[cat] ? String(budgets[cat]) : ''}
-                    onChangeText={(v) => setBudgets((b) => ({ ...b, [cat]: parseAmount(v) || 0 }))}
-                  />
-                </View>
-              </View>
-            ))}
-          </ScrollView>
-
-          <TouchableOpacity style={{ alignItems: 'center', backgroundColor: C.accent, borderRadius: 14, minHeight: 52, justifyContent: 'center', marginTop: 16 }} onPress={handleSave}>
-            <Text style={{ color: C.isDark ? '#000' : '#fff', fontSize: 16, fontFamily: 'DMSans_900Black' }}>Save Limits</Text>
-          </TouchableOpacity>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    <Sheet visible={visible} onClose={onClose} title="Category limits" subtitle="Monthly limits per category. Leave blank for no limit." maxHeight="88%">
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {BUDGET_CATEGORIES.map((cat) => (
+          <View key={cat} style={{ alignItems: 'center', flexDirection: 'row', gap: S.sm, marginBottom: S.xs }}>
+            <Text style={[T.body, { color: C.text1, width: 108 }]}>{cat}</Text>
+            <Input
+              style={{ flex: 1 }}
+              prefix={getCurrencySymbol()}
+              placeholder="No limit"
+              keyboardType="decimal-pad"
+              value={budgets[cat] ? String(budgets[cat]) : ''}
+              onChangeText={(v) => setBudgets((b) => ({ ...b, [cat]: parseAmount(v) || 0 }))}
+              accessibilityLabel={`${cat} monthly limit`}
+            />
+          </View>
+        ))}
+      </ScrollView>
+      <Button label="Save limits" onPress={handleSave} style={{ marginTop: S.md }} />
+    </Sheet>
   );
 }
 
@@ -607,8 +541,8 @@ function InteractiveDonutChart({ data, total, selectedSegment, onSelectSegment, 
   const SIZE = 240;
   const CX = 120;
   const R_OUTER = 104;
-  const R_INNER = 62;
-  const EXPLODE = 10;
+  const R_INNER = 74;
+  const EXPLODE = 6;
   const GAP = 2.5;
 
   const slices = useMemo(() => {
@@ -697,7 +631,9 @@ function InteractiveDonutChart({ data, total, selectedSegment, onSelectSegment, 
 }
 
 // ─── Month spending heatmap (calendar map) ────────────────────────────────────
-function SpendingHeatmap({ transactions, C }) {
+// One hue (the accent) in steps of intensity. Rendered inside a Group; the
+// section header above it carries the title and the month total.
+function SpendingHeatmap({ transactions, C, dayTotals: given }) {
   const [picked, setPicked] = useState(null);
   const now = new Date();
   const year = now.getFullYear();
@@ -705,143 +641,112 @@ function SpendingHeatmap({ transactions, C }) {
   const today = now.getDate();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstDow = new Date(year, month, 1).getDay();
-  const monthLabel = now.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 
-  const dayTotals = useMemo(() => {
-    const map = {};
-    transactions.forEach((t) => {
-      if (!(t.amount < 0)) return;
-      const d = toLocalDate(t.date);
-      if (!d) return;
-      if (d.getMonth() !== month || d.getFullYear() !== year) return;
-      const day = d.getDate();
-      map[day] = (map[day] || 0) + Math.abs(t.amount);
-    });
-    return map;
-  }, [transactions, month, year]);
+  const dayTotals = useMemo(() => given || monthDayTotals(transactions), [given, transactions]);
 
   const maxSpend = Math.max(...Object.values(dayTotals), 1);
-  const monthTotal = Object.values(dayTotals).reduce((s, v) => s + v, 0);
   const cells = [];
   for (let i = 0; i < firstDow; i++) cells.push({ empty: true, key: `e${i}` });
   for (let day = 1; day <= daysInMonth; day++) {
     cells.push({ empty: false, day, amount: dayTotals[day] || 0, key: `d${day}` });
   }
 
-  const heatColor = (amount) => {
-    if (!amount) return C.cardInner;
-    const t = Math.min(amount / maxSpend, 1);
-    const r = Math.round(167 + (244 - 167) * t);
-    const g = Math.round(139 + (114 - 139) * t);
-    const b = Math.round(250 + (182 - 250) * t);
-    const a = 0.22 + t * 0.78;
-    return `rgba(${r},${g},${b},${a.toFixed(2)})`;
-  };
+  const level = (amount) => (amount ? Math.min(amount / maxSpend, 1) : 0);
+  const heatColor = (t) => (t ? alpha(C.accentFill, 0.14 + t * 0.76) : C.cardInner);
 
   return (
-    <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 18, borderWidth: 1, padding: 16 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
-          <View style={{ alignItems: 'center', backgroundColor: C.purpleBg, borderRadius: 10, height: 32, justifyContent: 'center', width: 32 }}>
-            <Ionicons name="map" size={15} color={C.purple} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>Spending Map</Text>
-            <Text style={{ color: C.text1, fontSize: 16, fontFamily: 'DMSans_900Black' }}>{monthLabel}</Text>
-          </View>
-        </View>
-        <Text style={{ color: C.purple, fontSize: 14, fontFamily: 'DMSans_900Black' }}>{compactCurrency.format(monthTotal)}</Text>
-      </View>
-
-      <View style={{ flexDirection: 'row', marginBottom: 6 }}>
+    <View style={{ padding: S.md }}>
+      <View style={{ flexDirection: 'row', marginBottom: S.xxs }}>
         {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-          <Text key={`${d}${i}`} style={{ color: C.text3, flex: 1, fontSize: 10, fontFamily: 'DMSans_700Bold', textAlign: 'center' }}>{d}</Text>
+          <Text key={`${d}${i}`} style={[T.label, { color: C.text3, flex: 1, textAlign: 'center' }]}>{d}</Text>
         ))}
       </View>
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {cells.map((cell) => {
           if (cell.empty) {
-            return <View key={cell.key} style={{ width: '14.28%', padding: 2 }}><View style={{ aspectRatio: 1 }} /></View>;
+            return <View key={cell.key} style={{ padding: 2, width: '14.28%' }}><View style={{ aspectRatio: 1 }} /></View>;
           }
           const isToday = cell.day === today;
           const isPicked = picked === cell.day;
+          const t = level(cell.amount);
           return (
             <TouchableOpacity
               key={cell.key}
-              style={{ width: '14.28%', padding: 2 }}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setPicked(isPicked ? null : cell.day);
-              }}
-              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel={`${new Date(year, month, cell.day).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}, ${cell.amount ? currency.format(cell.amount) : 'no spending'}`}
+              style={{ padding: 2, width: '14.28%' }}
+              onPress={() => { Haptics.selectionAsync(); setPicked(isPicked ? null : cell.day); }}
+              activeOpacity={0.7}
             >
               <View style={{
-                aspectRatio: 1,
                 alignItems: 'center',
+                aspectRatio: 1,
+                backgroundColor: heatColor(t),
+                borderColor: isPicked ? C.text1 : isToday ? C.text2 : 'transparent',
+                borderRadius: R.sm,
+                borderWidth: isPicked || isToday ? 1 : 0,
                 justifyContent: 'center',
-                borderRadius: 8,
-                backgroundColor: heatColor(cell.amount),
-                borderWidth: isToday || isPicked ? 1.5 : 0,
-                borderColor: isPicked ? C.purple : isToday ? C.amber : 'transparent',
               }}>
-                <Text style={{
-                  color: cell.amount ? C.text1 : C.text3,
-                  fontSize: 11,
-                  fontFamily: isToday || isPicked ? 'DMSans_900Black' : 'DMSans_600SemiBold',
-                }}>{cell.day}</Text>
+                <Text style={[T.label, { color: t > 0.55 ? C.onAccent : cell.amount ? C.text1 : C.text3, fontVariant: ['tabular-nums'] }]}>{cell.day}</Text>
               </View>
             </TouchableOpacity>
           );
         })}
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}>
-        <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_700Bold' }}>Low</Text>
-        {[0.15, 0.35, 0.55, 0.75, 1].map((t) => (
-          <View key={t} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: heatColor(t * maxSpend) }} />
+      <View style={{ alignItems: 'center', flexDirection: 'row', gap: S.xs, marginTop: S.sm }}>
+        <Text style={[T.label, { color: C.text3 }]}>Less</Text>
+        {[0.15, 0.4, 0.65, 1].map((t) => (
+          <View key={t} style={{ backgroundColor: heatColor(t), borderRadius: 2, flex: 1, height: 6 }} />
         ))}
-        <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_700Bold' }}>High</Text>
+        <Text style={[T.label, { color: C.text3 }]}>More</Text>
       </View>
 
       {picked != null && (
-        <View style={{ backgroundColor: C.cardInner, borderRadius: 12, marginTop: 12, padding: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text style={{ color: C.text2, fontSize: 13, fontFamily: 'DMSans_700Bold' }}>
+        <View style={{ alignItems: 'center', borderTopColor: C.divider, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', justifyContent: 'space-between', marginTop: S.sm, paddingTop: S.sm }}>
+          <Text style={[T.body, { color: C.text2 }]}>
             {new Date(year, month, picked).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}
           </Text>
-          <Text style={{ color: dayTotals[picked] ? C.expense : C.text3, fontSize: 15, fontFamily: 'DMSans_900Black' }}>
-            {dayTotals[picked] ? currency.format(dayTotals[picked]) : 'No spend'}
-          </Text>
+          {dayTotals[picked]
+            ? <Money value={dayTotals[picked]} variant="amount" color={C.text1} />
+            : <Text style={[T.body, { color: C.text3 }]}>No spending</Text>}
         </View>
       )}
     </View>
   );
 }
 
+// This month's spending per day of month: { [day]: total }.
+function monthDayTotals(transactions) {
+  const now = new Date();
+  const map = {};
+  transactions.forEach((t) => {
+    if (!(t.amount < 0)) return;
+    const d = toLocalDate(t.date);
+    if (!d || d.getMonth() !== now.getMonth() || d.getFullYear() !== now.getFullYear()) return;
+    map[d.getDate()] = (map[d.getDate()] || 0) + Math.abs(t.amount);
+  });
+  return map;
+}
+
 // ─── Vertical monthly history bars ────────────────────────────────────────────
+// Neutral bars; the current month is the one accent.
 function MonthlyHistoryChart({ data, C }) {
   const chrono = [...data].reverse();
   const max = Math.max(...chrono.map((m) => m.total), 1);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 140, paddingTop: 8 }}>
+    <View style={{ alignItems: 'flex-end', flexDirection: 'row', gap: S.xs, height: 156, padding: S.md }}>
       {chrono.map((m) => {
-        const h = Math.max((m.total / max) * 100, m.total ? 8 : 2);
+        const h = Math.max((m.total / max) * 100, m.total ? 6 : 2);
         const isLatest = m.key === data[0]?.key;
         return (
-          <View key={m.key} style={{ flex: 1, alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}>
-            <Text style={{ color: isLatest ? C.blue : C.text3, fontSize: 9, fontFamily: 'DMSans_800ExtraBold', marginBottom: 4 }} numberOfLines={1}>
+          <View key={m.key} accessible accessibilityLabel={`${m.label}, ${currency.format(m.total)}`} style={{ alignItems: 'center', flex: 1, height: '100%', justifyContent: 'flex-end' }}>
+            <Text style={[T.label, { color: isLatest ? C.text1 : C.text3, fontSize: 11, fontVariant: ['tabular-nums'], marginBottom: S.xxs }]} numberOfLines={1}>
               {compactCurrency.format(m.total)}
             </Text>
-            <View style={{ backgroundColor: C.cardInner, borderRadius: 8, height: 100, justifyContent: 'flex-end', overflow: 'hidden', width: '100%' }}>
-              <View style={{
-                backgroundColor: isLatest ? C.blue : `${C.blue}88`,
-                borderRadius: 8,
-                height: `${h}%`,
-                width: '100%',
-                opacity: isLatest ? 1 : 0.55,
-              }} />
-            </View>
-            <Text style={{ color: isLatest ? C.text1 : C.text3, fontSize: 10, fontFamily: isLatest ? 'DMSans_900Black' : 'DMSans_600SemiBold', marginTop: 6 }} numberOfLines={1}>
+            <View style={{ backgroundColor: isLatest ? C.accentFill : C.cardInner, borderRadius: 4, height: `${h * 0.72}%`, width: '72%' }} />
+            <Text style={[T.label, { color: isLatest ? C.text1 : C.text3, marginTop: S.xs }]} numberOfLines={1}>
               {m.label.split(' ')[0]}
             </Text>
           </View>
@@ -851,158 +756,107 @@ function MonthlyHistoryChart({ data, C }) {
   );
 }
 
-// ─── Weekday spending bars with amounts ───────────────────────────────────────
+// ─── Weekday spending bars ────────────────────────────────────────────────────
+// Only the peak day is labelled with an amount, so the chart stays readable.
 function WeekdaySpendChart({ dowData, C }) {
   return (
-    <View style={{ alignItems: 'flex-end', flexDirection: 'row', gap: 6, height: 120 }}>
+    <View style={{ alignItems: 'flex-end', flexDirection: 'row', gap: S.xs, height: 132 }}>
       {dowData.map((day) => (
-        <View key={day.label} style={{ alignItems: 'center', flex: 1, height: '100%', justifyContent: 'flex-end' }}>
-          {day.total > 0 && (
-            <Text style={{ color: day.isPeak ? C.purple : C.text3, fontSize: 8, fontFamily: 'DMSans_800ExtraBold', marginBottom: 4 }} numberOfLines={1}>
+        <View key={day.label} accessible accessibilityLabel={`${day.full}, ${currency.format(day.total)}`} style={{ alignItems: 'center', flex: 1, height: '100%', justifyContent: 'flex-end' }}>
+          {day.isPeak && (
+            <Text style={[T.label, { color: C.text1, fontSize: 11, fontVariant: ['tabular-nums'], marginBottom: S.xxs }]} numberOfLines={1}>
               {compactCurrency.format(day.total)}
             </Text>
           )}
-          <View style={{ backgroundColor: C.cardInner, borderRadius: 8, flex: 1, justifyContent: 'flex-end', overflow: 'hidden', width: '100%', maxHeight: 88 }}>
-            <View style={{
-              backgroundColor: day.isPeak ? C.purple : C.accent,
-              borderRadius: 8,
-              height: `${Math.max(day.pct * 100, day.total ? 10 : 3)}%`,
-              opacity: day.total ? (day.isPeak ? 1 : 0.45) : 0.12,
-              width: '100%',
-            }} />
-          </View>
-          <Text style={{ color: day.isPeak ? C.purple : C.text3, fontSize: 10, fontFamily: day.isPeak ? 'DMSans_900Black' : 'DMSans_600SemiBold', marginTop: 6 }}>{day.label}</Text>
+          <View style={{
+            backgroundColor: day.isPeak ? C.accentFill : C.cardInner,
+            borderRadius: 4,
+            height: `${Math.max(day.pct * 72, day.total ? 6 : 2)}%`,
+            width: '72%',
+          }} />
+          <Text style={[T.label, { color: day.isPeak ? C.text1 : C.text3, marginTop: S.xs }]}>{day.label}</Text>
         </View>
       ))}
     </View>
   );
 }
 
-// ─── Credit Balance Card ──────────────────────────────────────────────────────
-function CreditBalanceCard({ stats, visible, onToggleVisible }) {
-  const { isDark } = useTheme();
-  const isHealthy = stats.balance >= 0;
-  const statusColor = isHealthy ? '#34D399' : '#F87171';
-
-  // Card stays dark in both themes — real credit cards are always dark
-  const card = {
-    bg:           isDark ? '#0F172A' : '#1E293B',
-    border:       isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.12)',
-    brandText:    'rgba(255,255,255,0.9)',
-    labelText:    'rgba(255,255,255,0.38)',
-    subText:      'rgba(255,255,255,0.32)',
-    sep:          'rgba(255,255,255,0.1)',
-    chipBg:       '#C9A535',
-    chipLine:     'rgba(100,70,0,0.4)',
-    nfcColor:     'rgba(255,255,255,0.28)',
-    shadow:       isDark ? '#000' : '#1E293B',
-  };
+// ─── Balance card ─────────────────────────────────────────────────────────────
+// A dark "ink" object in both themes; everything on it uses the dark palette.
+function BalanceCard({ stats, visible, onToggleVisible }) {
+  const { C } = useTheme();
+  const INK = darkColors;
+  const negative = stats.balance < 0;
 
   return (
-    <View style={{
-      backgroundColor: card.bg,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: card.border,
-      paddingHorizontal: 22,
-      paddingVertical: 20,
-      height: 196,
-      justifyContent: 'space-between',
-      elevation: 10,
-      shadowColor: card.shadow,
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.28,
-      shadowRadius: 16,
-    }}>
-
-      {/* ── Row 1: brand + status ── */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-          <Ionicons name="flash" size={14} color="#A78BFA" />
-          <Text style={{ color: card.brandText, fontSize: 14, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 0.2 }}>
-            Thunder Wallet
-          </Text>
-        </View>
-        <View style={{
-          flexDirection: 'row', alignItems: 'center', gap: 5,
-          backgroundColor: `${statusColor}18`, borderColor: `${statusColor}40`,
-          borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 4,
-        }}>
-          <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: statusColor }} />
-          <Text style={{ color: statusColor, fontSize: 10, fontFamily: 'DMSans_800ExtraBold' }}>
-            {isHealthy ? 'Healthy' : 'Overspent'}
-          </Text>
-        </View>
+    <View
+      accessible={false}
+      style={[{ backgroundColor: C.balanceCard, borderColor: C.inkBorder, borderRadius: R.lg, borderWidth: StyleSheet.hairlineWidth, padding: S.lg, paddingTop: S.md }, elevation(C, 2)]}
+    >
+      <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', minHeight: HIT }}>
+        <Text style={[T.caption, { color: INK.onInk2 }]}>Balance</Text>
+        {onToggleVisible ? (
+          <TouchableOpacity
+            onPress={onToggleVisible}
+            accessibilityRole="button"
+            accessibilityLabel={visible ? 'Hide balance' : 'Show balance'}
+            style={{ alignItems: 'center', height: HIT, justifyContent: 'center', marginRight: -S.sm, width: HIT }}
+          >
+            <Ionicons name={visible ? 'eye-outline' : 'eye-off-outline'} size={18} color={INK.onInk2} />
+          </TouchableOpacity>
+        ) : (
+          <Ionicons name="flash" size={16} color={INK.accent} accessibilityElementsHidden importantForAccessibility="no" />
+        )}
       </View>
 
-      {/* ── Row 2: balance (hero) ── */}
-      <View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 3 }}>
-          <Text style={{ color: card.labelText, fontSize: 9, fontFamily: 'DMSans_700Bold', letterSpacing: 1.4, textTransform: 'uppercase' }}>
-            Current Balance
-          </Text>
-          {onToggleVisible && (
-            <TouchableOpacity onPress={onToggleVisible} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Ionicons name={visible ? 'eye' : 'eye-off'} size={13} color={card.labelText} />
-            </TouchableOpacity>
-          )}
-        </View>
-        {visible
-          ? <AnimatedBalance value={stats.balance} color="#FFFFFF" fontSize={36} />
-          : <Text style={{ color: '#FFFFFF', fontSize: 36, fontFamily: 'DMSans_900Black', letterSpacing: 1 }}>••••••</Text>
-        }
-      </View>
+      <Money value={stats.balance} variant="display" color={INK.onInk} minorColor={INK.onInk2} hidden={!visible} animate />
+      {negative && visible && (
+        <Text style={[T.caption, { color: INK.expense, marginTop: S.xxs }]}>You have spent more than you have recorded as income.</Text>
+      )}
 
-      {/* ── Row 3: chip + nfc + income / expenses ── */}
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        {/* EMV chip */}
-        <View style={{
-          width: 30, height: 22, borderRadius: 5,
-          backgroundColor: card.chipBg, borderWidth: 0.5, borderColor: '#8B6914',
-        }}>
-          <View style={{ position: 'absolute', top: 9, left: 0, right: 0, height: 1, backgroundColor: card.chipLine }} />
-          <View style={{ position: 'absolute', top: 0, bottom: 0, left: 8, width: 1, backgroundColor: card.chipLine }} />
-          <View style={{ position: 'absolute', top: 0, bottom: 0, right: 8, width: 1, backgroundColor: card.chipLine }} />
-        </View>
-        {/* NFC / contactless */}
-        <Ionicons name="wifi" size={15} color={card.nfcColor} style={{ marginLeft: 8, transform: [{ rotate: '90deg' }] }} />
-
-        {/* separator */}
-        <View style={{ width: 1, height: 28, backgroundColor: card.sep, marginHorizontal: 16 }} />
-
-        {/* income */}
+      <View style={{ flexDirection: 'row', gap: S.xl, marginTop: S.xl }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: card.subText, fontSize: 9, fontFamily: 'DMSans_700Bold', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 2 }}>Income</Text>
-          <Text style={{ color: '#34D399', fontSize: 13, fontFamily: 'DMSans_900Black' }}>{visible ? compactCurrency.format(stats.income) : '••••'}</Text>
+          <Text style={[T.caption, { color: INK.onInk2, marginBottom: 2 }]}>Income</Text>
+          <Money value={stats.income} variant="amount" color={INK.onInk} minorColor={INK.onInk2} hidden={!visible} compact />
         </View>
-
-        {/* separator */}
-        <View style={{ width: 1, height: 28, backgroundColor: card.sep, marginHorizontal: 16 }} />
-
-        {/* expenses */}
         <View style={{ flex: 1 }}>
-          <Text style={{ color: card.subText, fontSize: 9, fontFamily: 'DMSans_700Bold', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 2 }}>Expenses</Text>
-          <Text style={{ color: '#F87171', fontSize: 13, fontFamily: 'DMSans_900Black' }}>{visible ? compactCurrency.format(stats.expense) : '••••'}</Text>
+          <Text style={[T.caption, { color: INK.onInk2, marginBottom: 2 }]}>Expenses</Text>
+          <Money value={stats.expense} variant="amount" color={INK.onInk} minorColor={INK.onInk2} hidden={!visible} compact />
         </View>
       </View>
-
     </View>
   );
 }
 
+// Equal-width secondary action: plain surface, hairline, icon + label.
+function QuickAction({ icon, iconColor, label, onPress, accessibilityLabel }) {
+  const { C } = useTheme();
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || label}
+      onPress={onPress}
+      style={[{ alignItems: 'center', backgroundColor: C.card, borderColor: C.border, borderRadius: R.md, borderWidth: StyleSheet.hairlineWidth, flex: 1, flexDirection: 'row', gap: S.xs, justifyContent: 'center', minHeight: 48, paddingHorizontal: S.xs }, elevation(C)]}
+    >
+      <Ionicons name={icon} size={18} color={iconColor} />
+      <Text style={[T.bodyStrong, { color: C.text1 }]} numberOfLines={1}>{label}</Text>
+    </PressableScale>
+  );
+}
 
 // ─── Dashboard Screen ─────────────────────────────────────────────────────────
 function DashboardScreen({ wallet }) {
   const { C } = useTheme();
   useCurrency();
   const navigation = useNavigation();
-  const { insight, monthlyBudget, stats, adjustMonthlyBudget, openTransactionModal, openSmartCapture, goals, deleteGoal, openGoalModal, categoryBudgets, openCategoryBudgetModal, hideBalanceFeature } = wallet;
+  const { insight, monthlyBudget, stats, adjustMonthlyBudget, openTransactionModal, openSmartCapture, goals, openGoalModal, categoryBudgets, openCategoryBudgetModal, hideBalanceFeature } = wallet;
   const healthScore = calculateHealthScore(stats, monthlyBudget);
   const scoreColor = healthScore >= 70 ? C.income : healthScore >= 40 ? C.amber : C.expense;
-  const scoreLabel = healthScore >= 80 ? 'Excellent' : healthScore >= 60 ? 'Good' : healthScore >= 40 ? 'Fair' : 'Needs Work';
+  const scoreLabel = healthScore >= 80 ? 'Excellent' : healthScore >= 60 ? 'Good' : healthScore >= 40 ? 'Fair' : 'Needs work';
   const [editingBudget, setEditingBudget] = useState(false);
   const [budgetInput, setBudgetInput] = useState(String(monthlyBudget));
   const [balanceVisible, setBalanceVisible] = useState(false);
+  const activeLimits = Object.entries(categoryBudgets).filter(([, limit]) => limit > 0);
 
   // When feature is disabled, always show balances; when re-enabled, start hidden again
   useEffect(() => {
@@ -1016,281 +870,213 @@ function DashboardScreen({ wallet }) {
     setEditingBudget(false);
   };
 
+  const tap = (fn) => () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); fn(); };
+  const over = stats.remainingBudget < 0;
+
+  const { savings, openSavingsModal } = wallet;
+  const savedTotal = savings.reduce((s, e) => (e.type === 'deposit' ? s + e.amount : s - e.amount), 0);
+  const deposited = savings.filter((e) => e.type === 'deposit').reduce((s, e) => s + e.amount, 0);
+  const withdrawn = savings.filter((e) => e.type === 'withdrawal').reduce((s, e) => s + e.amount, 0);
+  const recentSavings = savings.slice(0, 4);
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <MeshBackground blobs="default" isDark={C.isDark} />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingBottom: 110 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: S.gutter, paddingTop: S.xs, paddingBottom: TAB_BAR_HEIGHT + S.x4 }}>
         <AppHeader onSettingsPress={() => navigation.navigate('Settings')} />
 
-        {/* Credit Balance Card */}
-        <CreditBalanceCard stats={stats} visible={balanceVisible} onToggleVisible={hideBalanceFeature ? () => setBalanceVisible(v => !v) : null} />
+        <BalanceCard stats={stats} visible={balanceVisible} onToggleVisible={hideBalanceFeature ? () => setBalanceVisible((v) => !v) : null} />
 
-        {/* Health Score */}
-        <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 16, borderWidth: 1, marginTop: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View style={{ alignItems: 'center', justifyContent: 'center', width: 46, height: 46 }}>
-            <Svg width={46} height={46}>
-              <Circle cx={23} cy={23} r={19} stroke={C.cardInner} strokeWidth={5} fill="none" />
-              <Circle cx={23} cy={23} r={19} stroke={scoreColor} strokeWidth={5} fill="none"
-                strokeDasharray={`${(healthScore / 100) * 119.4} 119.4`}
-                strokeLinecap="round" rotation="-90" origin="23,23" />
-            </Svg>
-            <Text style={{ position: 'absolute', color: scoreColor, fontSize: 11, fontFamily: 'DMSans_900Black' }}>{healthScore}</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: C.text2, fontSize: 10, fontFamily: 'DMSans_700Bold', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 2 }}>Financial Health</Text>
-            <Text style={{ color: C.text1, fontSize: 16, fontFamily: 'DMSans_900Black', marginBottom: 5 }}>{scoreLabel}</Text>
-            <View style={{ backgroundColor: C.cardInner, borderRadius: 3, height: 4, overflow: 'hidden' }}>
-              <View style={{ borderRadius: 3, height: 4, width: `${healthScore}%`, backgroundColor: scoreColor }} />
-            </View>
-          </View>
-          <Ionicons name="shield-checkmark" size={18} color={scoreColor} style={{ opacity: 0.8 }} />
+        <View style={{ flexDirection: 'row', gap: S.xs, marginTop: S.md }}>
+          <QuickAction icon="add" iconColor={C.income} label="Income" accessibilityLabel="Add income" onPress={tap(() => openTransactionModal('income'))} />
+          <QuickAction icon="remove" iconColor={C.expense} label="Expense" accessibilityLabel="Add expense" onPress={tap(() => openTransactionModal('expense'))} />
+          <QuickAction icon="chatbox-ellipses-outline" iconColor={C.text2} label="Message" accessibilityLabel="Add from message" onPress={tap(openSmartCapture)} />
         </View>
 
-
-        {/* Quick Actions */}
-        <View style={{ flexDirection: 'row', gap: 10, marginVertical: 12 }}>
-          <TouchableOpacity
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.incomeBg, borderColor: `${C.income}30`, borderRadius: 14, borderWidth: 1, paddingVertical: 14 }}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); openTransactionModal('income'); }}
-          >
-            <Ionicons name="add-circle" size={18} color={C.income} />
-            <Text style={{ color: C.income, fontSize: 13, fontFamily: 'DMSans_900Black' }}>Income</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.expenseBg, borderColor: `${C.expense}30`, borderRadius: 14, borderWidth: 1, paddingVertical: 14 }}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); openTransactionModal('expense'); }}
-          >
-            <Ionicons name="remove-circle" size={18} color={C.expense} />
-            <Text style={{ color: C.expense, fontSize: 13, fontFamily: 'DMSans_900Black' }}>Expense</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            accessibilityLabel="Smart capture: add from a screenshot or bank message"
-            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.blueBg, borderColor: `${C.blue}30`, borderRadius: 14, borderWidth: 1, paddingVertical: 14 }}
-            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); openSmartCapture(); }}
-          >
-            <Ionicons name="scan" size={18} color={C.blue} />
-            <Text style={{ color: C.blue, fontSize: 13, fontFamily: 'DMSans_900Black' }}>Capture</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Budget */}
-        <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 18, borderWidth: 1, padding: 16 }}>
-          {/* Budget — tap to edit */}
-          <View style={{ backgroundColor: C.cardInner, borderColor: C.border, borderRadius: 14, borderWidth: 1, marginTop: 14, padding: 14 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_700Bold', textTransform: 'uppercase', letterSpacing: 0.8 }}>Monthly Budget</Text>
-                {editingBudget && balanceVisible ? (
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
-                    <Text style={{ color: C.accent, fontSize: 22, fontFamily: 'DMSans_900Black' }}>{getCurrencySymbol()}</Text>
-                    <TextInput
-                      style={{ color: C.text1, fontSize: 22, fontFamily: 'DMSans_900Black', flex: 1 }}
-                      value={budgetInput}
-                      onChangeText={setBudgetInput}
-                      keyboardType="number-pad"
-                      autoFocus
-                      onBlur={commitBudget}
-                      onSubmitEditing={commitBudget}
-                    />
-                  </View>
-                ) : (
-                  <TouchableOpacity
-                    onPress={() => {
-                      if (!balanceVisible) return;
-                      setBudgetInput(String(monthlyBudget));
-                      setEditingBudget(true);
-                    }}
-                  >
-                    <Text style={{ color: C.text1, fontSize: 22, fontFamily: 'DMSans_900Black', marginTop: 2 }}>{balanceVisible ? currency.format(monthlyBudget) : '••••••'}</Text>
-                    {balanceVisible && <Text style={{ color: C.text3, fontSize: 10, marginTop: 2 }}>Tap to edit</Text>}
-                  </TouchableOpacity>
-                )}
-              </View>
-              <TouchableOpacity
-                style={{ alignItems: 'center', backgroundColor: C.accentBg, borderColor: C.accentBorder, borderRadius: 10, borderWidth: 1, flexDirection: 'row', gap: 4, paddingHorizontal: 10, paddingVertical: 7 }}
-                onPress={openCategoryBudgetModal}
-              >
-                <Ionicons name="options" size={14} color={C.accent} />
-                <Text style={{ color: C.accent, fontSize: 11, fontFamily: 'DMSans_800ExtraBold' }}>By Category</Text>
-              </TouchableOpacity>
-            </View>
-            <Text style={{ color: balanceVisible ? (stats.remainingBudget >= 0 ? C.income : C.expense) : C.text3, fontSize: 13, fontFamily: 'DMSans_800ExtraBold', marginTop: 10 }}>
-              {balanceVisible
-                ? (stats.remainingBudget >= 0 ? `${currency.format(stats.remainingBudget)} remaining` : `${currency.format(Math.abs(stats.remainingBudget))} over budget`)
-                : '•••• remaining'}
-            </Text>
-            <View style={{ backgroundColor: C.card, borderRadius: 6, height: 8, marginTop: 8, overflow: 'hidden' }}>
-              <View style={{ backgroundColor: stats.remainingBudget < 0 ? C.expense : C.accent, borderRadius: 6, height: 8, opacity: 0.6, width: balanceVisible ? `${stats.budgetUsedPercent}%` : '0%' }} />
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.card, borderColor: C.border, borderRadius: 12, borderWidth: 1, marginTop: 12, padding: 12 }}>
-              <View style={{ alignItems: 'center', backgroundColor: C.accentBg, borderRadius: 18, height: 34, justifyContent: 'center', width: 34 }}>
-                <Ionicons name={insight.icon} size={15} color={C.accent} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: C.text1, fontSize: 13, fontFamily: 'DMSans_800ExtraBold' }}>{insight.title}</Text>
-                <Text style={{ color: C.text2, fontSize: 12, lineHeight: 17, marginTop: 2 }}>{insight.body}</Text>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        {/* Category Budget Progress */}
-        {Object.keys(categoryBudgets).length > 0 && (
-          <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 18, borderWidth: 1, marginTop: 12, padding: 16 }}>
-            <Text style={{ color: C.text1, fontSize: 16, fontFamily: 'DMSans_900Black', marginBottom: 14 }}>Category Limits</Text>
-            {Object.entries(categoryBudgets).filter(([, limit]) => limit > 0).map(([cat, limit]) => {
-              const spent = stats.categorySpend?.[cat] || 0;
-              const pct = Math.min((spent / limit) * 100, 100);
-              const over = spent > limit;
-              return (
-                <View key={cat} style={{ marginBottom: 12 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <Text style={{ color: C.text1, fontSize: 13, fontFamily: 'DMSans_700Bold' }}>{cat}</Text>
-                    <Text style={{ color: over ? C.expense : C.text2, fontSize: 12, fontFamily: 'DMSans_800ExtraBold' }}>
-                      {compactCurrency.format(spent)} / {compactCurrency.format(limit)}
-                    </Text>
-                  </View>
-                  <View style={{ backgroundColor: C.cardInner, borderRadius: 4, height: 6, overflow: 'hidden' }}>
-                    <View style={{ backgroundColor: over ? C.expense : C.income, borderRadius: 4, height: 6, width: `${pct}%` }} />
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        )}
-
-        {/* Savings Goals */}
-        <View style={{ marginTop: 14 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-            <View>
-              <Text style={{ color: C.text3, fontSize: 11, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>Savings</Text>
-              <Text style={{ color: C.text1, fontSize: 22, fontFamily: 'DMSans_900Black', marginTop: 2 }}>Goals</Text>
-            </View>
-            <TouchableOpacity style={{ alignItems: 'center', backgroundColor: C.accentBg, borderColor: C.accentBorder, borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 6, paddingHorizontal: 14, paddingVertical: 10 }} onPress={openGoalModal}>
-              <Ionicons name="add" size={16} color={C.accent} />
-              <Text style={{ color: C.accent, fontSize: 13, fontFamily: 'DMSans_800ExtraBold' }}>New Goal</Text>
-            </TouchableOpacity>
-          </View>
-          {goals.length === 0 ? (
-            <TouchableOpacity style={{ alignItems: 'center', backgroundColor: C.card, borderColor: C.border, borderRadius: 16, borderStyle: 'dashed', borderWidth: 1.5, padding: 28 }} onPress={openGoalModal}>
-              <View style={{ alignItems: 'center', backgroundColor: C.cardInner, borderRadius: 24, height: 56, justifyContent: 'center', marginBottom: 12, width: 56 }}>
-                <Ionicons name="trophy-outline" size={26} color={C.text3} />
-              </View>
-              <Text style={{ color: C.text1, fontSize: 15, fontFamily: 'DMSans_800ExtraBold' }}>Set your first goal</Text>
-              <Text style={{ color: C.text2, fontSize: 13, marginTop: 4, textAlign: 'center' }}>Saving for a phone, trip, or dream? Track it here.</Text>
-            </TouchableOpacity>
-          ) : (
-            <>
-              {goals.map((g) => <GoalCard key={g.id} goal={g} onDelete={wallet.deleteGoal} C={C} />)}
-              <TouchableOpacity style={{ alignItems: 'center', backgroundColor: C.card, borderColor: C.border, borderRadius: 12, borderStyle: 'dashed', borderWidth: 1, flexDirection: 'row', gap: 8, justifyContent: 'center', paddingVertical: 14 }} onPress={openGoalModal}>
-                <Ionicons name="add-circle-outline" size={18} color={C.text3} />
-                <Text style={{ color: C.text3, fontSize: 13, fontFamily: 'DMSans_700Bold' }}>Add another goal</Text>
-              </TouchableOpacity>
-            </>
-          )}
-        </View>
-
-        {/* ── Savings ── */}
-        {(() => {
-          const { savings, openSavingsModal } = wallet;
-          const total = savings.reduce((s, e) => e.type === 'deposit' ? s + e.amount : s - e.amount, 0);
-          const recent = savings.slice(0, 4);
-          return (
-            <View style={{ marginTop: 14 }}>
-              {/* Header */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                <View>
-                  <Text style={{ color: C.text3, fontSize: 11, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>Piggy Bank</Text>
-                  <Text style={{ color: C.text1, fontSize: 22, fontFamily: 'DMSans_900Black', marginTop: 2 }}>Savings</Text>
-                </View>
-                {/* action buttons */}
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <TouchableOpacity
-                    style={{ alignItems: 'center', backgroundColor: 'rgba(248,113,113,0.12)', borderColor: 'rgba(248,113,113,0.3)', borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 5, paddingHorizontal: 12, paddingVertical: 8 }}
-                    onPress={() => openSavingsModal('withdrawal')}
-                  >
-                    <Ionicons name="arrow-up" size={13} color="#F87171" />
-                    <Text style={{ color: '#F87171', fontSize: 12, fontFamily: 'DMSans_800ExtraBold' }}>Withdraw</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={{ alignItems: 'center', backgroundColor: 'rgba(52,211,153,0.12)', borderColor: 'rgba(52,211,153,0.3)', borderRadius: 12, borderWidth: 1, flexDirection: 'row', gap: 5, paddingHorizontal: 12, paddingVertical: 8 }}
-                    onPress={() => openSavingsModal('deposit')}
-                  >
-                    <Ionicons name="arrow-down" size={13} color="#34D399" />
-                    <Text style={{ color: '#34D399', fontSize: 12, fontFamily: 'DMSans_800ExtraBold' }}>Deposit</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* Balance card */}
-              <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 16, borderWidth: 1, padding: 18, marginBottom: 10 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <View>
-                    <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_700Bold', letterSpacing: 1, textTransform: 'uppercase', marginBottom: 4 }}>Total Saved</Text>
-                    <Text style={{ color: total >= 0 ? '#34D399' : '#F87171', fontSize: 30, fontFamily: 'DMSans_900Black', letterSpacing: -0.5 }}>
-                      {currency.format(Math.abs(total))}
-                    </Text>
-                    {total < 0 && <Text style={{ color: '#F87171', fontSize: 11, marginTop: 2 }}>Withdrawals exceed deposits</Text>}
-                  </View>
-                  <View style={{ alignItems: 'center', backgroundColor: 'rgba(52,211,153,0.12)', borderRadius: 18, height: 52, justifyContent: 'center', width: 52 }}>
-                    <Ionicons name="wallet" size={24} color="#34D399" />
-                  </View>
-                </View>
-
-                {/* deposit / withdrawal totals */}
-                {savings.length > 0 && (
-                  <View style={{ flexDirection: 'row', gap: 12, marginTop: 14, paddingTop: 14, borderTopColor: C.border, borderTopWidth: 1 }}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_700Bold', textTransform: 'uppercase', letterSpacing: 0.5 }}>Deposited</Text>
-                      <Text style={{ color: '#34D399', fontSize: 15, fontFamily: 'DMSans_900Black', marginTop: 2 }}>
-                        {compactCurrency.format(savings.filter((e) => e.type === 'deposit').reduce((s, e) => s + e.amount, 0))}
-                      </Text>
-                    </View>
-                    <View style={{ width: 1, backgroundColor: C.border }} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_700Bold', textTransform: 'uppercase', letterSpacing: 0.5 }}>Withdrawn</Text>
-                      <Text style={{ color: '#F87171', fontSize: 15, fontFamily: 'DMSans_900Black', marginTop: 2 }}>
-                        {compactCurrency.format(savings.filter((e) => e.type === 'withdrawal').reduce((s, e) => s + e.amount, 0))}
-                      </Text>
-                    </View>
-                  </View>
-                )}
-              </View>
-
-              {/* Recent entries */}
-              {recent.length > 0 ? (
-                recent.map((entry) => (
-                  <View key={entry.id} style={{ backgroundColor: C.cardInner, borderColor: C.border, borderRadius: 12, borderWidth: 1, flexDirection: 'row', alignItems: 'center', padding: 12, gap: 12, marginBottom: 8 }}>
-                    <View style={{ alignItems: 'center', backgroundColor: entry.type === 'deposit' ? 'rgba(52,211,153,0.12)' : 'rgba(248,113,113,0.12)', borderRadius: 12, height: 38, justifyContent: 'center', width: 38 }}>
-                      <Ionicons name={entry.type === 'deposit' ? 'arrow-down-circle' : 'arrow-up-circle'} size={20} color={entry.type === 'deposit' ? '#34D399' : '#F87171'} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ color: C.text1, fontSize: 13, fontFamily: 'DMSans_800ExtraBold' }}>{entry.note || (entry.type === 'deposit' ? 'Deposit' : 'Withdrawal')}</Text>
-                      <Text style={{ color: C.text3, fontSize: 11, marginTop: 2 }}>{new Date(entry.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
-                    </View>
-                    <Text style={{ color: entry.type === 'deposit' ? '#34D399' : '#F87171', fontSize: 14, fontFamily: 'DMSans_900Black' }}>
-                      {entry.type === 'deposit' ? '+' : '-'}{compactCurrency.format(entry.amount)}
-                    </Text>
-                  </View>
-                ))
-              ) : (
-                <TouchableOpacity
-                  style={{ alignItems: 'center', backgroundColor: C.card, borderColor: C.border, borderRadius: 14, borderStyle: 'dashed', borderWidth: 1.5, padding: 24 }}
-                  onPress={() => openSavingsModal('deposit')}
-                >
-                  <View style={{ alignItems: 'center', backgroundColor: C.cardInner, borderRadius: 20, height: 48, justifyContent: 'center', marginBottom: 10, width: 48 }}>
-                    <Ionicons name="wallet-outline" size={22} color={C.text3} />
-                  </View>
-                  <Text style={{ color: C.text1, fontSize: 15, fontFamily: 'DMSans_800ExtraBold' }}>Start saving today</Text>
-                  <Text style={{ color: C.text2, fontSize: 13, marginTop: 4 }}>Tap to make your first deposit.</Text>
-                </TouchableOpacity>
+        {/* ── This month ── */}
+        <SectionHeader title="This month" />
+        <Group>
+          <View style={{ padding: S.md, gap: S.xs }}>
+            <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={[T.caption, { color: C.text2 }]}>Monthly budget</Text>
+              {balanceVisible && !editingBudget && (
+                <TextAction
+                  label="Edit"
+                  accessibilityLabel="Edit monthly budget"
+                  onPress={() => { setBudgetInput(String(monthlyBudget)); setEditingBudget(true); }}
+                />
               )}
             </View>
-          );
-        })()}
+            {editingBudget && balanceVisible ? (
+              <View style={{ alignItems: 'center', borderBottomColor: C.accent, borderBottomWidth: 1, flexDirection: 'row', gap: S.xs }}>
+                <Text style={[T.amountLarge, { color: C.text2 }]}>{getCurrencySymbol()}</Text>
+                <TextInput
+                  style={[T.amountLarge, { color: C.text1, flex: 1, paddingVertical: S.xs }]}
+                  value={budgetInput}
+                  onChangeText={setBudgetInput}
+                  keyboardType="number-pad"
+                  autoFocus
+                  selectionColor={C.accent}
+                  accessibilityLabel="Monthly budget"
+                  onBlur={commitBudget}
+                  onSubmitEditing={commitBudget}
+                />
+              </View>
+            ) : balanceVisible ? (
+              <View style={{ alignItems: 'baseline', flexDirection: 'row', flexWrap: 'wrap', gap: S.xs }}>
+                <Money value={Math.abs(stats.remainingBudget)} variant="amountLarge" color={over ? C.expense : C.text1} />
+                <Text style={[T.caption, { color: C.text2 }]}>
+                  {over ? 'over' : 'left of'} {currency.format(monthlyBudget)}
+                </Text>
+              </View>
+            ) : (
+              <Text style={[T.amountLarge, { color: C.text1 }]}>••••••</Text>
+            )}
+            <View style={{ marginTop: S.xxs }}>
+              <Bar percent={balanceVisible ? stats.budgetUsedPercent : 0} color={over ? C.expense : C.accentFill} />
+            </View>
+          </View>
+          <Divider />
+          <ListRow
+            label="Category limits"
+            value={activeLimits.length ? `${activeLimits.length} set` : 'None'}
+            onPress={openCategoryBudgetModal}
+          />
+          <Divider />
+          <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', minHeight: 52, paddingHorizontal: S.md }}>
+            <Text style={[T.body, { color: C.text1 }]}>Spending health</Text>
+            {stats.count ? (
+              <View style={{ alignItems: 'center', flexDirection: 'row', gap: S.xs }}>
+                <View style={{ backgroundColor: scoreColor, borderRadius: 4, height: 8, width: 8 }} />
+                <Text style={[T.bodyStrong, { color: C.text1, fontVariant: ['tabular-nums'] }]}>{healthScore} · {scoreLabel}</Text>
+              </View>
+            ) : (
+              <Text style={[T.body, { color: C.text3 }]}>No entries yet</Text>
+            )}
+          </View>
+          <Divider />
+          <View style={{ flexDirection: 'row', gap: S.sm, padding: S.md }}>
+            <Ionicons name={insight.icon} size={18} color={C.text2} style={{ marginTop: 2 }} />
+            <View style={{ flex: 1 }}>
+              <Text style={[T.bodyStrong, { color: C.text1 }]}>{insight.title}</Text>
+              <Text style={[T.caption, { color: C.text2, marginTop: 2 }]}>{insight.body}</Text>
+            </View>
+          </View>
+        </Group>
 
+        {/* ── Category limits ── */}
+        {activeLimits.length > 0 && (
+          <>
+            <SectionHeader title="Category limits" actions={[{ label: 'Edit', onPress: openCategoryBudgetModal }]} />
+            <Group>
+              {activeLimits.map(([cat, limit], i) => {
+                const spent = stats.categorySpend?.[cat] || 0;
+                const isOver = spent > limit;
+                return (
+                  <View key={cat}>
+                    {i > 0 && <Divider />}
+                    <View style={{ gap: S.xs, paddingHorizontal: S.md, paddingVertical: S.sm }}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={[T.body, { color: C.text1 }]}>{cat}</Text>
+                        <Text style={[T.caption, { color: isOver ? C.expense : C.text2, fontVariant: ['tabular-nums'] }]}>
+                          {compactCurrency.format(spent)} of {compactCurrency.format(limit)}
+                        </Text>
+                      </View>
+                      <Bar percent={(spent / limit) * 100} color={isOver ? C.expense : C.text2} />
+                    </View>
+                  </View>
+                );
+              })}
+            </Group>
+          </>
+        )}
+
+        {/* ── Goals ── */}
+        <SectionHeader title="Goals" actions={goals.length ? [{ label: 'New goal', onPress: openGoalModal }] : []} />
+        <Group>
+          {goals.length === 0 ? (
+            <EmptyRow text="Save toward something specific." action="Add a goal" onPress={openGoalModal} />
+          ) : goals.map((g, i) => (
+            <View key={g.id}>
+              {i > 0 && <Divider inset={S.md + 20 + S.sm} />}
+              <GoalRow goal={g} onDelete={wallet.deleteGoal} />
+            </View>
+          ))}
+        </Group>
+
+        {/* ── Savings ── */}
+        <SectionHeader
+          title="Savings"
+          actions={[
+            { label: 'Withdraw', onPress: () => openSavingsModal('withdrawal') },
+            { label: 'Deposit', onPress: () => openSavingsModal('deposit') },
+          ]}
+        />
+        <Group>
+          {savings.length === 0 ? (
+            <EmptyRow text="Money you set aside shows up here." action="Make a deposit" onPress={() => openSavingsModal('deposit')} />
+          ) : (
+            <>
+              <View style={{ alignItems: 'flex-end', flexDirection: 'row', justifyContent: 'space-between', padding: S.md }}>
+                <View style={{ flexShrink: 1 }}>
+                  <Text style={[T.caption, { color: C.text2, marginBottom: 2 }]}>Total saved</Text>
+                  <Money value={savedTotal} variant="amountLarge" color={savedTotal < 0 ? C.expense : C.text1} />
+                  {savedTotal < 0 && <Text style={[T.caption, { color: C.expense, marginTop: 2 }]}>Withdrawals exceed deposits</Text>}
+                </View>
+                <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                  <Text style={[T.caption, { color: C.text2, fontVariant: ['tabular-nums'] }]}>In {compactCurrency.format(deposited)}</Text>
+                  <Text style={[T.caption, { color: C.text2, fontVariant: ['tabular-nums'] }]}>Out {compactCurrency.format(withdrawn)}</Text>
+                </View>
+              </View>
+              {recentSavings.map((entry) => {
+                const isDeposit = entry.type === 'deposit';
+                return (
+                  <View key={entry.id}>
+                    <Divider />
+                    <View style={{ alignItems: 'center', flexDirection: 'row', gap: S.sm, minHeight: 56, paddingHorizontal: S.md, paddingVertical: S.xs }}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={[T.body, { color: C.text1 }]} numberOfLines={1}>{entry.note || (isDeposit ? 'Deposit' : 'Withdrawal')}</Text>
+                        <Text style={[T.caption, { color: C.text3 }]}>{new Date(entry.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
+                      </View>
+                      <Money value={isDeposit ? entry.amount : -entry.amount} variant="amount" color={isDeposit ? C.income : C.text1} signed />
+                    </View>
+                  </View>
+                );
+              })}
+            </>
+          )}
+        </Group>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+// A tappable list row: label left, value + chevron right.
+function ListRow({ label, value, onPress }) {
+  const { C } = useTheme();
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={value ? `${label}, ${value}` : label}
+      onPress={onPress}
+      activeOpacity={0.6}
+      style={{ alignItems: 'center', flexDirection: 'row', gap: S.xs, minHeight: 52, paddingHorizontal: S.md }}
+    >
+      <Text style={[T.body, { color: C.text1, flex: 1 }]}>{label}</Text>
+      {!!value && <Text style={[T.body, { color: C.text2 }]}>{value}</Text>}
+      <Ionicons name="chevron-forward" size={16} color={C.text3} />
+    </TouchableOpacity>
+  );
+}
+
+// Quiet empty state: one line, one action.
+function EmptyRow({ text, action, onPress }) {
+  const { C } = useTheme();
+  return (
+    <View style={{ alignItems: 'center', flexDirection: 'row', gap: S.sm, justifyContent: 'space-between', minHeight: 56, paddingHorizontal: S.md, paddingVertical: S.xs }}>
+      <Text style={[T.body, { color: C.text2, flex: 1 }]}>{text}</Text>
+      <TextAction label={action} onPress={onPress} />
+    </View>
   );
 }
 
@@ -1309,14 +1095,14 @@ function AnalyticsScreen({ wallet }) {
   const scoreColor = health.score >= 70 ? C.income : health.score >= 40 ? C.amber : C.expense;
 
   const { pieData, pieTotal } = useMemo(
-    () => buildCategoryPie(transactions, { monthOnly: piePeriod === 'month' }),
-    [transactions, piePeriod],
+    () => buildCategoryPie(transactions, { monthOnly: piePeriod === 'month', C }),
+    [transactions, piePeriod, C],
   );
 
   // What-If must always use this month — never all-time totals labeled as "/month"
   const { pieData: monthPieData } = useMemo(
-    () => buildCategoryPie(transactions, { monthOnly: true }),
-    [transactions],
+    () => buildCategoryPie(transactions, { monthOnly: true, C }),
+    [transactions, C],
   );
   const hasPieData = pieData.length > 0;
   const hasMonthPie = monthPieData.length > 0;
@@ -1428,445 +1214,329 @@ function AnalyticsScreen({ wallet }) {
   const flowMax = Math.max(stats.monthIncome, stats.monthExpense, 1);
   const netMonth = stats.monthIncome - stats.monthExpense;
   const peakDay = dowData.find((d) => d.isPeak);
+  const dayTotals = useMemo(() => monthDayTotals(transactions), [transactions]);
+  const monthSpend = Object.values(dayTotals).reduce((sum, v) => sum + v, 0);
+  const selected = selectedSegment !== null ? pieData[selectedSegment] : null;
+
+  const summary = [
+    { label: 'Entries', value: String(stats.count) },
+    { label: 'Per day', value: compactCurrency.format(stats.dailyAverageExpense) },
+    { label: 'Top category', value: monthPieData[0]?.category || stats.topCategory?.category || '—' },
+  ];
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <MeshBackground blobs="analytics" isDark={C.isDark} />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingBottom: 110 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <View>
-            <Text style={{ color: C.text3, fontSize: 11, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>Analytics</Text>
-            <Text style={{ color: C.text1, fontSize: 28, fontFamily: 'DMSans_900Black', letterSpacing: -0.5, marginTop: 2 }}>Spending Map</Text>
-          </View>
-          <View style={{ alignItems: 'center', backgroundColor: C.purpleBg, borderRadius: 20, height: 42, justifyContent: 'center', width: 42 }}>
-            <Ionicons name="map" size={20} color={C.purple} />
-          </View>
-        </View>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: S.gutter, paddingTop: S.md, paddingBottom: TAB_BAR_HEIGHT + S.x4 }}>
+        <Text accessibilityRole="header" style={[T.title, { color: C.text1 }]}>Spending</Text>
 
-        {/* Quick Stats */}
-        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
-          {[
-            { icon: 'receipt', color: C.blue, bg: C.blueBg, label: 'Transactions', value: stats.count },
-            { icon: 'trending-down', color: C.expense, bg: C.expenseBg, label: 'Avg / Day', value: compactCurrency.format(stats.dailyAverageExpense) },
-            { icon: 'flame', color: C.amber, bg: C.amberBg, label: 'Top Category', value: monthPieData[0]?.category || stats.topCategory?.category || '—' },
-          ].map((s) => (
-            <View key={s.label} style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 14, borderWidth: 1, flex: 1, padding: 12 }}>
-              <View style={{ alignItems: 'center', backgroundColor: s.bg, borderRadius: 9, height: 28, justifyContent: 'center', marginBottom: 8, width: 28 }}>
-                <Ionicons name={s.icon} size={14} color={s.color} />
-              </View>
-              <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_700Bold', textTransform: 'uppercase', letterSpacing: 0.4 }}>{s.label}</Text>
-              <Text style={{ color: C.text1, fontSize: 15, fontFamily: 'DMSans_900Black', marginTop: 3 }} numberOfLines={1}>{s.value}</Text>
+        {/* Summary: three figures in one row, divided by hairlines */}
+        <Group style={{ flexDirection: 'row', marginTop: S.md }}>
+          {summary.map((item, i) => (
+            <View key={item.label} style={{ borderLeftColor: C.divider, borderLeftWidth: i ? StyleSheet.hairlineWidth : 0, flex: 1, padding: S.md }}>
+              <Text style={[T.caption, { color: C.text2 }]}>{item.label}</Text>
+              <Text style={[T.bodyStrong, { color: C.text1, fontVariant: ['tabular-nums'], marginTop: 2 }]} numberOfLines={1}>{item.value}</Text>
             </View>
           ))}
-        </View>
+        </Group>
 
-        {/* Calendar spending heatmap */}
-        <View style={{ marginBottom: 12 }}>
-          <SpendingHeatmap transactions={transactions} C={C} />
-        </View>
-
-        {/* Health score breakdown */}
-        <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 18, borderWidth: 1, marginBottom: 12, padding: 16 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: health.factors.length ? 14 : 0 }}>
-            <View style={{ alignItems: 'center', justifyContent: 'center', width: 64, height: 64 }}>
-              <Svg width={64} height={64}>
-                <Circle cx={32} cy={32} r={26} stroke={C.cardInner} strokeWidth={6} fill="none" />
-                <Circle cx={32} cy={32} r={26} stroke={scoreColor} strokeWidth={6} fill="none"
-                  strokeDasharray={`${(health.score / 100) * 163.4} 163.4`}
-                  strokeLinecap="round" rotation="-90" origin="32,32" />
-              </Svg>
-              <Text style={{ position: 'absolute', color: scoreColor, fontSize: 16, fontFamily: 'DMSans_900Black' }}>{health.score}</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>Financial Health</Text>
-              <Text style={{ color: C.text1, fontSize: 20, fontFamily: 'DMSans_900Black', marginTop: 2 }}>{health.label}</Text>
-              <Text style={{ color: C.text2, fontSize: 12, marginTop: 4 }}>Score from savings, budget, balance & income this month.</Text>
-            </View>
-          </View>
-          {health.factors.map((f) => (
-            <View key={f.label} style={{ marginBottom: 10 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 }}>
-                <Text style={{ color: C.text2, fontSize: 12, fontFamily: 'DMSans_700Bold' }}>{f.label}</Text>
-                <Text style={{ color: C.text1, fontSize: 12, fontFamily: 'DMSans_800ExtraBold' }}>{f.pts}/{f.max}</Text>
-              </View>
-              <View style={{ backgroundColor: C.cardInner, borderRadius: 4, height: 6, overflow: 'hidden' }}>
-                <View style={{ backgroundColor: scoreColor, borderRadius: 4, height: 6, width: `${(f.pts / f.max) * 100}%`, opacity: 0.85 }} />
-              </View>
-              <Text style={{ color: C.text3, fontSize: 10, marginTop: 3 }}>{f.hint}</Text>
-            </View>
-          ))}
-        </View>
-
-        {/* Category donut + period toggle */}
-        <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 22, borderWidth: 1, padding: 20 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-            <View>
-              <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>Categories</Text>
-              <Text style={{ color: C.text1, fontSize: 16, fontFamily: 'DMSans_900Black', marginTop: 2 }}>Where money goes</Text>
-            </View>
-            <View style={{ flexDirection: 'row', backgroundColor: C.cardInner, borderRadius: 10, padding: 3 }}>
-              {[['month', 'Month'], ['all', 'All']].map(([key, label]) => (
-                <TouchableOpacity
-                  key={key}
-                  onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setPiePeriod(key); setSelectedSegment(null); }}
-                  style={{ backgroundColor: piePeriod === key ? C.purpleBg : 'transparent', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}
-                >
-                  <Text style={{ color: piePeriod === key ? C.purple : C.text3, fontSize: 12, fontFamily: 'DMSans_800ExtraBold' }}>{label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-
-          <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-            <InteractiveDonutChart data={pieData} total={pieTotal} selectedSegment={selectedSegment} onSelectSegment={setSelectedSegment} C={C} />
-            {selectedSegment === null && (
-              <View pointerEvents="none" style={{ position: 'absolute', alignItems: 'center' }}>
-                <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_700Bold', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                  {piePeriod === 'month' ? 'This Month' : 'All Time'}
-                </Text>
-                <Text style={{ color: C.text1, fontSize: 20, fontFamily: 'DMSans_900Black', marginTop: 2 }}>{compactCurrency.format(pieTotal)}</Text>
-                {hasPieData && <Text style={{ color: C.text3, fontSize: 10, marginTop: 5 }}>Tap a slice</Text>}
-              </View>
-            )}
-          </View>
-
-          {selectedSegment !== null && pieData[selectedSegment] && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.cardInner, borderColor: `${pieData[selectedSegment].color}45`, borderLeftColor: pieData[selectedSegment].color, borderLeftWidth: 3, borderRadius: 14, borderWidth: 1, marginTop: 4, padding: 16 }}>
-              <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: pieData[selectedSegment].color, marginRight: 12 }} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: C.text1, fontSize: 16, fontFamily: 'DMSans_900Black' }}>{pieData[selectedSegment].category}</Text>
-                <Text style={{ color: C.text2, fontSize: 12, marginTop: 3 }}>{Math.round(pieData[selectedSegment].percentage)}% of spending</Text>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ color: pieData[selectedSegment].color, fontSize: 18, fontFamily: 'DMSans_900Black' }}>{currency.format(pieData[selectedSegment].amount)}</Text>
-                <TouchableOpacity onPress={() => setSelectedSegment(null)} style={{ marginTop: 4 }}>
-                  <Text style={{ color: C.text3, fontSize: 11 }}>✕ close</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          )}
-
-          {hasPieData ? (
-            <View style={{ gap: 10, marginTop: 16 }}>
-              {pieData.map((item, i) => (
-                <TouchableOpacity key={item.category} style={{ gap: 6 }} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setSelectedSegment(selectedSegment === i ? null : i); }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <View style={{ borderRadius: 5, height: 10, width: 10, backgroundColor: item.color, opacity: selectedSegment === i ? 1 : 0.7 }} />
-                    <Text style={{ color: selectedSegment === i ? C.text1 : C.text2, flex: 1, fontSize: 14, fontFamily: selectedSegment === i ? 'DMSans_800ExtraBold' : 'DMSans_600SemiBold' }} numberOfLines={1}>{item.category}</Text>
-                    <Text style={{ color: C.text2, fontSize: 12, fontFamily: 'DMSans_600SemiBold' }}>{Math.round(item.percentage)}%</Text>
-                    <Text style={{ color: item.color, fontSize: 13, fontFamily: 'DMSans_800ExtraBold', minWidth: 52, textAlign: 'right' }}>{compactCurrency.format(item.amount)}</Text>
-                  </View>
-                  <View style={{ backgroundColor: C.cardInner, borderRadius: 4, height: 5, overflow: 'hidden', marginLeft: 20 }}>
-                    <View style={{ backgroundColor: item.color, borderRadius: 4, height: 5, width: `${Math.max(item.percentage, 2)}%`, opacity: selectedSegment === i ? 1 : 0.7 }} />
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </View>
-          ) : (
-            <View style={{ alignItems: 'center', paddingVertical: 28 }}>
-              <Ionicons name="pie-chart-outline" size={36} color={C.text3} />
-              <Text style={{ color: C.text2, fontSize: 14, marginTop: 10, textAlign: 'center' }}>Add expenses to see your category map.</Text>
-            </View>
-          )}
-        </View>
-
-        {/* What-If Projector — always this-month data */}
-        {hasMonthPie && (
-          <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 18, borderWidth: 1, marginTop: 12, padding: 16 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: simulateMode ? 14 : 0 }}>
-              <View>
-                <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>Simulator</Text>
-                <Text style={{ color: C.text1, fontSize: 16, fontFamily: 'DMSans_900Black', marginTop: 2 }}>What If…</Text>
-              </View>
-              <TouchableOpacity
-                style={{ backgroundColor: simulateMode ? C.accentBg : C.cardInner, borderColor: simulateMode ? C.accentBorder : C.border, borderRadius: 12, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 7 }}
-                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setSimulateMode((v) => !v); setSimOverrides({}); }}
-              >
-                <Text style={{ color: simulateMode ? C.accent : C.text2, fontSize: 12, fontFamily: 'DMSans_800ExtraBold' }}>{simulateMode ? 'Reset' : 'Simulate'}</Text>
-              </TouchableOpacity>
-            </View>
-            {simulateMode && (
-              <>
-                <Text style={{ color: C.text2, fontSize: 13, marginBottom: 16 }}>Adjust this month’s categories to project savings.</Text>
-                {monthPieData.map((item) => {
-                  const override = simOverrides[item.category] ?? item.amount;
-                  const diff = item.amount - override;
-                  return (
-                    <View key={item.category} style={{ marginBottom: 14 }}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-                        <Text style={{ color: C.text1, fontSize: 13, fontFamily: 'DMSans_700Bold' }}>{item.category}</Text>
-                        <Text style={{ color: diff > 0 ? C.income : C.text2, fontSize: 12, fontFamily: 'DMSans_800ExtraBold' }}>
-                          {compactCurrency.format(override)} {diff > 0 ? `(save ${compactCurrency.format(diff)})` : ''}
-                        </Text>
-                      </View>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                        <TouchableOpacity onPress={() => setSimOverrides((o) => ({ ...o, [item.category]: Math.max((o[item.category] ?? item.amount) - 500, 0) }))}>
-                          <Ionicons name="remove-circle" size={24} color={C.expense} />
-                        </TouchableOpacity>
-                        <View style={{ flex: 1, backgroundColor: C.cardInner, borderRadius: 4, height: 6, overflow: 'hidden' }}>
-                          <View style={{ backgroundColor: item.color, borderRadius: 4, height: 6, width: `${Math.min((override / Math.max(item.amount, 1)) * 100, 100)}%` }} />
-                        </View>
-                        <TouchableOpacity onPress={() => setSimOverrides((o) => ({ ...o, [item.category]: Math.min((o[item.category] ?? item.amount) + 500, item.amount) }))}>
-                          <Ionicons name="add-circle" size={24} color={C.income} />
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-                  );
-                })}
-                {simSavings !== null && simSavings > 0 && (
-                  <View style={{ backgroundColor: C.incomeBg, borderColor: `${C.income}30`, borderRadius: 12, borderWidth: 1, padding: 14, marginTop: 4 }}>
-                    <Text style={{ color: C.income, fontSize: 16, fontFamily: 'DMSans_900Black' }}>Save {currency.format(simSavings)}/month</Text>
-                    <Text style={{ color: C.text2, fontSize: 12, marginTop: 4 }}>That's {currency.format(simSavings * 12)} per year with this plan.</Text>
-                  </View>
-                )}
-              </>
-            )}
-          </View>
-        )}
-
-        {/* Smart Insights */}
-        {smartInsights.length > 0 && (
-          <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 18, borderWidth: 1, marginTop: 12, padding: 16 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 }}>
-              <View style={{ alignItems: 'center', backgroundColor: C.purpleBg, borderRadius: 10, height: 32, justifyContent: 'center', width: 32 }}>
-                <Ionicons name="bulb" size={16} color={C.purple} />
-              </View>
-              <View>
-                <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>Patterns</Text>
-                <Text style={{ color: C.text1, fontSize: 16, fontFamily: 'DMSans_900Black' }}>Smart Insights</Text>
-              </View>
-            </View>
-            {smartInsights.map((ins, i) => (
-              <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 12, borderTopColor: C.border, borderTopWidth: i > 0 ? 1 : 0 }}>
-                <View style={{ alignItems: 'center', backgroundColor: `${ins.color}18`, borderRadius: 10, height: 34, justifyContent: 'center', width: 34, marginTop: 1 }}>
-                  <Ionicons name={ins.icon} size={16} color={ins.color} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: C.text1, fontSize: 13, fontFamily: 'DMSans_800ExtraBold' }}>{ins.title}</Text>
-                  <Text style={{ color: C.text2, fontSize: 12, lineHeight: 18, marginTop: 3 }}>{ins.body}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        )}
-
-        {/* Money flow this month */}
-        <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 18, borderWidth: 1, marginTop: 12, padding: 16 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <View>
-              <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>This Month</Text>
-              <Text style={{ color: C.text1, fontSize: 16, fontFamily: 'DMSans_900Black', marginTop: 2 }}>Money Flow</Text>
-            </View>
-            <View style={{ backgroundColor: netMonth >= 0 ? C.incomeBg : C.expenseBg, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 }}>
-              <Text style={{ color: netMonth >= 0 ? C.income : C.expense, fontSize: 12, fontFamily: 'DMSans_900Black' }}>
-                Net {netMonth >= 0 ? '+' : '−'}{compactCurrency.format(Math.abs(netMonth))}
-              </Text>
-            </View>
-          </View>
+        {/* Income and spending this month */}
+        <SectionHeader title="Income and spending" />
+        <Group style={{ gap: S.md, padding: S.md }}>
           {[
             { label: 'Income', amount: stats.monthIncome, color: C.income },
-            { label: 'Expense', amount: stats.monthExpense, color: C.expense },
+            { label: 'Spending', amount: stats.monthExpense, color: C.expense },
           ].map((bar) => (
-            <View key={bar.label} style={{ marginBottom: 14 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-                <Text style={{ color: C.text2, fontSize: 13, fontFamily: 'DMSans_700Bold' }}>{bar.label}</Text>
-                <Text style={{ color: C.text1, fontSize: 13, fontFamily: 'DMSans_800ExtraBold' }}>{compactCurrency.format(bar.amount)}</Text>
+            <View key={bar.label} style={{ gap: S.xs }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text style={[T.body, { color: C.text1 }]}>{bar.label}</Text>
+                <Money value={bar.amount} variant="amount" color={C.text1} />
               </View>
-              <View style={{ backgroundColor: C.cardInner, borderRadius: 8, height: 14, overflow: 'hidden' }}>
-                <View style={{ backgroundColor: bar.color, borderRadius: 8, height: 14, width: `${Math.max((bar.amount / flowMax) * 100, bar.amount ? 4 : 0)}%` }} />
+              <Bar percent={Math.max((bar.amount / flowMax) * 100, bar.amount ? 2 : 0)} color={bar.color} />
+            </View>
+          ))}
+          <View style={{ alignItems: 'baseline', borderTopColor: C.divider, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', justifyContent: 'space-between', paddingTop: S.sm }}>
+            <Text style={[T.body, { color: C.text2 }]}>Net</Text>
+            <Money value={netMonth} variant="amountLarge" color={netMonth >= 0 ? C.income : C.expense} signed />
+          </View>
+        </Group>
+
+        {/* Calendar */}
+        <SectionHeader title={new Date().toLocaleDateString('en-IN', { month: 'long' })} />
+        <Group>
+          <View style={{ alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: S.md, paddingTop: S.md }}>
+            <Text style={[T.caption, { color: C.text2 }]}>Spent so far</Text>
+            <Money value={monthSpend} variant="amount" color={C.text1} />
+          </View>
+          <SpendingHeatmap transactions={transactions} dayTotals={dayTotals} C={C} />
+        </Group>
+
+        {/* Categories */}
+        <SectionHeader title="Where it goes" />
+        <Group style={{ padding: S.md }}>
+          <Segmented
+            options={[{ value: 'month', label: 'This month' }, { value: 'all', label: 'All time' }]}
+            value={piePeriod}
+            onChange={(key) => { Haptics.selectionAsync(); setPiePeriod(key); setSelectedSegment(null); }}
+          />
+          <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: S.md }}>
+            <InteractiveDonutChart data={pieData} total={pieTotal} selectedSegment={selectedSegment} onSelectSegment={setSelectedSegment} C={C} />
+            <View pointerEvents="none" style={{ alignItems: 'center', position: 'absolute', width: 132 }}>
+              <Text style={[T.caption, { color: C.text2, textAlign: 'center' }]} numberOfLines={1}>{selected ? selected.category : piePeriod === 'month' ? 'This month' : 'All time'}</Text>
+              <Money value={selected ? selected.amount : pieTotal} variant="amountLarge" color={C.text1} compact={!selected} />
+              {selected && <Text style={[T.caption, { color: C.text2 }]}>{Math.round(selected.percentage)}%</Text>}
+            </View>
+          </View>
+
+          {hasPieData ? (
+            <View style={{ marginTop: S.sm }}>
+              {pieData.map((item, i) => {
+                const active = selectedSegment === i;
+                return (
+                  <TouchableOpacity
+                    key={item.category}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={`${item.category}, ${Math.round(item.percentage)} percent, ${currency.format(item.amount)}`}
+                    activeOpacity={0.6}
+                    onPress={() => { Haptics.selectionAsync(); setSelectedSegment(active ? null : i); }}
+                    style={{ alignItems: 'center', borderTopColor: C.divider, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, flexDirection: 'row', gap: S.sm, minHeight: 48 }}
+                  >
+                    <View style={{ backgroundColor: item.color, borderRadius: 4, height: 8, opacity: selectedSegment === null || active ? 1 : 0.35, width: 8 }} />
+                    <Text style={[active ? T.bodyStrong : T.body, { color: C.text1, flex: 1 }]} numberOfLines={1}>{item.category}</Text>
+                    <Text style={[T.caption, { color: C.text2, fontVariant: ['tabular-nums'], textAlign: 'right', width: 40 }]}>{Math.round(item.percentage)}%</Text>
+                    <Money value={item.amount} variant="amount" color={C.text1} compact style={{ minWidth: 64, textAlign: 'right' }} />
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          ) : (
+            <Text style={[T.body, { color: C.text2, marginTop: S.md, textAlign: 'center' }]}>Add an expense to see where your money goes.</Text>
+          )}
+        </Group>
+
+        {/* Spending health */}
+        <SectionHeader title="Spending health" />
+        <Group>
+          <View style={{ alignItems: 'baseline', flexDirection: 'row', gap: S.xs, padding: S.md, paddingBottom: S.xs }}>
+            <Text style={[T.amountLarge, { color: C.text1 }]}>{health.score}</Text>
+            <Text style={[T.body, { color: C.text2 }]}>of 100 · {health.label === 'Needs Work' ? 'Needs work' : health.label === 'No Data' ? 'No data yet' : health.label}</Text>
+          </View>
+          <Text style={[T.caption, { color: C.text2, paddingHorizontal: S.md, paddingBottom: S.sm }]}>Based on this month's savings, budget, balance and income.</Text>
+          {health.factors.map((f) => (
+            <View key={f.label}>
+              <Divider />
+              <View style={{ gap: S.xs, paddingHorizontal: S.md, paddingVertical: S.sm }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text style={[T.body, { color: C.text1 }]}>{f.label}</Text>
+                  <Text style={[T.caption, { color: C.text2, fontVariant: ['tabular-nums'] }]}>{f.pts} of {f.max}</Text>
+                </View>
+                <Bar percent={(f.pts / f.max) * 100} color={scoreColor} />
+                <Text style={[T.caption, { color: C.text3 }]}>{f.hint}</Text>
               </View>
             </View>
           ))}
-        </View>
+        </Group>
 
-        {/* Month vs Last Month */}
-        {monthComparison.hasPrevData && (
-          <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 18, borderWidth: 1, marginTop: 12, padding: 16 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-              <View style={{ alignItems: 'center', backgroundColor: C.blueBg, borderRadius: 10, height: 32, justifyContent: 'center', width: 32 }}>
-                <Ionicons name="swap-horizontal" size={16} color={C.blue} />
-              </View>
-              <View>
-                <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>Comparison</Text>
-                <Text style={{ color: C.text1, fontSize: 16, fontFamily: 'DMSans_900Black' }}>{monthComparison.curMonthLabel} vs {monthComparison.prevMonthLabel}</Text>
-              </View>
-            </View>
-            <View style={{ flexDirection: 'row', marginBottom: 10 }}>
-              <View style={{ flex: 1 }} />
-              <Text style={{ color: C.text3, fontSize: 11, fontFamily: 'DMSans_700Bold', width: 74, textAlign: 'right' }}>{monthComparison.prevMonthLabel}</Text>
-              <Text style={{ color: C.text3, fontSize: 11, fontFamily: 'DMSans_700Bold', width: 74, textAlign: 'right' }}>{monthComparison.curMonthLabel}</Text>
-              <Text style={{ color: C.text3, fontSize: 11, fontFamily: 'DMSans_700Bold', width: 48, textAlign: 'right' }}>Δ</Text>
-            </View>
-            {[
-              { label: 'Income', cur: monthComparison.curIncome, prev: monthComparison.prevIncome, change: monthComparison.incomeChange, positiveIsGood: true, color: C.income },
-              { label: 'Expenses', cur: monthComparison.curExpense, prev: monthComparison.prevExpense, change: monthComparison.expenseChange, positiveIsGood: false, color: C.expense },
-              { label: 'Net', cur: monthComparison.curSavings, prev: monthComparison.prevSavings, change: monthComparison.savingsChange, positiveIsGood: true, color: monthComparison.curSavings >= 0 ? C.income : C.expense },
-            ].map((row, i) => {
-              const isGood = row.change === null ? null : row.positiveIsGood ? row.change > 0 : row.change < 0;
-              const changeColor = isGood === null ? C.text3 : isGood ? C.income : C.expense;
-              const changePrefix = row.change > 0 ? '+' : '';
-              return (
-                <View key={row.label} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderTopColor: C.border, borderTopWidth: i === 0 ? 0 : 1 }}>
-                  <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                    <View style={{ backgroundColor: `${row.color}18`, borderRadius: 6, height: 8, width: 8 }} />
-                    <Text style={{ color: C.text2, fontSize: 13, fontFamily: 'DMSans_600SemiBold' }}>{row.label}</Text>
+        {/* Patterns */}
+        {smartInsights.length > 0 && (
+          <>
+            <SectionHeader title="Patterns" />
+            <Group>
+              {smartInsights.map((ins, i) => (
+                <View key={ins.title}>
+                  {i > 0 && <Divider inset={S.md + 18 + S.sm} />}
+                  <View style={{ flexDirection: 'row', gap: S.sm, padding: S.md }}>
+                    <Ionicons name={ins.icon} size={18} color={C.text2} style={{ marginTop: 2 }} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[T.bodyStrong, { color: C.text1 }]}>{ins.title}</Text>
+                      <Text style={[T.caption, { color: C.text2, marginTop: 2 }]}>{ins.body}</Text>
+                    </View>
                   </View>
-                  <Text style={{ color: C.text3, fontSize: 13, fontFamily: 'DMSans_600SemiBold', width: 74, textAlign: 'right' }}>{compactCurrency.format(Math.abs(row.prev))}</Text>
-                  <Text style={{ color: row.color, fontSize: 13, fontFamily: 'DMSans_800ExtraBold', width: 74, textAlign: 'right' }}>{compactCurrency.format(Math.abs(row.cur))}</Text>
-                  <Text style={{ color: changeColor, fontSize: 12, fontFamily: 'DMSans_800ExtraBold', width: 48, textAlign: 'right' }}>
-                    {row.change === null ? '—' : `${changePrefix}${row.change}%`}
-                  </Text>
                 </View>
-              );
-            })}
-          </View>
+              ))}
+            </Group>
+          </>
         )}
 
-        {/* Weekday map */}
+        {/* Month vs last month */}
+        {monthComparison.hasPrevData && (
+          <>
+            <SectionHeader title={`${monthComparison.curMonthLabel} compared with ${monthComparison.prevMonthLabel}`} />
+            <Group style={{ paddingHorizontal: S.md }}>
+              <View style={{ flexDirection: 'row', paddingTop: S.sm, paddingBottom: S.xs }}>
+                <View style={{ flex: 1 }} />
+                {[monthComparison.prevMonthLabel, monthComparison.curMonthLabel, 'Change'].map((h, i) => (
+                  <Text key={h} style={[T.label, { color: C.text3, textAlign: 'right', width: i === 2 ? 60 : 72 }]}>{h}</Text>
+                ))}
+              </View>
+              {[
+                { label: 'Income', cur: monthComparison.curIncome, prev: monthComparison.prevIncome, change: monthComparison.incomeChange, positiveIsGood: true },
+                { label: 'Spending', cur: monthComparison.curExpense, prev: monthComparison.prevExpense, change: monthComparison.expenseChange, positiveIsGood: false },
+                { label: 'Net', cur: monthComparison.curSavings, prev: monthComparison.prevSavings, change: monthComparison.savingsChange, positiveIsGood: true },
+              ].map((row) => {
+                const isGood = row.change === null ? null : row.positiveIsGood ? row.change > 0 : row.change < 0;
+                const changeColor = isGood === null ? C.text3 : isGood ? C.income : C.expense;
+                return (
+                  <View key={row.label} style={{ alignItems: 'center', borderTopColor: C.divider, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', minHeight: 48 }}>
+                    <Text style={[T.body, { color: C.text1, flex: 1 }]}>{row.label}</Text>
+                    <Text style={[T.amount, { color: C.text2, textAlign: 'right', width: 72 }]}>{compactCurrency.format(Math.abs(row.prev))}</Text>
+                    <Text style={[T.amount, { color: C.text1, textAlign: 'right', width: 72 }]}>{compactCurrency.format(Math.abs(row.cur))}</Text>
+                    <Text style={[T.amount, { color: changeColor, textAlign: 'right', width: 60 }]}>
+                      {row.change === null ? '—' : `${row.change > 0 ? '+' : row.change < 0 ? '−' : ''}${Math.abs(row.change)}%`}
+                    </Text>
+                  </View>
+                );
+              })}
+            </Group>
+          </>
+        )}
+
+        {/* Weekday */}
         {transactions.some((t) => t.amount < 0) && (
-          <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 18, borderWidth: 1, marginTop: 12, padding: 16 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 18 }}>
-              <View style={{ alignItems: 'center', backgroundColor: C.purpleBg, borderRadius: 10, height: 32, justifyContent: 'center', width: 32 }}>
-                <Ionicons name="calendar" size={15} color={C.purple} />
-              </View>
-              <View>
-                <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>Week Map</Text>
-                <Text style={{ color: C.text1, fontSize: 16, fontFamily: 'DMSans_900Black' }}>Spending by Weekday</Text>
-              </View>
-            </View>
-            <WeekdaySpendChart dowData={dowData} C={C} />
-            {peakDay && (
-              <View style={{ alignItems: 'center', backgroundColor: C.purpleBg, borderColor: `${C.purple}30`, borderRadius: 10, borderWidth: 1, flexDirection: 'row', gap: 8, marginTop: 14, padding: 10 }}>
-                <Ionicons name="alert-circle" size={14} color={C.purple} />
-                <Text style={{ color: C.purple, fontSize: 12, fontFamily: 'DMSans_700Bold', flex: 1 }}>
-                  {peakDay.full} is your highest-spend day
-                </Text>
-              </View>
-            )}
-          </View>
+          <>
+            <SectionHeader title="By weekday" />
+            <Group style={{ padding: S.md }}>
+              <WeekdaySpendChart dowData={dowData} C={C} />
+              {peakDay && (
+                <Text style={[T.caption, { color: C.text2, marginTop: S.sm }]}>{peakDay.full} is your highest-spending day.</Text>
+              )}
+            </Group>
+          </>
         )}
 
         {/* Biggest expenses */}
         {topExpenses.length > 0 && (
-          <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 18, borderWidth: 1, marginTop: 12, padding: 16 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-              <View style={{ alignItems: 'center', backgroundColor: C.expenseBg, borderRadius: 10, height: 32, justifyContent: 'center', width: 32 }}>
-                <Ionicons name="arrow-up-circle" size={16} color={C.expense} />
-              </View>
-              <View>
-                <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>This Month</Text>
-                <Text style={{ color: C.text1, fontSize: 16, fontFamily: 'DMSans_900Black' }}>Biggest Expenses</Text>
-              </View>
-            </View>
-            {topExpenses.map((t, i) => (
-              <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderTopColor: C.border, borderTopWidth: i === 0 ? 0 : 1 }}>
-                <View style={{ alignItems: 'center', backgroundColor: C.cardInner, borderRadius: 10, height: 34, justifyContent: 'center', width: 34 }}>
-                  <Text style={{ color: C.text3, fontSize: 13, fontFamily: 'DMSans_800ExtraBold' }}>#{i + 1}</Text>
+          <>
+            <SectionHeader title="Largest this month" />
+            <Group>
+              {topExpenses.map((t, i) => (
+                <View key={t.id}>
+                  {i > 0 && <Divider />}
+                  <View style={{ alignItems: 'center', flexDirection: 'row', gap: S.sm, minHeight: 56, paddingHorizontal: S.md, paddingVertical: S.xs }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[T.body, { color: C.text1 }]} numberOfLines={1}>{t.note || t.category}</Text>
+                      <Text style={[T.caption, { color: C.text3 }]}>{t.category} · {new Date(t.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</Text>
+                    </View>
+                    <Money value={Math.abs(t.amount)} variant="amount" color={C.text1} />
+                  </View>
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: C.text1, fontSize: 13, fontFamily: 'DMSans_800ExtraBold' }} numberOfLines={1}>{t.note || t.category}</Text>
-                  <Text style={{ color: C.text3, fontSize: 11, marginTop: 1 }}>{t.category} · {new Date(t.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</Text>
-                </View>
-                <Text style={{ color: C.expense, fontSize: 14, fontFamily: 'DMSans_900Black' }}>{currency.format(Math.abs(t.amount))}</Text>
-              </View>
-            ))}
-          </View>
+              ))}
+            </Group>
+          </>
         )}
 
-        {/* Budget vs Actual */}
+        {/* Budget vs actual */}
         {catBudgetRows.length > 0 && (
-          <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 18, borderWidth: 1, marginTop: 12, padding: 16 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-              <View style={{ alignItems: 'center', backgroundColor: C.amberBg, borderRadius: 10, height: 32, justifyContent: 'center', width: 32 }}>
-                <Ionicons name="options" size={15} color={C.amber} />
-              </View>
-              <View>
-                <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>This Month</Text>
-                <Text style={{ color: C.text1, fontSize: 16, fontFamily: 'DMSans_900Black' }}>Budget vs Actual</Text>
-              </View>
-            </View>
-            {catBudgetRows.map((row, i) => {
-              const pct = Math.min((row.spent / row.budget) * 100, 100);
-              const over = row.spent > row.budget;
-              const barColor = over ? C.expense : pct > 80 ? C.amber : C.income;
-              return (
-                <View key={row.cat} style={{ paddingVertical: 10, borderTopColor: C.border, borderTopWidth: i === 0 ? 0 : 1 }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <Text style={{ color: C.text1, fontSize: 13, fontFamily: 'DMSans_700Bold' }}>{row.cat}</Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                      {over && (
-                        <View style={{ backgroundColor: C.expenseBg, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 }}>
-                          <Text style={{ color: C.expense, fontSize: 10, fontFamily: 'DMSans_800ExtraBold' }}>OVER</Text>
-                        </View>
-                      )}
-                      <Text style={{ color: barColor, fontSize: 13, fontFamily: 'DMSans_800ExtraBold' }}>{compactCurrency.format(row.spent)}</Text>
-                      <Text style={{ color: C.text3, fontSize: 12 }}>/ {compactCurrency.format(row.budget)}</Text>
+          <>
+            <SectionHeader title="Limits used" />
+            <Group>
+              {catBudgetRows.map((row, i) => {
+                const pct = Math.min((row.spent / row.budget) * 100, 100);
+                const over = row.spent > row.budget;
+                return (
+                  <View key={row.cat}>
+                    {i > 0 && <Divider />}
+                    <View style={{ gap: S.xs, paddingHorizontal: S.md, paddingVertical: S.sm }}>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                        <Text style={[T.body, { color: C.text1 }]}>{row.cat}</Text>
+                        <Text style={[T.caption, { color: over ? C.expense : C.text2, fontVariant: ['tabular-nums'] }]}>
+                          {over ? 'Over · ' : ''}{compactCurrency.format(row.spent)} of {compactCurrency.format(row.budget)}
+                        </Text>
+                      </View>
+                      <Bar percent={pct} color={over ? C.expense : C.text2} />
                     </View>
                   </View>
-                  <View style={{ backgroundColor: C.cardInner, borderRadius: 6, height: 8, overflow: 'hidden' }}>
-                    <View style={{ backgroundColor: barColor, borderRadius: 6, height: 8, width: `${pct}%` }} />
-                  </View>
-                </View>
-              );
-            })}
-          </View>
+                );
+              })}
+            </Group>
+          </>
         )}
 
-        {/* Monthly history bars */}
+        {/* What if */}
+        {hasMonthPie && (
+          <>
+            <SectionHeader
+              title="What if"
+              actions={[{ label: simulateMode ? 'Reset' : 'Try it', onPress: () => { Haptics.selectionAsync(); setSimulateMode((v) => !v); setSimOverrides({}); } }]}
+            />
+            <Group style={{ padding: S.md }}>
+              {!simulateMode ? (
+                <Text style={[T.body, { color: C.text2 }]}>See how much you would save by spending less in a category this month.</Text>
+              ) : (
+                <>
+                  {monthPieData.map((item, i) => {
+                    const override = simOverrides[item.category] ?? item.amount;
+                    const diff = item.amount - override;
+                    return (
+                      <View key={item.category} style={{ borderTopColor: C.divider, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, gap: S.xs, paddingVertical: S.sm }}>
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                          <Text style={[T.body, { color: C.text1 }]}>{item.category}</Text>
+                          <Text style={[T.caption, { color: diff > 0 ? C.income : C.text2, fontVariant: ['tabular-nums'] }]}>
+                            {compactCurrency.format(override)}{diff > 0 ? ` · saves ${compactCurrency.format(diff)}` : ''}
+                          </Text>
+                        </View>
+                        <View style={{ alignItems: 'center', flexDirection: 'row', gap: S.xs }}>
+                          <StepButton icon="remove" label={`Spend less on ${item.category}`} onPress={() => setSimOverrides((o) => ({ ...o, [item.category]: Math.max((o[item.category] ?? item.amount) - 500, 0) }))} />
+                          <View style={{ flex: 1 }}>
+                            <Bar percent={(override / Math.max(item.amount, 1)) * 100} color={C.text2} />
+                          </View>
+                          <StepButton icon="add" label={`Spend more on ${item.category}`} onPress={() => setSimOverrides((o) => ({ ...o, [item.category]: Math.min((o[item.category] ?? item.amount) + 500, item.amount) }))} />
+                        </View>
+                      </View>
+                    );
+                  })}
+                  {simSavings !== null && simSavings > 0 && (
+                    <View style={{ borderTopColor: C.divider, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: S.sm }}>
+                      <Text style={[T.bodyStrong, { color: C.income }]}>Save {currency.format(simSavings)} a month</Text>
+                      <Text style={[T.caption, { color: C.text2, marginTop: 2 }]}>{currency.format(simSavings * 12)} over a year.</Text>
+                    </View>
+                  )}
+                </>
+              )}
+            </Group>
+          </>
+        )}
+
+        {/* Monthly history */}
         {monthlyBreakdown.length > 1 && (
-          <View style={{ backgroundColor: C.card, borderColor: C.border, borderRadius: 18, borderWidth: 1, marginTop: 12, padding: 16 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-              <View style={{ alignItems: 'center', backgroundColor: C.blueBg, borderRadius: 10, height: 32, justifyContent: 'center', width: 32 }}>
-                <Ionicons name="bar-chart" size={15} color={C.blue} />
-              </View>
-              <View>
-                <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>History</Text>
-                <Text style={{ color: C.text1, fontSize: 16, fontFamily: 'DMSans_900Black' }}>Monthly Spend</Text>
-              </View>
-            </View>
-            <MonthlyHistoryChart data={monthlyBreakdown} C={C} />
-          </View>
+          <>
+            <SectionHeader title="Monthly spending" />
+            <Group>
+              <MonthlyHistoryChart data={monthlyBreakdown} C={C} />
+            </Group>
+          </>
         )}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
+// 44pt round stepper button (What if).
+function StepButton({ icon, label, onPress }) {
+  const { C } = useTheme();
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={() => { Haptics.selectionAsync(); onPress(); }}
+      style={{ alignItems: 'center', borderColor: C.border, borderRadius: HIT / 2, borderWidth: StyleSheet.hairlineWidth, height: HIT, justifyContent: 'center', width: HIT }}
+    >
+      <Ionicons name={icon} size={18} color={C.text1} />
+    </TouchableOpacity>
+  );
+}
+
 // ─── Activity Screen ──────────────────────────────────────────────────────────
+// The list owns the title, search and filters so the whole screen scrolls as one.
 function ActivityScreen({ wallet }) {
   const { C } = useTheme();
   const { activeFilter, clearTransactions, deleteTransaction, editTransaction, importTransactions, openTransactionModal, openSmartCapture, searchQuery, setActiveFilter, setSearchQuery, transactions } = wallet;
+  const tap = (fn) => () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); fn(); };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <MeshBackground blobs="activity" isDark={C.isDark} />
-      <View style={{ padding: 16, paddingBottom: 0 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <View>
-            <Text style={{ color: C.text3, fontSize: 11, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>Activity</Text>
-            <Text style={{ color: C.text1, fontSize: 28, fontFamily: 'DMSans_900Black', letterSpacing: -0.5, marginTop: 2 }}>All Entries</Text>
-          </View>
-          <View style={{ alignItems: 'center', backgroundColor: C.amberBg, borderRadius: 20, height: 42, justifyContent: 'center', width: 42 }}>
-            <Ionicons name="receipt" size={20} color={C.amber} />
-          </View>
-        </View>
-        <View style={{ flexDirection: 'row', gap: 10, marginBottom: 14 }}>
-          <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: C.expenseBg, borderColor: `${C.expense}35`, borderRadius: 14, borderWidth: 1, minHeight: 52 }} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); openTransactionModal('expense'); }}>
-            <Ionicons name="remove-circle" size={20} color={C.expense} />
-            <Text style={{ color: C.expense, fontSize: 14, fontFamily: 'DMSans_900Black' }}>Expense</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: C.incomeBg, borderColor: `${C.income}35`, borderRadius: 14, borderWidth: 1, minHeight: 52 }} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); openTransactionModal('income'); }}>
-            <Ionicons name="add-circle" size={20} color={C.income} />
-            <Text style={{ color: C.income, fontSize: 14, fontFamily: 'DMSans_900Black' }}>Income</Text>
-          </TouchableOpacity>
-          <TouchableOpacity accessibilityLabel="Smart capture: add from a screenshot or bank message" style={{ alignItems: 'center', backgroundColor: C.blueBg, borderColor: `${C.blue}30`, borderRadius: 14, borderWidth: 1, justifyContent: 'center', width: 52 }} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); openSmartCapture(); }}>
-            <Ionicons name="scan" size={19} color={C.blue} />
-          </TouchableOpacity>
-          <TouchableOpacity style={{ alignItems: 'center', backgroundColor: C.expenseBg, borderColor: `${C.expense}30`, borderRadius: 14, borderWidth: 1, justifyContent: 'center', width: 52 }} onPress={clearTransactions}>
-            <Ionicons name="trash-outline" size={19} color={C.expense} />
-          </TouchableOpacity>
-        </View>
-      </View>
       <TransactionList
         transactions={transactions}
         deleteTransaction={deleteTransaction}
@@ -1876,210 +1546,77 @@ function ActivityScreen({ wallet }) {
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         importTransactions={importTransactions}
+        onClearAll={clearTransactions}
+        onAddEntry={tap(() => openTransactionModal('expense'))}
+        headerExtra={(
+          <View style={{ flexDirection: 'row', gap: S.xs }}>
+            <QuickAction icon="add" iconColor={C.income} label="Income" accessibilityLabel="Add income" onPress={tap(() => openTransactionModal('income'))} />
+            <QuickAction icon="remove" iconColor={C.expense} label="Expense" accessibilityLabel="Add expense" onPress={tap(() => openTransactionModal('expense'))} />
+            <QuickAction icon="chatbox-ellipses-outline" iconColor={C.text2} label="Message" accessibilityLabel="Add from message" onPress={tap(openSmartCapture)} />
+          </View>
+        )}
       />
     </SafeAreaView>
   );
 }
 
-// ─── Custom Tab Bar ───────────────────────────────────────────────────────────
+// ─── Tab Bar ──────────────────────────────────────────────────────────────────
+// Flat bar, hairline on top, five equal tabs. The active tab is the one place
+// the accent appears; no spotlight, rings, glow or looping motion.
+const TAB_BAR_HEIGHT = 56;
 const TAB_CFG = {
-  Dashboard: { on: 'home',      off: 'home-outline',      label: 'HOME'     },
-  Activity:  { on: 'receipt',   off: 'receipt-outline',   label: 'ACTIVITY' },
-  Bills:     { on: 'pricetag',  off: 'pricetag-outline',  label: 'BILLS'    },
-  Analytics: { on: 'bar-chart', off: 'bar-chart-outline', label: 'MORE'     },
+  Dashboard: { on: 'home',      off: 'home-outline',      label: 'Home'     },
+  Activity:  { on: 'receipt',   off: 'receipt-outline',   label: 'Activity' },
+  Cards:     { on: 'card',      off: 'card-outline',      label: 'Cards'    },
+  Bills:     { on: 'pricetag',  off: 'pricetag-outline',  label: 'Bills'    },
+  Analytics: { on: 'bar-chart', off: 'bar-chart-outline', label: 'More'     },
 };
 
 function CustomTabBar({ state, navigation }) {
   const { C } = useTheme();
   const insets = useSafeAreaInsets();
-  const TAB_BAR_BG    = C.isDark ? '#000000' : '#FFFFFF';
-  const TAB_ACTIVE_FG = C.isDark ? '#FFFFFF'              : '#0F172A';
-  const TAB_INACTIVE  = C.isDark ? 'rgba(255,255,255,0.38)' : 'rgba(15,23,42,0.38)';
-  const SPOTLIGHT     = C.isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.07)';
-  const RING_COLOR    = C.isDark ? 'rgba(255,255,255,0.18)' : 'rgba(15,23,42,0.18)';
-  const RING_ACTIVE   = C.isDark ? 'rgba(255,255,255,0.45)' : 'rgba(15,23,42,0.45)';
-  const BTN_BG        = C.isDark ? '#111111'              : '#F1F5F9';
-  const BTN_INNER     = C.isDark ? '#161616'              : '#E2E8F0';
-  const CARD_ICON     = C.isDark ? '#FFFFFF'              : '#0F172A';
-  const CARD_ICON_OFF = C.isDark ? 'rgba(255,255,255,0.65)' : 'rgba(15,23,42,0.50)';
-  const GLOW_RING     = C.isDark ? 'rgba(255,255,255,0.30)' : 'rgba(15,23,42,0.20)';
-  const GLOW_RING_OFF = C.isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.10)';
-
-  const pulseAnim    = useRef(new Animated.Value(1)).current;
-  const swipeAnim    = useRef(new Animated.Value(0)).current;
-  const cardScaleAnim = useRef(new Animated.Value(1)).current;
   const activeRouteName = state.routes[state.index].name;
-  const isCardsActive   = activeRouteName === 'Cards';
-
-  // Tab press scale animations — one per regular slot
-  const tabScales = useRef(
-    state.routes.filter(r => r.name !== 'Cards').map(() => new Animated.Value(1))
-  ).current;
-
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1.30, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 1,    duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, []);
-
-  const handleCardPress = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    swipeAnim.setValue(0);
-    cardScaleAnim.setValue(1);
-    Animated.parallel([
-      Animated.sequence([
-        Animated.timing(swipeAnim, { toValue: -26, duration: 130, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(swipeAnim, { toValue: 20,  duration: 0,   useNativeDriver: true }),
-        Animated.spring(swipeAnim, { toValue: 0,   friction: 5, tension: 160, useNativeDriver: true }),
-      ]),
-      Animated.sequence([
-        Animated.timing(cardScaleAnim, { toValue: 0.80, duration: 120, useNativeDriver: true }),
-        Animated.spring(cardScaleAnim, { toValue: 1, friction: 4, tension: 200, useNativeDriver: true }),
-      ]),
-    ]).start();
-    navigation.navigate('Cards');
-  };
-
-  const regularTabs = state.routes.filter(r => r.name !== 'Cards');
-  const leftTabs    = regularTabs.slice(0, 2);
-  const rightTabs   = regularTabs.slice(2);
-
-  const bounceTab = (scaleAnim) => {
-    Animated.sequence([
-      Animated.timing(scaleAnim, { toValue: 0.84, duration: 90, useNativeDriver: true }),
-      Animated.spring(scaleAnim, { toValue: 1, friction: 4, tension: 260, useNativeDriver: true }),
-    ]).start();
-  };
-
-  const renderTab = (route, scaleAnim) => {
-    const focused = activeRouteName === route.name;
-    const cfg     = TAB_CFG[route.name];
-    if (!cfg) return null;
-    return (
-      <TouchableOpacity
-        key={route.key}
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          bounceTab(scaleAnim);
-          navigation.navigate(route.name);
-        }}
-        style={{ alignItems: 'center', flex: 1, justifyContent: 'center', paddingVertical: 10 }}
-        activeOpacity={1}
-      >
-        <Animated.View style={{ alignItems: 'center', transform: [{ scale: scaleAnim }] }}>
-          {/* Circular spotlight highlight when active */}
-          <View style={{
-            width: 46, height: 40, borderRadius: 23,
-            backgroundColor: focused ? SPOTLIGHT : 'transparent',
-            alignItems: 'center', justifyContent: 'center',
-            marginBottom: 3,
-          }}>
-            <Ionicons
-              name={focused ? cfg.on : cfg.off}
-              size={22}
-              color={focused ? TAB_ACTIVE_FG : TAB_INACTIVE}
-            />
-          </View>
-          <Text style={{
-            color: focused ? TAB_ACTIVE_FG : TAB_INACTIVE,
-            fontSize: 9,
-            fontFamily: 'DMSans_700Bold',
-            letterSpacing: 0.6,
-          }}>
-            {cfg.label}
-          </Text>
-        </Animated.View>
-      </TouchableOpacity>
-    );
-  };
+  const tabs = state.routes.filter((r) => TAB_CFG[r.name]);
 
   return (
-    <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0 }}>
-      {/* Bar */}
-      <View style={{
+    <View
+      accessibilityRole="tablist"
+      style={{
+        backgroundColor: C.tab,
+        borderTopColor: C.tabBorder,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        bottom: 0,
         flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: TAB_BAR_BG,
-        borderTopLeftRadius: 24,
-        borderTopRightRadius: 24,
-        borderTopWidth: 1,
-        borderTopColor: C.isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)',
-        height: 72 + insets.bottom,
+        left: 0,
         paddingBottom: insets.bottom,
-        paddingHorizontal: 4,
-        elevation: 28,
-        shadowColor: C.isDark ? '#000' : '#94A3B8',
-        shadowOffset: { width: 0, height: -6 },
-        shadowOpacity: C.isDark ? 0.55 : 0.15,
-        shadowRadius: 20,
-      }}>
-        {leftTabs.map((r, i) => renderTab(r, tabScales[i]))}
-        {/* Gap for center button */}
-        <View style={{ width: 70 }} />
-        {rightTabs.map((r, i) => renderTab(r, tabScales[i + leftTabs.length]))}
-      </View>
-
-      {/* ── Center CARDS button (elevated, sits above bar) ── */}
-      <View style={{
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
         position: 'absolute',
-        alignSelf: 'center',
-        bottom: 22 + insets.bottom,
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 70,
-        height: 70,
-      }}>
-        <TouchableOpacity
-          onPress={handleCardPress}
-          activeOpacity={0.88}
-          style={{ alignItems: 'center', justifyContent: 'center' }}
-        >
-          {/* Outer ring border */}
-          <View style={{
-            width: 62, height: 62, borderRadius: 31,
-            borderWidth: 1.5,
-            borderColor: isCardsActive ? RING_ACTIVE : RING_COLOR,
-            alignItems: 'center', justifyContent: 'center',
-            backgroundColor: BTN_BG,
-            elevation: 20,
-            shadowColor: C.isDark ? '#fff' : '#000',
-            shadowOffset: { width: 0, height: 0 },
-            shadowOpacity: isCardsActive ? 0.12 : 0.04,
-            shadowRadius: 14,
-          }}>
-            {/* Inner circle */}
-            <View style={{
-              width: 50, height: 50, borderRadius: 25,
-              backgroundColor: BTN_INNER,
-              alignItems: 'center', justifyContent: 'center',
-              borderWidth: 1,
-              borderColor: C.isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)',
-            }}>
-              <Animated.View style={{
-                transform: [{ translateX: swipeAnim }, { scale: cardScaleAnim }],
-              }}>
-                <Ionicons name="card" size={24} color={isCardsActive ? CARD_ICON : CARD_ICON_OFF} />
-              </Animated.View>
-            </View>
-          </View>
-        </TouchableOpacity>
-
-        {/* Label below button */}
-        <Text style={{
-          color: isCardsActive ? TAB_ACTIVE_FG : TAB_INACTIVE,
-          fontSize: 9,
-          fontFamily: 'DMSans_700Bold',
-          letterSpacing: 0.6,
-          marginTop: 4,
-        }}>
-          CARDS
-        </Text>
-      </View>
+        right: 0,
+      }}
+    >
+      {tabs.map((route) => {
+        const focused = activeRouteName === route.name;
+        const cfg = TAB_CFG[route.name];
+        const color = focused ? C.accent : C.text3;
+        return (
+          <TouchableOpacity
+            key={route.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: focused }}
+            accessibilityLabel={cfg.label}
+            activeOpacity={0.6}
+            onPress={() => {
+              if (!focused) Haptics.selectionAsync();
+              navigation.navigate(route.name);
+            }}
+            style={{ alignItems: 'center', flex: 1, gap: 2, height: TAB_BAR_HEIGHT, justifyContent: 'center' }}
+          >
+            <Ionicons name={focused ? cfg.on : cfg.off} size={22} color={color} />
+            <Text style={[T.label, { color: focused ? C.accent : C.text2, fontSize: 11, lineHeight: 14 }]}>{cfg.label}</Text>
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 }
@@ -2110,6 +1647,7 @@ function MainApp({ locked = false }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [monthlyBudget, setMonthlyBudget] = useState(DEFAULT_MONTHLY_BUDGET);
   const [confettiGoal, setConfettiGoal] = useState(null);
+  const dismissGoalToast = useCallback(() => setConfettiGoal(null), []);
   const [hideBalanceFeature, setHideBalanceFeature] = useState(false);
   const [dailySpendLimit, setDailySpendLimit] = useState(0);
   const [showBackupReminder, setShowBackupReminder] = useState(false);
@@ -2415,9 +1953,9 @@ function MainApp({ locked = false }) {
 
   const clearTransactions = () => {
     if (!transactions.length) return;
-    Alert.alert('Clear all transactions?', 'This will permanently remove your wallet history.', [
+    Alert.alert('Delete all entries?', 'Every income and expense entry will be removed. This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Clear All', style: 'destructive', onPress: async () => { try { await persistTransactions([]); } catch { Alert.alert('Error', 'Could not clear.'); } } },
+      { text: 'Delete all', style: 'destructive', onPress: async () => { try { await persistTransactions([]); } catch { Alert.alert('Could not delete entries', 'Nothing was removed. Try again.'); } } },
     ]);
   };
 
@@ -2573,11 +2111,7 @@ function MainApp({ locked = false }) {
         C={C}
       />
 
-      <ConfettiOverlay
-        visible={!!confettiGoal}
-        goalName={confettiGoal?.name || ''}
-        onDismiss={() => setConfettiGoal(null)}
-      />
+      <GoalReachedToast goal={confettiGoal} onDismiss={dismissGoalToast} />
 
       <UpdateModal
         visible={hasUpdate}
@@ -2649,10 +2183,10 @@ function buildStats(transactions, monthlyBudget) {
 }
 
 function buildInsight(stats, monthlyBudget, count) {
-  if (!count) return { icon: 'sparkles-outline', title: 'Ready for your first entry', body: 'Add income and expenses to unlock budget guidance.' };
-  if (stats.projectedExpense > monthlyBudget) return { icon: 'alert-circle-outline', title: 'Budget watch', body: `Projected spend is ${currency.format(stats.projectedExpense)} this month.` };
-  if (stats.savingsRate >= 25) return { icon: 'shield-checkmark-outline', title: 'Strong savings pace', body: `Saving ${Math.round(stats.savingsRate)}% of this month's income.` };
-  return { icon: 'flash-outline', title: 'Daily room left', body: `${currency.format(stats.dailyBudgetLeft)} per day to stay on budget.` };
+  if (!count) return { icon: 'create-outline', title: 'No entries yet', body: 'Add income and expenses to see how your budget is tracking.' };
+  if (stats.projectedExpense > monthlyBudget) return { icon: 'alert-circle-outline', title: 'On track to overspend', body: `Projected spend is ${currency.format(stats.projectedExpense)} this month.` };
+  if (stats.savingsRate >= 25) return { icon: 'shield-checkmark-outline', title: 'Saving well', body: `Saving ${Math.round(stats.savingsRate)}% of this month's income.` };
+  return { icon: 'calendar-outline', title: 'Daily allowance', body: `${currency.format(stats.dailyBudgetLeft)} a day keeps you within budget.` };
 }
 
 function calculateHealthScore(stats, monthlyBudget) {

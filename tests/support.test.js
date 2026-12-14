@@ -99,22 +99,23 @@ describe('Support · opening the donation page', () => {
 });
 
 describe('Support · screen and Settings entry', () => {
-  test('Settings → About has a "Support Thunder Wallet ❤️" row that opens the support screen', () => {
+  test('Settings → About has a "Support the project" row that opens the support screen', () => {
     const s = read('SettingsScreen.js');
     assert.match(s, /import SupportModal from '\.\/SupportScreen';/);
-    assert.match(s, /label="Support Thunder Wallet ❤️"/);
-    assert.match(s, /accessibilityLabel="Support Thunder Wallet"/);
+    assert.match(s, /label="Support the project"/);
+    assert.match(s, /accessibilityLabel="Support the project"/);
     assert.match(s, /setShowSupport\(true\)/);
     assert.match(s, /<SupportModal visible=\{showSupport\} onClose=\{\(\) => setShowSupport\(false\)\} \/>/);
-    const about = s.slice(s.indexOf('text="About"'));
-    assert.ok(about.indexOf('Support Thunder Wallet ❤️') < about.indexOf('Check for Updates'), 'row sits in the About card');
+    const about = s.slice(s.indexOf('title="About"'));
+    assert.ok(s.includes('title="About"'), 'Settings has an About section');
+    assert.ok(about.indexOf('Support the project') < about.indexOf('Check for updates'), 'row sits in the About section');
   });
 
   test('the support screen thanks users and shows the Buy Me a Coffee button and the note', () => {
     const s = read('SupportScreen.js');
     assert.ok(s.includes("export const SUPPORT_NOTE = 'Optional support. Every contribution helps us improve Thunder Wallet.';"));
     assert.match(s, /\{SUPPORT_NOTE\}/);
-    assert.match(s, /Thank you for using Thunder Wallet!/);
+    assert.match(s, /Thank you for using Thunder Wallet\./);
     assert.match(s, /'Buy Me a Coffee'/);
     assert.match(s, /const BMC_YELLOW = '#FFDD00';/);
   });

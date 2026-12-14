@@ -1,11 +1,11 @@
 import * as React from 'react';
 import { AppState, Modal, View } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
 import * as ScreenCapture from 'expo-screen-capture';
-import { ThemeProvider } from './ThemeContext';
+import { ThemeProvider, loadThemePreference, useTheme } from './ThemeContext';
 import { CurrencyProvider, loadCurrency } from './CurrencyContext';
 import MainApp from './MainApp';
 import OnboardingScreen from './OnboardingScreen';
@@ -14,17 +14,34 @@ import SplashScreen, { SPLASH_BG } from './SplashScreen';
 import { shouldRelock } from './AppLock';
 import { monoNow } from './PinLockout';
 import {
-  DMSans_100Thin,
-  DMSans_300Light,
   DMSans_400Regular,
   DMSans_500Medium,
   DMSans_600SemiBold,
   DMSans_700Bold,
-  DMSans_800ExtraBold,
-  DMSans_900Black,
 } from './Typography';
 
 const ONBOARDING_KEY = 'onboardingDone';
+
+// Root surface: the splash colour while the splash is up (seamless hand-off from
+// the native launch screen), then the theme's own background.
+function RootSurface({ splashDone, children }) {
+  const { C } = useTheme();
+  return <View style={{ flex: 1, backgroundColor: splashDone ? C.bg : SPLASH_BG }}>{children}</View>;
+}
+
+// Navigation draws its own backgrounds during transitions; match the app theme
+// so screens never flash the library's default white/black.
+function ThemedNavigation({ children }) {
+  const { C, isDark } = useTheme();
+  const theme = React.useMemo(() => {
+    const base = isDark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: { ...base.colors, background: C.bg, card: C.card, text: C.text1, border: C.border, primary: C.accent },
+    };
+  }, [C, isDark]);
+  return <NavigationContainer theme={theme}>{children}</NavigationContainer>;
+}
 
 // ── App ───────────────────────────────────────────────────────────────────────
 export default function App() {
@@ -40,15 +57,12 @@ export default function App() {
   // 'show' → splash only; 'exiting' → app mounted under the fading splash; 'done'
   const [splashPhase, setSplashPhase] = React.useState('show');
 
+  // Four weights only (see Typography.js).
   const [fontsLoaded] = useFonts({
-    DMSans_100Thin,
-    DMSans_300Light,
     DMSans_400Regular,
     DMSans_500Medium,
     DMSans_600SemiBold,
     DMSans_700Bold,
-    DMSans_800ExtraBold,
-    DMSans_900Black,
   });
 
   React.useEffect(() => {
@@ -58,6 +72,8 @@ export default function App() {
           AsyncStorage.getItem(ONBOARDING_KEY),
           AsyncStorage.getItem(PIN_ENABLED_KEY),
           loadCurrency(),
+          // Theme is read before anything renders, so there is no dark→light flip.
+          loadThemePreference(),
         ]);
         if (!onboarded) setShowOnboarding(true);
         else if (pinEnabled === 'true') setShowPin(true);
@@ -126,13 +142,11 @@ export default function App() {
   } else {
     content = (
       <SafeAreaProvider>
-        <ThemeProvider>
-          <CurrencyProvider>
-            <NavigationContainer>
-              <MainApp locked={relocked} />
-            </NavigationContainer>
-          </CurrencyProvider>
-        </ThemeProvider>
+        <CurrencyProvider>
+          <ThemedNavigation>
+            <MainApp locked={relocked} />
+          </ThemedNavigation>
+        </CurrencyProvider>
       </SafeAreaProvider>
     );
   }
@@ -140,8 +154,13 @@ export default function App() {
   const inMainApp = appReady && splashPhase !== 'show' && !showOnboarding && !(showPin && !pinUnlocked);
   inMainAppRef.current = inMainApp;
 
+  // ThemeProvider wraps everything (onboarding, PIN, the relock modal, splash).
+  // No themed screen renders until the stored theme is read (it is part of the
+  // `ready` gate above); the splash covers that gap with fixed colours that
+  // match the native splash.
   return (
-    <View style={{ flex: 1, backgroundColor: SPLASH_BG }}>
+    <ThemeProvider>
+    <RootSurface splashDone={splashPhase === 'done'}>
       {content}
       {inMainApp && relocked && (
         // A Modal sits above any modal the app already had open; back cannot dismiss it.
@@ -159,6 +178,7 @@ export default function App() {
           onFinish={onSplashFinish}
         />
       )}
-    </View>
+    </RootSurface>
+    </ThemeProvider>
   );
 }

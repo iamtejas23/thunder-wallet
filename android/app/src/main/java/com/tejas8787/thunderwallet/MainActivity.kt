@@ -1,8 +1,10 @@
 package com.tejas8787.thunderwallet
 
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.core.view.WindowCompat
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
@@ -20,6 +22,25 @@ class MainActivity : ReactActivity() {
     super.onCreate(null)
     // Block screenshots and screen recording on all screens (OS-level, zero JS overhead)
     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+    applyNavigationBarAppearance(resources.configuration)
+  }
+
+  // The in-app System / Light / Dark setting arrives here as a uiMode change
+  // (uiMode is in configChanges, so the activity is not recreated).
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    applyNavigationBarAppearance(newConfig)
+  }
+
+  /**
+   * Edge-to-edge: the app's own tab bar paints behind the system navigation bar.
+   * Turn off Android's translucent contrast scrim (3-button navigation) so that
+   * colour reaches the edge, and pick dark or light nav-bar icons for the theme.
+   */
+  private fun applyNavigationBarAppearance(config: Configuration) {
+    val night = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    window.isNavigationBarContrastEnforced = false
+    WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !night
   }
 
   /**
