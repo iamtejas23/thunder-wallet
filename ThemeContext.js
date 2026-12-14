@@ -36,10 +36,10 @@ const GOLD = '#E8B93A';
 const INK_TEXT = '#12151C';
 
 export const darkColors = {
-  // Surfaces: cool graphite, one step apart.
+  // Surfaces: neutral charcoal (equal R, G and B), one step apart on pure black.
   bg: '#000000',
-  card: '#141821',
-  cardInner: '#1B202B',
+  card: '#141414',
+  cardInner: '#1F1F1F',
   border: 'rgba(255,255,255,0.08)',
   divider: 'rgba(255,255,255,0.06)',
   // Text
@@ -64,13 +64,13 @@ export const darkColors = {
   // Chrome
   tab: '#000000',
   tabBorder: 'rgba(255,255,255,0.08)',
-  balanceCard: '#1A1F2A',
+  balanceCard: '#1A1A1A',
   onInk: '#F2F3F5',
   onInk2: '#A7ADB8',
   onInk3: '#868C98',
   inkBorder: 'rgba(255,255,255,0.10)',
   scrim: 'rgba(0,0,0,0.64)',
-  sheet: '#141821',
+  sheet: '#141414',
   handle: 'rgba(255,255,255,0.16)',
   shadow: '#000000',
   onColor: '#FFFFFF',
@@ -104,7 +104,7 @@ export const lightColors = {
   amberBg: 'rgba(143,91,0,0.08)',
   tab: '#FFFFFF',
   tabBorder: 'rgba(18,21,28,0.10)',
-  balanceCard: '#151A23',
+  balanceCard: '#171717',
   onInk: '#F2F3F5',
   onInk2: '#A7ADB8',
   onInk3: '#868C98',

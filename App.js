@@ -22,6 +22,13 @@ import {
 
 const ONBOARDING_KEY = 'onboardingDone';
 
+// Root surface: the splash colour while the splash is up (seamless hand-off from
+// the native launch screen), then the theme's own background.
+function RootSurface({ splashDone, children }) {
+  const { C } = useTheme();
+  return <View style={{ flex: 1, backgroundColor: splashDone ? C.bg : SPLASH_BG }}>{children}</View>;
+}
+
 // Navigation draws its own backgrounds during transitions; match the app theme
 // so screens never flash the library's default white/black.
 function ThemedNavigation({ children }) {
@@ -153,7 +160,7 @@ export default function App() {
   // match the native splash.
   return (
     <ThemeProvider>
-    <View style={{ flex: 1, backgroundColor: SPLASH_BG }}>
+    <RootSurface splashDone={splashPhase === 'done'}>
       {content}
       {inMainApp && relocked && (
         // A Modal sits above any modal the app already had open; back cannot dismiss it.
@@ -171,7 +178,7 @@ export default function App() {
           onFinish={onSplashFinish}
         />
       )}
-    </View>
+    </RootSurface>
     </ThemeProvider>
   );
 }
