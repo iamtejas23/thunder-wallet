@@ -1,25 +1,34 @@
-// DM Sans font family — premium fintech typography
-// Weight variants must be set via fontFamily on Android (fontWeight alone is ignored)
+// DM Sans. On Android a weight must be chosen via fontFamily (fontWeight is ignored).
+//
+// Four weights: 400 for reading, 500 for emphasis and amounts, 600 for titles,
+// 700 only for the balance figure. Sentence case everywhere: no tracked caps.
 
 export const Font = {
-  thin:       'DMSans_100Thin',
-  light:      'DMSans_300Light',
-  regular:    'DMSans_400Regular',
-  medium:     'DMSans_500Medium',
-  semiBold:   'DMSans_600SemiBold',
-  bold:       'DMSans_700Bold',
-  extraBold:  'DMSans_800ExtraBold',
-  black:      'DMSans_900Black',
+  regular:  'DMSans_400Regular',
+  medium:   'DMSans_500Medium',
+  semiBold: 'DMSans_600SemiBold',
+  bold:     'DMSans_700Bold',
 };
 
-// Font exports for useFonts
+const TNUM = ['tabular-nums'];
+
+// Type scale. Spread into a style: <Text style={[T.body, { color: C.text1 }]} />
+export const T = {
+  display:     { fontFamily: Font.bold,     fontSize: 44, lineHeight: 50, letterSpacing: -1.2, fontVariant: TNUM },
+  title:       { fontFamily: Font.semiBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
+  heading:     { fontFamily: Font.semiBold, fontSize: 22, lineHeight: 28, letterSpacing: -0.4 },
+  headline:    { fontFamily: Font.semiBold, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
+  body:        { fontFamily: Font.regular,  fontSize: 15, lineHeight: 21 },
+  bodyStrong:  { fontFamily: Font.medium,   fontSize: 15, lineHeight: 21 },
+  caption:     { fontFamily: Font.regular,  fontSize: 13, lineHeight: 18 },
+  label:       { fontFamily: Font.medium,   fontSize: 12, lineHeight: 16 },
+  amount:      { fontFamily: Font.medium,   fontSize: 15, lineHeight: 20, fontVariant: TNUM },
+  amountLarge: { fontFamily: Font.semiBold, fontSize: 22, lineHeight: 28, letterSpacing: -0.4, fontVariant: TNUM },
+};
+
 export {
-  DMSans_100Thin,
-  DMSans_300Light,
   DMSans_400Regular,
   DMSans_500Medium,
   DMSans_600SemiBold,
   DMSans_700Bold,
-  DMSans_800ExtraBold,
-  DMSans_900Black,
 } from '@expo-google-fonts/dm-sans';

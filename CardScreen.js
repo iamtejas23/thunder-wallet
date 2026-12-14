@@ -4,14 +4,12 @@ import {
   Animated,
   AppState,
   Clipboard,
-  Easing,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   useWindowDimensions,
   View,
@@ -23,8 +21,12 @@ import * as SecureStore from 'expo-secure-store';
 import * as Haptics from 'expo-haptics';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useIsFocused } from '@react-navigation/native';
-import { useTheme } from './ThemeContext';
+import { useReducedMotion } from 'react-native-reanimated';
+import { darkColors, useTheme } from './ThemeContext';
 import MeshBackground from './MeshBackground';
+import { Font, T } from './Typography';
+import { HIT, R, S, elevation, hitSlop } from './Tokens';
+import { Button, Chip, FieldLabel, Input } from './Sheet';
 
 const CARDS_META_KEY   = 'cards_meta_v2';
 const CARDS_LEGACY_KEY = 'saved_cards_v1';
@@ -311,80 +313,66 @@ function formatExpiry(val) {
   return digits;
 }
 
-// ── Card brand colours (for mini thumbnails in All Cards list) ─────────────────
-const CARD_BG = {
-  VISA: '#4F2FDB', MASTERCARD: '#1A1A2E',
-  AMEX: '#065F46', RUPAY: '#1E3A8A', CARD: '#312E81',
+// ── Card artwork ───────────────────────────────────────────────────────────────
+// Fixed, theme-independent artwork: deep, quiet tones per network so the
+// card reads as an object, not a gradient. Text on it uses the ink tokens.
+const CARD_FACE = {
+  VISA: '#1F2A4D', MASTERCARD: '#1E1F24',
+  AMEX: '#173B33', RUPAY: '#1B2F57', CARD: '#1A1F2A',
 };
+const INK = darkColors;
 
 // ── Card brand mark ────────────────────────────────────────────────────────────
 function CardBrandMark({ type, size = 'large' }) {
   const isLarge = size === 'large';
-  const wrap = isLarge
-    ? { backgroundColor: 'rgba(255,255,255,0.15)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }
-    : { backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 5, paddingHorizontal: 6, paddingVertical: 3 };
 
   if (type === 'VISA') return (
-    <View style={wrap}>
-      <Text style={{ color: '#fff', fontFamily: 'DMSans_900Black', fontStyle: 'italic', fontSize: isLarge ? 22 : 13, letterSpacing: 1 }}>VISA</Text>
-    </View>
+    <Text style={{ color: '#FFFFFF', fontFamily: Font.bold, fontStyle: 'italic', fontSize: isLarge ? 22 : 12, letterSpacing: 1 }}>VISA</Text>
   );
   if (type === 'MASTERCARD') return (
-    <View style={[wrap, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}>
-      <View style={{ flexDirection: 'row' }}>
-        <View style={{ width: isLarge ? 24 : 16, height: isLarge ? 24 : 16, borderRadius: isLarge ? 12 : 8, backgroundColor: '#EB001B' }} />
-        <View style={{ width: isLarge ? 24 : 16, height: isLarge ? 24 : 16, borderRadius: isLarge ? 12 : 8, backgroundColor: '#F79E1B', marginLeft: isLarge ? -9 : -6 }} />
-      </View>
-      {isLarge && <Text style={{ color: '#fff', fontSize: 10, fontFamily: 'DMSans_800ExtraBold', marginLeft: 4 }}>mastercard</Text>}
+    <View style={{ flexDirection: 'row' }}>
+      <View style={{ width: isLarge ? 26 : 14, height: isLarge ? 26 : 14, borderRadius: isLarge ? 13 : 7, backgroundColor: '#EB001B' }} />
+      <View style={{ width: isLarge ? 26 : 14, height: isLarge ? 26 : 14, borderRadius: isLarge ? 13 : 7, backgroundColor: '#F79E1B', marginLeft: isLarge ? -10 : -5, opacity: 0.92 }} />
     </View>
   );
   if (type === 'AMEX') return (
-    <View style={wrap}>
-      <Text style={{ color: '#fff', fontFamily: 'DMSans_900Black', fontSize: isLarge ? 13 : 9, letterSpacing: 2 }}>AMERICAN{'\n'}EXPRESS</Text>
-    </View>
+    <Text style={{ color: '#FFFFFF', fontFamily: Font.semiBold, fontSize: isLarge ? 12 : 7, letterSpacing: 1.5, textAlign: 'right' }}>AMERICAN{'\n'}EXPRESS</Text>
   );
   if (type === 'RUPAY') return (
-    <View style={[wrap, { flexDirection: 'row', alignItems: 'center' }]}>
-      <Text style={{ color: '#F7A800', fontFamily: 'DMSans_900Black', fontSize: isLarge ? 13 : 9, letterSpacing: 1 }}>Ru</Text>
-      <Text style={{ color: '#fff',    fontFamily: 'DMSans_900Black', fontSize: isLarge ? 13 : 9, letterSpacing: 1 }}>Pay</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <Text style={{ color: '#FFFFFF', fontFamily: Font.semiBold, fontSize: isLarge ? 15 : 9 }}>Ru</Text>
+      <Text style={{ color: '#F7A800', fontFamily: Font.semiBold, fontSize: isLarge ? 15 : 9 }}>Pay</Text>
     </View>
   );
   return null;
 }
 
 // ── Virtual card ───────────────────────────────────────────────────────────────
-function VirtualCard({ card, flipped = false, onFlip }) {
-  // FIX: responsive — recomputes on rotation instead of using stale module-level value
+function VirtualCard({ card, flipped = false, onFlip, interactive = true }) {
+  const { C } = useTheme();
+  const reduceMotion = useReducedMotion();
+  // Responsive: recomputes on rotation instead of using a stale module-level value
   const { width } = useWindowDimensions();
-  const CARD_W = width - 48;
-  const CARD_H = CARD_W * 0.57;
+  const CARD_W = Math.min(width - S.gutter * 2, 420);
+  const CARD_H = CARD_W * 0.63;
 
   const flipAnim = useRef(new Animated.Value(0)).current;
-  const glowAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glowAnim, { toValue: 1, duration: 2000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(glowAnim, { toValue: 0, duration: 2000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, []);
-
-  useEffect(() => {
+    if (reduceMotion) {
+      flipAnim.setValue(flipped ? 1 : 0);
+      return;
+    }
     Animated.spring(flipAnim, {
       toValue: flipped ? 1 : 0,
-      friction: 8, tension: 60, useNativeDriver: true,
+      friction: 9, tension: 70, useNativeDriver: true,
     }).start();
-  }, [flipped]);
+  }, [flipped, reduceMotion]);
 
   const frontRotate = flipAnim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
   const backRotate  = flipAnim.interpolate({ inputRange: [0, 1], outputRange: ['180deg', '360deg'] });
-  const glowOpacity = glowAnim.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.7] });
 
-  // FIX: opacity trick — guarantees only one face visible on Android (backfaceVisibility unreliable)
+  // Opacity trick: guarantees only one face is visible on Android (backfaceVisibility is unreliable)
   const frontOpacity = flipAnim.interpolate({ inputRange: [0.5, 0.501], outputRange: [1, 0], extrapolate: 'clamp' });
   const backOpacity  = flipAnim.interpolate({ inputRange: [0.499, 0.5], outputRange: [0, 1], extrapolate: 'clamp' });
 
@@ -393,70 +381,61 @@ function VirtualCard({ card, flipped = false, onFlip }) {
   const groups = ['••••', '••••', '••••', last4];
 
   const cardType = card.type || detectCardType(card.number);
-  const GRADIENT = {
-    VISA: ['#4F2FDB', '#8B5CF6'], MASTERCARD: ['#1A1A2E', '#7C3AED'],
-    AMEX: ['#065F46', '#059669'], RUPAY:      ['#1E3A8A', '#3B82F6'],
-    CARD: ['#312E81', '#6D28D9'],
-  };
-  const [c1, c2] = GRADIENT[cardType] || GRADIENT.CARD;
-  // Real CVV never rendered on the flip face — only after biometric reveal.
+  const face = CARD_FACE[cardType] || CARD_FACE.CARD;
+  // Real CVV is never rendered on the flip face — only after biometric reveal.
   const cvvDots = '•••';
+  const faceStyle = [cs.cardFace, { backgroundColor: face, borderColor: INK.inkBorder }];
 
   return (
-    <Pressable onPress={onFlip} style={{ width: CARD_W, height: CARD_H }}>
-      {/* ── Front ── */}
-      <Animated.View style={[cs.cardFace, {
-        backgroundColor: c1,
+    <Pressable
+      onPress={onFlip}
+      disabled={!interactive}
+      accessible={interactive}
+      accessibilityRole="button"
+      accessibilityLabel={`${cardType === 'CARD' ? 'Card' : cardType} card ending ${last4}`}
+      accessibilityHint={flipped ? 'Shows the front of the card' : 'Shows the back of the card'}
+      style={[{ width: CARD_W, height: CARD_H }, elevation(C, 2)]}
+    >
+      {/* Front */}
+      <Animated.View style={[...faceStyle, {
         opacity: frontOpacity,
         transform: [{ perspective: 1000 }, { rotateY: frontRotate }],
       }]}>
-        <Animated.View style={[cs.cardGlow, { backgroundColor: c2, opacity: glowOpacity }]} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <Text style={{ color: '#fff', fontFamily: 'DMSans_800ExtraBold', fontSize: 16, letterSpacing: 0.5 }}>Thunder Bank</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <View style={cs.chip}><View style={cs.chipInner} /></View>
           <CardBrandMark type={cardType} size="large" />
         </View>
-        <View style={cs.chip}><View style={cs.chipInner} /></View>
-        <Text style={cs.cardNum}>{groups.join('  ')}</Text>
+        <View style={{ flex: 1 }} />
+        <Text style={cs.cardNum} numberOfLines={1} adjustsFontSizeToFit>{groups.join('  ')}</Text>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-          <View style={{ flex: 1, marginRight: 12 }}>
-            <Text style={cs.cardLabel}>CARD HOLDER</Text>
-            {/* FIX: numberOfLines prevents long names overflowing card edge */}
+          <View style={{ flex: 1, marginRight: S.sm }}>
+            <Text style={cs.cardLabel}>Card holder</Text>
             <Text style={cs.cardValue} numberOfLines={1} ellipsizeMode="tail">
               {(card.holderName || '').toUpperCase() || 'YOUR NAME'}
             </Text>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
-            <Text style={cs.cardLabel}>EXPIRES</Text>
+            <Text style={cs.cardLabel}>Expires</Text>
             <Text style={cs.cardValue}>{card.expiry || 'MM/YY'}</Text>
           </View>
         </View>
-        <Text style={{ position: 'absolute', bottom: 6, left: 0, right: 0, textAlign: 'center', color: 'rgba(255,255,255,0.2)', fontSize: 9, fontFamily: 'DMSans_600SemiBold' }}>
-          Tap to flip · view CVV
-        </Text>
       </Animated.View>
 
-      {/* ── Back ── */}
-      <Animated.View style={[cs.cardFace, cs.cardBack, {
-        backgroundColor: c1,
+      {/* Back */}
+      <Animated.View style={[...faceStyle, cs.cardBack, {
         opacity: backOpacity,
         transform: [{ perspective: 1000 }, { rotateY: backRotate }],
       }]}>
-        <Animated.View style={[cs.cardGlow, { backgroundColor: c2, opacity: glowOpacity }]} />
         <View style={cs.magStripe} />
         <View style={cs.sigStripe}>
-          <View style={{ flex: 1, backgroundColor: '#fff', borderRadius: 3 }}>
-            <Text style={{ color: '#000', fontSize: 13, fontFamily: 'DMSans_800ExtraBold', paddingHorizontal: 10, paddingVertical: 6, letterSpacing: 4 }}>
-              {cvvDots}
-            </Text>
-          </View>
-          {/* FIX: show dots, not real CVV — biometric gate protects the real value */}
-          <View style={{ alignItems: 'center', justifyContent: 'center', paddingLeft: 12, paddingRight: 4 }}>
-            <Text style={{ color: '#fff', fontFamily: 'DMSans_900Black', fontSize: 12 }}>{cvvDots}</Text>
-            <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 8, fontFamily: 'DMSans_700Bold' }}>CVV</Text>
+          <View style={{ flex: 1, backgroundColor: INK.onInk, borderRadius: 3, height: 30 }} />
+          <View style={{ alignItems: 'flex-end', minWidth: 56, paddingLeft: S.sm }}>
+            <Text style={cs.cardLabel}>CVV</Text>
+            <Text style={cs.cardValue}>{cvvDots}</Text>
           </View>
         </View>
-        <Text style={{ color: 'rgba(255,255,255,0.35)', fontSize: 9, marginTop: 14, textAlign: 'center', paddingHorizontal: 16 }}>
-          Use "View Card Details" to reveal your CVV securely.
+        <Text style={[T.caption, { color: INK.onInk2, marginTop: S.md, paddingHorizontal: S.lg }]}>
+          Use Show details to see the CVV.
         </Text>
       </Animated.View>
     </Pressable>
@@ -471,14 +450,29 @@ const PLACEHOLDER_NAMES = [
 const RANDOM_NAME = PLACEHOLDER_NAMES[Math.floor(Math.random() * PLACEHOLDER_NAMES.length)];
 
 const CARD_TYPES = [
-  { id: 'VISA',       label: 'VISA',       color: '#1A1F71', accent: '#fff' },
-  { id: 'MASTERCARD', label: 'Mastercard', color: '#252525', accent: '#F79E1B' },
-  { id: 'RUPAY',      label: 'RuPay',      color: '#004B8D', accent: '#F7A800' },
-  { id: 'AMEX',       label: 'Amex',       color: '#007BC1', accent: '#fff' },
+  { id: 'VISA',       label: 'Visa' },
+  { id: 'MASTERCARD', label: 'Mastercard' },
+  { id: 'RUPAY',      label: 'RuPay' },
+  { id: 'AMEX',       label: 'Amex' },
 ];
 
 // ── Name validation: letters, spaces, hyphens, apostrophes, dots ──────────────
 const NAME_RE = /^[a-zA-Z][a-zA-Z\s'\-\.]{0,25}$/;
+
+// Show/hide toggle that sits inside an Input.
+function EyeToggle({ shown, onPress, what }) {
+  const { C } = useTheme();
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={shown ? `Hide ${what}` : `Show ${what}`}
+      style={{ alignItems: 'center', height: HIT, justifyContent: 'center', marginRight: -S.sm, width: HIT }}
+    >
+      <Ionicons name={shown ? 'eye-outline' : 'eye-off-outline'} size={20} color={C.text2} />
+    </TouchableOpacity>
+  );
+}
 
 // ── Form ───────────────────────────────────────────────────────────────────────
 function CardForm({ initialCard, onSave, onCancel, saving = false }) {
@@ -497,19 +491,19 @@ function CardForm({ initialCard, onSave, onCancel, saving = false }) {
 
   const handleSave = () => {
     const trimmedName = holderName.trim();
-    // FIX: name validation — letters, spaces, hyphens, apostrophes only
+    // Name validation: letters, spaces, hyphens, apostrophes only
     if (!trimmedName) {
-      Alert.alert('Missing field', 'Enter the card holder name.'); return;
+      Alert.alert('Card holder missing', 'Enter the name printed on the card.'); return;
     }
     if (!NAME_RE.test(trimmedName)) {
-      Alert.alert('Invalid name', 'Name must contain only letters, spaces, hyphens, or apostrophes (2–26 characters).'); return;
+      Alert.alert('Check the name', 'Use letters, spaces, hyphens or apostrophes, up to 26 characters.'); return;
     }
     const digits = cardNumber.replace(/\s/g, '');
     if (digits.length < 13 || digits.length > 19) {
-      Alert.alert('Invalid card number', 'Enter a valid card number (13–19 digits).'); return;
+      Alert.alert('Check the card number', 'A card number has 13 to 19 digits.'); return;
     }
     if (!luhnValid(digits)) {
-      Alert.alert('Invalid card number', 'That card number failed validation. Please check the digits and try again.'); return;
+      Alert.alert('Check the card number', 'This number is not a valid card number. Check the digits and try again.'); return;
     }
     const [mm, yy] = expiry.split('/');
     const month = parseInt(mm, 10);
@@ -517,11 +511,11 @@ function CardForm({ initialCard, onSave, onCancel, saving = false }) {
     const now   = new Date();
     if (!mm || !yy || isNaN(month) || isNaN(year) || month < 1 || month > 12 ||
         year < now.getFullYear() || (year === now.getFullYear() && month < now.getMonth() + 1)) {
-      Alert.alert('Invalid expiry', 'Enter a valid expiry date (MM/YY).'); return;
+      Alert.alert('Check the expiry date', 'Enter a future date as MM/YY.'); return;
     }
-    // FIX: validate against cvvLen, not hardcoded 3 — AMEX requires 4 digits
+    // Validate against cvvLen, not a hard-coded 3 — AMEX requires 4 digits
     if (cvv.length < cvvLen) {
-      Alert.alert('Invalid CVV', `CVV must be ${cvvLen} digits.`); return;
+      Alert.alert('Check the CVV', `The CVV has ${cvvLen} digits.`); return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     onSave({
@@ -538,71 +532,46 @@ function CardForm({ initialCard, onSave, onCancel, saving = false }) {
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 120, paddingTop: 8 }}
+        contentContainerStyle={{ paddingHorizontal: S.gutter, paddingBottom: 120, paddingTop: S.xs }}
       >
-        {/* Live preview — FIX: pointerEvents="none" makes it non-interactive */}
-        <View style={{ alignItems: 'center', marginBottom: 24, marginTop: 8 }} pointerEvents="none">
+        {/* Live preview — non-interactive */}
+        <View style={{ alignItems: 'center', marginBottom: S.xl }} pointerEvents="none">
           <VirtualCard
             card={{ holderName, number: cardNumber, expiry, cvv: cvv || '•••', type: cardType }}
             onFlip={() => {}}
+            interactive={false}
           />
         </View>
 
-        {/* Card network selector */}
-        <Text style={{ color: C.text2, fontSize: 12, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 0.8, marginBottom: 10, textTransform: 'uppercase' }}>
-          Card Network
-        </Text>
-        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 20 }}>
-          {CARD_TYPES.map(({ id, label, color, accent }) => {
-            const selected = cardType === id;
-            return (
-              <TouchableOpacity
-                key={id}
-                onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setManualType(id); }}
-                style={{
-                  flex: 1, alignItems: 'center', justifyContent: 'center',
-                  paddingVertical: 10, borderRadius: 12, borderWidth: 2,
-                  backgroundColor: selected ? color : C.cardInner,
-                  borderColor:     selected ? color : C.border,
-                }}
-              >
-                <CardBrandMark type={id} size="small" />
-                <Text style={{ color: selected ? accent : C.text3, fontSize: 9, fontFamily: 'DMSans_800ExtraBold', marginTop: 4, letterSpacing: 0.5 }}>
-                  {label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+        <FieldLabel>Network</FieldLabel>
+        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.xs, marginBottom: S.lg }}>
+          {CARD_TYPES.map(({ id, label }) => (
+            <Chip
+              key={id}
+              label={label}
+              selected={cardType === id}
+              onPress={() => { Haptics.selectionAsync(); setManualType(id); }}
+            />
+          ))}
         </View>
 
-        {/* Card Holder Name */}
-        <FormField label="Card Holder Name" C={C}>
-          <TextInput
-            style={[fs.input, { color: C.text1 }]}
+        <View style={{ marginBottom: S.md }}>
+          <FieldLabel>Card holder</FieldLabel>
+          <Input
             placeholder={RANDOM_NAME}
-            placeholderTextColor={C.text3}
             value={holderName}
             onChangeText={setHolderName}
             autoCapitalize="words"
             maxLength={26}
             returnKeyType="next"
+            accessibilityLabel="Card holder"
           />
-        </FormField>
+        </View>
 
-        {/* Card Number — FIX: secureTextEntry={!showNum} so eye toggle actually works */}
-        <FormField
-          label="Card Number"
-          C={C}
-          right={
-            <TouchableOpacity onPress={() => setShowNum(v => !v)} style={fs.eyeBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Ionicons name={showNum ? 'eye' : 'eye-off'} size={18} color={C.text2} />
-            </TouchableOpacity>
-          }
-        >
-          <TextInput
-            style={[fs.input, { color: C.text1, flex: 1 }]}
+        <View style={{ marginBottom: S.md }}>
+          <FieldLabel>Card number</FieldLabel>
+          <Input
             placeholder="•••• •••• •••• ••••"
-            placeholderTextColor={C.text3}
             value={cardNumber}
             onChangeText={v => {
               setCardNumber(formatCardNumber(v));
@@ -612,83 +581,54 @@ function CardForm({ initialCard, onSave, onCancel, saving = false }) {
             keyboardType="number-pad"
             maxLength={23}
             secureTextEntry={!showNum}
+            accessibilityLabel="Card number"
+            right={<EyeToggle shown={showNum} onPress={() => setShowNum(v => !v)} what="card number" />}
           />
-        </FormField>
+        </View>
 
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          {/* Expiry */}
+        <View style={{ flexDirection: 'row', gap: S.sm }}>
           <View style={{ flex: 1 }}>
-            <FormField label="Expiry Date" C={C}>
-              <TextInput
-                style={[fs.input, { color: C.text1 }]}
-                placeholder="MM/YY"
-                placeholderTextColor={C.text3}
-                value={expiry}
-                onChangeText={v => setExpiry(formatExpiry(v))}
-                keyboardType="number-pad"
-                maxLength={5}
-              />
-            </FormField>
+            <FieldLabel>Expiry</FieldLabel>
+            <Input
+              placeholder="MM/YY"
+              value={expiry}
+              onChangeText={v => setExpiry(formatExpiry(v))}
+              keyboardType="number-pad"
+              maxLength={5}
+              accessibilityLabel="Expiry, month and year"
+            />
           </View>
-          {/* CVV */}
           <View style={{ flex: 1 }}>
-            <FormField
-              label={`CVV (${cvvLen} digits)`}
-              C={C}
-              right={
-                <TouchableOpacity onPress={() => setShowCvv(v => !v)} style={fs.eyeBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                  <Ionicons name={showCvv ? 'eye' : 'eye-off'} size={18} color={C.text2} />
-                </TouchableOpacity>
-              }
-            >
-              <TextInput
-                style={[fs.input, { color: C.text1, flex: 1 }]}
-                placeholder={'•'.repeat(cvvLen)}
-                placeholderTextColor={C.text3}
-                value={cvv}
-                onChangeText={v => setCvv(v.replace(/\D/g, '').slice(0, cvvLen))}
-                keyboardType="number-pad"
-                maxLength={cvvLen}
-                secureTextEntry={!showCvv}
-              />
-            </FormField>
+            <FieldLabel>{`CVV (${cvvLen} digits)`}</FieldLabel>
+            <Input
+              placeholder={'•'.repeat(cvvLen)}
+              value={cvv}
+              onChangeText={v => setCvv(v.replace(/\D/g, '').slice(0, cvvLen))}
+              keyboardType="number-pad"
+              maxLength={cvvLen}
+              secureTextEntry={!showCvv}
+              accessibilityLabel="CVV"
+              right={<EyeToggle shown={showCvv} onPress={() => setShowCvv(v => !v)} what="CVV" />}
+            />
           </View>
         </View>
 
-        {/* Save */}
-        <TouchableOpacity
+        <Text style={[T.caption, { color: C.text2, marginTop: S.md }]}>
+          The number and CVV are stored in this device's secure storage.
+        </Text>
+
+        <Button
+          label={initialCard ? 'Save changes' : 'Save card'}
           onPress={handleSave}
-          disabled={saving}
-          style={[fs.saveBtn, saving && { opacity: 0.6 }]}
-          activeOpacity={0.85}
-        >
-          <Ionicons name="shield-checkmark" size={18} color="#fff" />
-          <Text style={{ color: '#fff', fontSize: 16, fontFamily: 'DMSans_900Black', marginLeft: 8 }}>
-            {saving ? 'Saving…' : initialCard ? 'Update Card' : 'Save Card Securely'}
-          </Text>
-        </TouchableOpacity>
+          loading={saving}
+          style={{ marginTop: S.xl }}
+        />
 
         {onCancel && (
-          <TouchableOpacity onPress={onCancel} style={{ alignItems: 'center', marginTop: 14, paddingVertical: 8 }}>
-            <Text style={{ color: C.text3, fontSize: 14, fontFamily: 'DMSans_700Bold' }}>Cancel</Text>
-          </TouchableOpacity>
+          <Button label="Cancel" variant="secondary" onPress={onCancel} style={{ marginTop: S.sm }} />
         )}
       </ScrollView>
     </KeyboardAvoidingView>
-  );
-}
-
-function FormField({ label, C, children, right }) {
-  return (
-    <View style={{ marginBottom: 16 }}>
-      <Text style={{ color: C.text2, fontSize: 12, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 0.8, marginBottom: 8, textTransform: 'uppercase' }}>
-        {label}
-      </Text>
-      <View style={[fs.inputWrap, { backgroundColor: C.cardInner, borderColor: C.border }]}>
-        {children}
-        {right}
-      </View>
-    </View>
   );
 }
 
@@ -736,24 +676,60 @@ function copyToClipboard(label, value) {
       try { Clipboard.setString(''); } catch {}
       clipboardClearTimer = null;
     }, CLIPBOARD_CLEAR_MS);
-    Alert.alert('Copied', `${label} copied. Clipboard clears in ${CLIPBOARD_CLEAR_MS / 1000}s for security.`);
+    Alert.alert('Copied', `${label} copied. The clipboard clears in ${CLIPBOARD_CLEAR_MS / 1000} seconds.`);
   } catch {}
 }
 
-// ── Revealed details panel ────────────────────────────────────────────────────
-function RevealedPanel({ card, secrets, onHide, C }) {
-  const slideAnim = useRef(new Animated.Value(30)).current;
-  const fadeAnim  = useRef(new Animated.Value(0)).current;
+// ── Shared layout pieces ──────────────────────────────────────────────────────
+function Group({ children, style }) {
+  const { C } = useTheme();
+  return (
+    <View style={[{ backgroundColor: C.card, borderColor: C.border, borderRadius: R.md, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' }, elevation(C), style]}>
+      {children}
+    </View>
+  );
+}
+
+function Divider({ inset = S.md }) {
+  const { C } = useTheme();
+  return <View style={{ backgroundColor: C.divider, height: StyleSheet.hairlineWidth, marginLeft: inset }} />;
+}
+
+// One detail line. Masked until revealed; a copy button appears once revealed.
+function DetailRow({ label, value, copyValue, revealed, mono }) {
+  const { C } = useTheme();
+  return (
+    <View style={{ alignItems: 'center', flexDirection: 'row', minHeight: 60, paddingLeft: S.md, paddingRight: revealed ? S.xxs : S.md }}>
+      <View style={{ flex: 1, paddingVertical: S.xs }}>
+        <Text style={[T.caption, { color: C.text2 }]}>{label}</Text>
+        <Text
+          selectable={false}
+          numberOfLines={1}
+          style={[T.bodyStrong, { color: C.text1, marginTop: 2 }, mono && { fontVariant: ['tabular-nums'], letterSpacing: 0.5 }]}
+        >
+          {value}
+        </Text>
+      </View>
+      {revealed && !!copyValue && (
+        <TouchableOpacity
+          onPress={() => copyToClipboard(label, copyValue)}
+          accessibilityRole="button"
+          accessibilityLabel={`Copy ${label.toLowerCase()}`}
+          style={{ alignItems: 'center', height: HIT, justifyContent: 'center', width: HIT }}
+        >
+          <Ionicons name="copy-outline" size={18} color={C.text2} />
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+}
+
+// Countdown line shown while details are visible. Fires onHide at zero.
+function RevealTimer({ onHide }) {
+  const { C } = useTheme();
   const [countdown, setCountdown] = useState(REVEAL_TTL_SEC);
   const onHideRef = useRef(onHide);
   onHideRef.current = onHide;
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(slideAnim, { toValue: 0, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-      Animated.timing(fadeAnim,  { toValue: 1, duration: 320, useNativeDriver: true }),
-    ]).start();
-  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
@@ -764,66 +740,31 @@ function RevealedPanel({ card, secrets, onHide, C }) {
     if (countdown === 0) onHideRef.current();
   }, [countdown]);
 
-  const fullNum = formatCardNumber(secrets?.number || '');
-  const rows = [
-    { label: 'Card Number', value: fullNum || '—',           icon: 'card-outline',        copyVal: digitsOnly(secrets?.number) },
-    { label: 'Card Holder', value: card.holderName || '—',  icon: 'person-outline',       copyVal: card.holderName || '' },
-    { label: 'Expiry Date', value: card.expiry || '—',      icon: 'calendar-outline',     copyVal: card.expiry || '' },
-    { label: 'CVV',         value: secrets?.cvv || '—',     icon: 'lock-closed-outline',  copyVal: secrets?.cvv || '' },
-  ];
-
   return (
-    <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
-      <View style={{ marginBottom: 12 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <Ionicons name="eye" size={13} color="#A78BFA" />
-            <Text style={{ color: '#A78BFA', fontSize: 12, fontFamily: 'DMSans_800ExtraBold' }}>Details revealed</Text>
-          </View>
-          <Text style={{ color: C.text3, fontSize: 11, fontFamily: 'DMSans_700Bold' }}>Hides in {countdown}s</Text>
-        </View>
-        <View style={{ height: 3, backgroundColor: C.border, borderRadius: 2 }}>
-          <View style={{ height: 3, borderRadius: 2, backgroundColor: '#7C3AED', width: `${(countdown / REVEAL_TTL_SEC) * 100}%` }} />
-        </View>
+    <View style={{ paddingHorizontal: S.md, paddingVertical: S.sm }}>
+      <Text style={[T.caption, { color: C.text2, fontVariant: ['tabular-nums'] }]}>Hides in {countdown} s</Text>
+      <View style={{ backgroundColor: C.cardInner, borderRadius: 2, height: 3, marginTop: S.xs, overflow: 'hidden' }}>
+        <View style={{ backgroundColor: C.text3, height: 3, width: `${(countdown / REVEAL_TTL_SEC) * 100}%` }} />
       </View>
+    </View>
+  );
+}
 
-      <View style={{ borderRadius: 16, borderWidth: 1, borderColor: 'rgba(124,58,237,0.3)', backgroundColor: 'rgba(124,58,237,0.06)', overflow: 'hidden', marginBottom: 10 }}>
-        {rows.map(({ label, value, icon, copyVal }, i) => (
-          <View
-            key={label}
-            style={[
-              { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14 },
-              i < rows.length - 1 && { borderBottomWidth: 1, borderBottomColor: 'rgba(124,58,237,0.15)' },
-            ]}
-          >
-            <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: 'rgba(124,58,237,0.15)', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-              <Ionicons name={icon} size={15} color="#A78BFA" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_700Bold', marginBottom: 2 }}>{label}</Text>
-              <Text style={{ color: C.text1, fontSize: 15, fontFamily: 'DMSans_800ExtraBold', letterSpacing: label === 'Card Number' ? 1.5 : 0 }}>
-                {value}
-              </Text>
-            </View>
-            <TouchableOpacity
-              onPress={() => copyToClipboard(label, copyVal)}
-              style={{ backgroundColor: 'rgba(124,58,237,0.15)', borderRadius: 8, padding: 8 }}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <Ionicons name="copy-outline" size={16} color="#A78BFA" />
-            </TouchableOpacity>
-          </View>
-        ))}
-      </View>
-
-      <TouchableOpacity
-        onPress={onHide}
-        style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 6, paddingVertical: 10 }}
-      >
-        <Ionicons name="eye-off-outline" size={14} color={C.text3} />
-        <Text style={{ color: C.text3, fontSize: 12, fontFamily: 'DMSans_700Bold' }}>Hide Details</Text>
-      </TouchableOpacity>
-    </Animated.View>
+function ActionRow({ label, icon, onPress, destructive, disabled }) {
+  const { C } = useTheme();
+  const color = destructive ? C.expense : C.text1;
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      activeOpacity={0.6}
+      style={{ alignItems: 'center', flexDirection: 'row', gap: S.sm, minHeight: 52, opacity: disabled ? 0.5 : 1, paddingHorizontal: S.md }}
+    >
+      <Ionicons name={icon} size={20} color={color} />
+      <Text style={[T.body, { color, flex: 1 }]}>{label}</Text>
+    </TouchableOpacity>
   );
 }
 
@@ -843,8 +784,6 @@ export default function CardScreen() {
   const [authLoading, setAuthLoading] = useState(false);
   const [saving,      setSaving]      = useState(false);
   const fadeAnim = useRef(new Animated.Value(0)).current;
-  const spinAnim = useRef(new Animated.Value(0)).current;
-  const spinLoop = useRef(null);
 
   const clearSecrets = useCallback(() => {
     setSecrets(null);
@@ -876,28 +815,13 @@ export default function CardScreen() {
     return () => sub.remove();
   }, [clearSecrets]);
 
-  useEffect(() => {
-    if (authLoading) {
-      spinAnim.setValue(0);
-      spinLoop.current = Animated.loop(
-        Animated.timing(spinAnim, { toValue: 1, duration: 700, easing: Easing.linear, useNativeDriver: true })
-      );
-      spinLoop.current.start();
-    } else {
-      spinLoop.current?.stop();
-      spinAnim.setValue(0);
-    }
-  }, [authLoading]);
-
-  const spinDeg = spinAnim.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-
   const loadCards = async () => {
     try {
       const data = await loadCardMeta();
       setCards(data);
     } catch {}
     setLoaded(true);
-    Animated.timing(fadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }).start();
+    Animated.timing(fadeAnim, { toValue: 1, duration: 240, useNativeDriver: true }).start();
   };
 
   const handleSave = async (card) => {
@@ -908,7 +832,7 @@ export default function CardScreen() {
     try {
       const excludeId = wasEditing ? card.id : null;
       if (await isDuplicateNumber(card.number, excludeId, cards)) {
-        Alert.alert('Duplicate Card', 'This card number is already saved in your vault.');
+        Alert.alert('Card already saved', 'This card number is already in your cards.');
         setSaving(false);
         return;
       }
@@ -934,7 +858,7 @@ export default function CardScreen() {
       clearSecrets();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch {
-      Alert.alert('Save Failed', 'Could not save your card. Please try again.');
+      Alert.alert('Could not save the card', 'Nothing was changed. Try again.');
     } finally {
       setSaving(false);
     }
@@ -943,7 +867,7 @@ export default function CardScreen() {
   const handleDelete = () => {
     const idxToDelete = activeIdx;
     const cardName = cards[idxToDelete]?.holderName || 'this card';
-    Alert.alert('Remove Card', `Remove "${cardName}" from your vault?`, [
+    Alert.alert('Remove card?', `Remove the card for ${cardName} from this device?`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove', style: 'destructive', onPress: async () => {
@@ -961,7 +885,7 @@ export default function CardScreen() {
             setFlipped(false);
             clearSecrets();
           } catch {
-            Alert.alert('Error', 'Could not remove the card. Please try again.');
+            Alert.alert('Could not remove the card', 'The card is still saved. Try again.');
           }
         },
       },
@@ -1000,7 +924,7 @@ export default function CardScreen() {
         openRepairForm(current);
         Alert.alert(
           'Re-enter card details',
-          'This card was saved without the number in secure storage. Enter the full card number and CVV, then tap Save.',
+          'This card was saved without its number in secure storage. Enter the card number and CVV, then save.',
         );
         return;
       }
@@ -1008,7 +932,7 @@ export default function CardScreen() {
       setRevealed(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
-      Alert.alert('Error', e?.message || 'Could not unlock card details.');
+      Alert.alert('Could not show card details', e?.message || 'Try again.');
     } finally {
       authLoadingRef.current = false;
       setAuthLoading(false);
@@ -1032,7 +956,7 @@ export default function CardScreen() {
         openRepairForm(current);
         Alert.alert(
           'Re-enter card details',
-          'Secure details were missing. Enter the full card number and CVV, then tap Save.',
+          'The card number was missing from secure storage. Enter the card number and CVV, then save.',
         );
         return;
       }
@@ -1048,7 +972,7 @@ export default function CardScreen() {
       setAdding(false);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } catch (e) {
-      Alert.alert('Error', e?.message || 'Could not unlock card for editing.');
+      Alert.alert('Could not open the card', e?.message || 'Try again.');
     } finally {
       authLoadingRef.current = false;
       setAuthLoading(false);
@@ -1061,22 +985,25 @@ export default function CardScreen() {
   const card = cards[activeIdx];
   if (!showForm && !card) return null;
 
+  const isOpen = revealed && !!secrets;
+  const formTitle = editing ? 'Edit card' : cards.length === 0 ? 'Add your first card' : 'Add card';
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top']}>
       <MeshBackground blobs="cards" isDark={C.isDark} />
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 }}>
-        <View>
-          <Text style={{ color: C.text3, fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' }}>Thunder Wallet</Text>
-          <Text style={{ color: C.text1, fontSize: 24, fontFamily: 'DMSans_900Black', marginTop: 2 }}>My Cards</Text>
-        </View>
+      <View style={{ alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', minHeight: 56, paddingHorizontal: S.gutter, paddingTop: S.xs }}>
+        <Text accessibilityRole="header" style={[T.title, { color: C.text1 }]}>{showForm ? formTitle : 'Cards'}</Text>
         {!showForm && (
           <TouchableOpacity
             onPress={() => { setAdding(true); setEditing(false); setEditDraft(null); setFlipped(false); clearSecrets(); }}
-            style={{ alignItems: 'center', backgroundColor: C.accentBg, borderColor: C.accentBorder, borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 6, paddingHorizontal: 14, paddingVertical: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel="Add card"
+            hitSlop={hitSlop}
+            style={{ alignItems: 'center', flexDirection: 'row', gap: S.xxs, justifyContent: 'center', minHeight: HIT, paddingHorizontal: S.xxs }}
           >
-            <Ionicons name="add" size={16} color={C.accent} />
-            <Text style={{ color: C.accent, fontSize: 13, fontFamily: 'DMSans_800ExtraBold' }}>Add Card</Text>
+            <Ionicons name="add" size={20} color={C.accent} />
+            <Text style={[T.bodyStrong, { color: C.accent }]}>Add card</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -1090,9 +1017,9 @@ export default function CardScreen() {
             saving={saving}
           />
         ) : (
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120, paddingHorizontal: S.gutter, paddingTop: S.sm }}>
 
-            <View style={{ alignItems: 'center', paddingHorizontal: 24, marginBottom: 8, marginTop: 4 }}>
+            <View style={{ alignItems: 'center' }}>
               <VirtualCard
                 key={card.id}
                 card={card}
@@ -1105,124 +1032,93 @@ export default function CardScreen() {
               />
             </View>
 
-            {cards.length > 1 && (
-              <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 16 }}>
-                {cards.map((_, i) => (
-                  <TouchableOpacity
-                    key={i}
-                    onPress={() => { setActiveIdx(i); setFlipped(false); }}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  >
-                    <View style={{
-                      width: i === activeIdx ? 20 : 7, height: 7, borderRadius: 3.5,
-                      backgroundColor: i === activeIdx ? '#7C3AED' : C.border,
-                    }} />
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
+            <Button
+              label={isOpen ? 'Hide details' : 'Show details'}
+              icon={isOpen ? 'eye-off-outline' : 'finger-print'}
+              variant={isOpen ? 'secondary' : 'primary'}
+              onPress={handleReveal}
+              loading={authLoading}
+              accessibilityHint={isOpen ? undefined : 'Asks for your fingerprint or device PIN'}
+              style={{ marginTop: S.xl }}
+            />
 
-            <View style={{ marginHorizontal: 24, marginBottom: 16 }}>
-
-              <TouchableOpacity
-                onPress={handleReveal}
-                disabled={authLoading}
-                activeOpacity={0.85}
-                style={{
-                  alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8,
-                  backgroundColor: revealed ? 'rgba(124,58,237,0.12)' : '#7C3AED',
-                  borderRadius: 14, marginBottom: 14, paddingVertical: 15,
-                  borderWidth: revealed ? 1 : 0, borderColor: 'rgba(124,58,237,0.35)',
-                  elevation: revealed ? 0 : 6,
-                  shadowColor: '#7C3AED', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.4, shadowRadius: 10,
-                }}
-              >
-                {authLoading ? (
-                  <Animated.View style={{ transform: [{ rotate: spinDeg }] }}>
-                    <Ionicons name="sync" size={20} color="#fff" />
-                  </Animated.View>
-                ) : (
-                  <Ionicons name={revealed ? 'eye-off' : 'finger-print'} size={20} color={revealed ? '#A78BFA' : '#fff'} />
-                )}
-                <Text style={{ color: revealed ? '#A78BFA' : '#fff', fontSize: 15, fontFamily: 'DMSans_900Black' }}>
-                  {authLoading ? 'Authenticating…' : revealed ? 'Hide Details' : 'View Card Details'}
-                </Text>
-              </TouchableOpacity>
-
-              {revealed && secrets && (
-                <RevealedPanel card={card} secrets={secrets} onHide={clearSecrets} C={C} />
-              )}
-
-              {!revealed && (
-                <View style={[ms.panel, { backgroundColor: C.card, borderColor: C.border }]}>
-                  <Row label="Card Holder" value={card.holderName || '—'} C={C} />
-                  <Row label="Card Number" value={`•••• •••• •••• ${card.last4 || '••••'}`} C={C} />
-                  <Row label="Expiry" value={card.expiry || '—'} C={C} />
-                  <Row label="Network" value={card.type || 'CARD'} C={C} last />
+            <Group style={{ marginTop: S.md }}>
+              <DetailRow
+                label="Card number"
+                value={isOpen ? (formatCardNumber(secrets.number) || '—') : `•••• ${card.last4 || '••••'}`}
+                copyValue={isOpen ? digitsOnly(secrets.number) : ''}
+                revealed={isOpen}
+                mono
+              />
+              <Divider />
+              <DetailRow label="Card holder" value={card.holderName || '—'} copyValue={card.holderName || ''} revealed={isOpen} />
+              <Divider />
+              <View style={{ flexDirection: 'row' }}>
+                <View style={{ flex: 1 }}>
+                  <DetailRow label="Expires" value={card.expiry || '—'} copyValue={card.expiry || ''} revealed={isOpen} mono />
                 </View>
+                <View style={{ backgroundColor: C.divider, width: StyleSheet.hairlineWidth }} />
+                <View style={{ flex: 1 }}>
+                  <DetailRow label="CVV" value={isOpen ? (secrets.cvv || '—') : '•••'} copyValue={isOpen ? (secrets.cvv || '') : ''} revealed={isOpen} mono />
+                </View>
+              </View>
+              {isOpen && (
+                <>
+                  <Divider inset={0} />
+                  <RevealTimer key={card.id} onHide={clearSecrets} />
+                </>
               )}
+            </Group>
 
-              <View style={[ms.secBadge, { backgroundColor: 'rgba(52,211,153,0.08)', borderColor: 'rgba(52,211,153,0.2)', marginTop: 12 }]}>
-                <Ionicons name="shield-checkmark" size={13} color="#34D399" />
-                <Text style={{ color: '#34D399', fontSize: 11, fontFamily: 'DMSans_700Bold', marginLeft: 6, flex: 1 }}>
-                  PAN & CVV in SecureStore · biometrics to unlock · screenshots blocked · clipboard auto-clears
-                </Text>
-              </View>
+            <Group style={{ marginTop: S.md }}>
+              <ActionRow label="Edit card" icon="create-outline" onPress={handleEdit} disabled={authLoading} />
+              <Divider inset={S.md + 20 + S.sm} />
+              <ActionRow label="Remove card" icon="trash-outline" onPress={handleDelete} disabled={authLoading} destructive />
+            </Group>
 
-              <View style={{ flexDirection: 'row', gap: 12, marginTop: 12 }}>
-                <TouchableOpacity
-                  onPress={handleEdit}
-                  disabled={authLoading}
-                  style={[ms.actionBtn, { backgroundColor: C.cardInner, borderColor: C.border, flex: 1, opacity: authLoading ? 0.6 : 1 }]}
-                >
-                  <Ionicons name="pencil" size={16} color={C.text2} />
-                  <Text style={{ color: C.text2, fontSize: 14, fontFamily: 'DMSans_800ExtraBold', marginLeft: 6 }}>Edit Card</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={handleDelete}
-                  disabled={authLoading}
-                  style={[ms.actionBtn, { backgroundColor: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.2)', flex: 1, opacity: authLoading ? 0.6 : 1 }]}
-                >
-                  <Ionicons name="trash-outline" size={16} color="#EF4444" />
-                  <Text style={{ color: '#EF4444', fontSize: 14, fontFamily: 'DMSans_800ExtraBold', marginLeft: 6 }}>Remove</Text>
-                </TouchableOpacity>
-              </View>
+            <View style={{ flexDirection: 'row', gap: S.xs, marginTop: S.md, paddingHorizontal: S.xxs }}>
+              <Ionicons name="lock-closed-outline" size={14} color={C.text2} style={{ marginTop: 2 }} />
+              <Text style={[T.caption, { color: C.text2, flex: 1 }]}>
+                Card numbers stay in this device's secure storage. Viewing or changing them needs your fingerprint or device PIN. Screenshots are blocked, and copied details clear from the clipboard after {CLIPBOARD_CLEAR_MS / 1000} seconds.
+              </Text>
             </View>
 
             {cards.length > 1 && (
-              <View style={{ marginHorizontal: 24 }}>
-                <Text style={{ color: C.text3, fontSize: 11, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1, marginBottom: 10, textTransform: 'uppercase' }}>
-                  All Cards
+              <>
+                <Text accessibilityRole="header" style={[T.headline, { color: C.text1, marginBottom: S.xs, marginTop: S.xxl }]}>
+                  All cards
                 </Text>
-                {cards.map((c, i) => {
-                  const cType = c.type || 'CARD';
-                  const miniBg = CARD_BG[cType] || CARD_BG.CARD;
-                  return (
-                    <TouchableOpacity
-                      key={c.id}
-                      onPress={() => { setActiveIdx(i); setFlipped(false); }}
-                      style={[ms.cardRow, {
-                        backgroundColor: i === activeIdx ? C.accentBg : C.card,
-                        borderColor: i === activeIdx ? C.accentBorder : C.border,
-                      }]}
-                    >
-                      <View style={{ width: 36, height: 24, borderRadius: 5, backgroundColor: miniBg, alignItems: 'center', justifyContent: 'center' }}>
-                        <CardBrandMark type={cType} size="small" />
+                <Group>
+                  {cards.map((c, i) => {
+                    const cType = c.type || 'CARD';
+                    const selected = i === activeIdx;
+                    return (
+                      <View key={c.id}>
+                        {i > 0 && <Divider inset={S.md + 40 + S.sm} />}
+                        <TouchableOpacity
+                          onPress={() => { Haptics.selectionAsync(); setActiveIdx(i); setFlipped(false); }}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          accessibilityLabel={`${c.holderName || 'Card'}, ending ${c.last4 || 'unknown'}, expires ${c.expiry || 'unknown'}`}
+                          activeOpacity={0.6}
+                          style={{ alignItems: 'center', flexDirection: 'row', gap: S.sm, minHeight: 60, paddingHorizontal: S.md }}
+                        >
+                          <View style={{ alignItems: 'center', backgroundColor: CARD_FACE[cType] || CARD_FACE.CARD, borderRadius: 4, height: 26, justifyContent: 'center', width: 40 }}>
+                            <CardBrandMark type={cType} size="small" />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <Text style={[T.bodyStrong, { color: C.text1 }]} numberOfLines={1}>{c.holderName || '—'}</Text>
+                            <Text style={[T.caption, { color: C.text2, fontVariant: ['tabular-nums'], marginTop: 1 }]}>
+                              Ending {c.last4 || '••••'}, expires {c.expiry || '—'}
+                            </Text>
+                          </View>
+                          {selected && <Ionicons name="checkmark" size={20} color={C.accent} />}
+                        </TouchableOpacity>
                       </View>
-                      <View style={{ flex: 1, marginLeft: 12 }}>
-                        <Text style={{ color: C.text1, fontSize: 13, fontFamily: 'DMSans_800ExtraBold' }} numberOfLines={1}>
-                          {c.holderName || '—'}
-                        </Text>
-                        <Text style={{ color: C.text3, fontSize: 11, fontFamily: 'DMSans_600SemiBold', marginTop: 1 }}>
-                          •••• {c.last4 || '••••'} · {c.expiry || '—'}
-                        </Text>
-                      </View>
-                      {i === activeIdx && <Ionicons name="checkmark-circle" size={18} color={C.accent} />}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+                    );
+                  })}
+                </Group>
+              </>
             )}
           </ScrollView>
         )}
@@ -1231,67 +1127,28 @@ export default function CardScreen() {
   );
 }
 
-function Row({ label, value, C, last }) {
-  return (
-    <View style={[ms.row, !last && { borderBottomWidth: 1, borderBottomColor: C.border }]}>
-      <Text style={{ color: C.text3, fontSize: 11, fontFamily: 'DMSans_700Bold', width: 100 }}>{label}</Text>
-      <Text style={{ color: C.text1, fontSize: 14, fontFamily: 'DMSans_800ExtraBold', flex: 1 }} numberOfLines={1}>{value}</Text>
-    </View>
-  );
-}
-
-// ── Styles ─────────────────────────────────────────────────────────────────────
+// ── Styles (card artwork only; fixed in both themes) ──────────────────────────
 const cs = StyleSheet.create({
   cardFace: {
     position: 'absolute', width: '100%', height: '100%',
-    borderRadius: 20, padding: 22, backfaceVisibility: 'hidden',
-    overflow: 'hidden',
-    shadowColor: '#7C3AED', shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.45, shadowRadius: 24, elevation: 14,
+    borderRadius: R.lg - 6, borderWidth: StyleSheet.hairlineWidth,
+    padding: S.lg, backfaceVisibility: 'hidden', overflow: 'hidden',
   },
-  cardBack: { justifyContent: 'center' },
-  cardGlow: {
-    position: 'absolute', width: 200, height: 200,
-    borderRadius: 100, top: -60, right: -40,
-  },
+  cardBack: { justifyContent: 'flex-start' },
   chip: {
-    width: 38, height: 28, borderRadius: 5,
-    backgroundColor: '#D4AF37', marginBottom: 18,
-    overflow: 'hidden', justifyContent: 'center',
+    width: 40, height: 30, borderRadius: 6,
+    backgroundColor: '#C9A94E', overflow: 'hidden', justifyContent: 'center',
   },
   chipInner: {
-    width: '100%', height: '40%', backgroundColor: 'rgba(0,0,0,0.18)',
-    borderTopWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(0,0,0,0.1)',
+    width: '100%', height: '40%', backgroundColor: 'rgba(0,0,0,0.16)',
+    borderTopWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(0,0,0,0.08)',
   },
   cardNum: {
-    color: '#fff', fontSize: 17, fontFamily: 'DMSans_700Bold',
-    letterSpacing: 2.5, marginBottom: 20, fontVariant: ['tabular-nums'],
+    color: INK.onInk, fontSize: 19, fontFamily: Font.medium,
+    letterSpacing: 2, marginBottom: S.md, fontVariant: ['tabular-nums'],
   },
-  cardLabel: {
-    color: 'rgba(255,255,255,0.55)', fontSize: 8, fontFamily: 'DMSans_800ExtraBold',
-    letterSpacing: 1.5, marginBottom: 3, textTransform: 'uppercase',
-  },
-  cardValue: { color: '#fff', fontSize: 13, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 0.5 },
-  magStripe: { height: 44, backgroundColor: '#1a1a1a', marginHorizontal: -22, marginTop: -22, marginBottom: 16 },
-  sigStripe: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 5, padding: 6 },
-});
-
-const fs = StyleSheet.create({
-  inputWrap: { flexDirection: 'row', alignItems: 'center', borderRadius: 13, borderWidth: 1, paddingHorizontal: 14, minHeight: 52 },
-  input:     { flex: 1, fontSize: 15, fontFamily: 'DMSans_700Bold', paddingVertical: 14 },
-  eyeBtn:    { padding: 8 },
-  saveBtn: {
-    alignItems: 'center', backgroundColor: '#7C3AED', borderRadius: 16,
-    flexDirection: 'row', justifyContent: 'center', marginTop: 24, minHeight: 56,
-    elevation: 8, shadowColor: '#7C3AED', shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.45, shadowRadius: 14,
-  },
-});
-
-const ms = StyleSheet.create({
-  panel:     { borderRadius: 16, borderWidth: 1, marginBottom: 12, overflow: 'hidden' },
-  row:       { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14 },
-  secBadge:  { alignItems: 'center', borderRadius: 10, borderWidth: 1, flexDirection: 'row', marginBottom: 14, paddingHorizontal: 14, paddingVertical: 10 },
-  actionBtn: { alignItems: 'center', borderRadius: 13, borderWidth: 1, flexDirection: 'row', justifyContent: 'center', paddingVertical: 14 },
-  cardRow:   { borderRadius: 14, borderWidth: 1, flexDirection: 'row', alignItems: 'center', marginBottom: 10, paddingHorizontal: 14, paddingVertical: 12 },
+  cardLabel: { color: INK.onInk2, fontSize: 11, fontFamily: Font.regular, marginBottom: 2 },
+  cardValue: { color: INK.onInk, fontSize: 14, fontFamily: Font.medium, letterSpacing: 0.5, fontVariant: ['tabular-nums'] },
+  magStripe: { height: 44, backgroundColor: '#0A0B0E', marginHorizontal: -S.lg, marginTop: -S.lg, marginBottom: S.md },
+  sigStripe: { flexDirection: 'row', alignItems: 'center' },
 });

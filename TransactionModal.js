@@ -1,21 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ScrollView, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from './ThemeContext';
 import { formatMoney, useCurrency } from './CurrencyContext';
 import { expenseCategories, incomeCategories } from './Categories';
+import { HIT, S } from './Tokens';
+import { Button, Chip, FieldLabel, Input, Segmented, Sheet } from './Sheet';
 
 // Quick-pick amounts. These are typing shortcuts only, sized for each currency's
 // everyday values; they never alter stored amounts.
@@ -35,8 +26,7 @@ const RECURRING_OPTIONS = [
   { key: 'monthly', label: 'Monthly' },
 ];
 
-function DatePicker({ value, onChange, C }) {
-  const [showPicker, setShowPicker] = useState(false);
+function DatePicker({ value, onChange }) {
   const [inputVal, setInputVal] = useState(() => {
     const d = new Date(value);
     return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
@@ -64,35 +54,34 @@ function DatePicker({ value, onChange, C }) {
   ];
 
   return (
-    <View style={{ marginBottom: 14 }}>
-      <Text style={[styles.label, { color: C.text1 }]}>Date</Text>
-      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
+    <View style={{ marginTop: S.lg }}>
+      <FieldLabel>Date</FieldLabel>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.xs, marginBottom: S.xs }}>
         {quickDates.map((q) => {
           const iso = q.date.toISOString();
           const isActive = value.slice(0, 10) === iso.slice(0, 10);
           return (
-            <TouchableOpacity
+            <Chip
               key={q.label}
-              style={[styles.presetChip, { backgroundColor: C.cardInner, borderColor: C.border }, isActive && { backgroundColor: C.accentBg, borderColor: C.accentBorder }]}
+              label={q.label}
+              selected={isActive}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                Haptics.selectionAsync();
                 onChange(iso);
                 const d = q.date;
                 setInputVal(`${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`);
               }}
-            >
-              <Text style={[styles.presetText, { color: isActive ? C.accent : C.text2 }]}>{q.label}</Text>
-            </TouchableOpacity>
+            />
           );
         })}
       </View>
-      <TextInput
-        style={[styles.input, { backgroundColor: C.cardInner, borderColor: C.border, color: C.text1 }]}
+      <Input
         value={inputVal}
         onChangeText={commitDate}
         placeholder="DD/MM/YYYY"
-        placeholderTextColor={C.text3}
         keyboardType="number-pad"
+        icon="calendar-outline"
+        accessibilityLabel="Date, day month year"
       />
     </View>
   );
@@ -121,8 +110,6 @@ const TransactionModal = ({
   const amountPresets = currencyCode === 'INR' ? AMOUNT_PRESETS_INR : AMOUNT_PRESETS_DEFAULT;
   const categories = transactionType === 'income' ? incomeCategories : expenseCategories;
   const isExpense = transactionType === 'expense';
-  const typeColor = isExpense ? C.expense : C.income;
-  const typeBg = isExpense ? C.expenseBg : C.incomeBg;
   const isEditing = !!editingTransaction;
 
   const handleSave = () => {
@@ -131,185 +118,105 @@ const TransactionModal = ({
   };
 
   return (
-    <Modal animationType="slide" transparent visible={isModalVisible} onRequestClose={toggleModal}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.container}>
-        <Pressable style={styles.backdrop} onPress={toggleModal} />
-        <View style={[styles.sheet, { backgroundColor: C.card, borderTopColor: C.border }]}>
-          <View style={[styles.handle, { backgroundColor: C.border }]} />
+    <Sheet visible={isModalVisible} onClose={toggleModal} title={isEditing ? 'Edit entry' : 'New entry'}>
+      <Segmented
+        value={transactionType}
+        onChange={(type) => {
+          if (type === transactionType) return;
+          Haptics.selectionAsync();
+          setTransactionType(type);
+          setTransactionCategory('');
+        }}
+        options={[
+          { value: 'expense', label: 'Expense' },
+          { value: 'income', label: 'Income' },
+        ]}
+      />
 
-          <View style={styles.modalHeader}>
-            <View>
-              <Text style={[styles.eyebrow, { color: C.text3 }]}>{isEditing ? 'Edit Entry' : 'New Entry'}</Text>
-              <Text style={[styles.modalTitle, { color: C.text1 }]}>{isEditing ? 'Edit Transaction' : 'Add Transaction'}</Text>
-            </View>
-            <TouchableOpacity style={[styles.closeBtn, { backgroundColor: C.cardInner, borderColor: C.border }]} onPress={toggleModal}>
-              <Ionicons name="close" size={19} color={C.text2} />
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginTop: S.lg }}>
+        <FieldLabel>Amount</FieldLabel>
+        <Input
+          large
+          prefix={currencySymbol}
+          placeholder="0"
+          keyboardType="decimal-pad"
+          value={transactionAmount}
+          onChangeText={setTransactionAmount}
+          accessibilityLabel="Amount"
+          right={!!transactionAmount && (
+            <TouchableOpacity
+              onPress={() => setTransactionAmount('')}
+              accessibilityRole="button"
+              accessibilityLabel="Clear amount"
+              style={{ alignItems: 'center', height: HIT, justifyContent: 'center', marginRight: -S.sm, width: HIT }}
+            >
+              <Ionicons name="close-circle" size={18} color={C.text3} />
             </TouchableOpacity>
-          </View>
-
-          {/* Type Toggle */}
-          <View style={[styles.segment, { backgroundColor: C.cardInner, borderColor: C.border }]}>
-            {['expense', 'income'].map((type) => {
-              const tc = type === 'expense' ? C.expense : C.income;
-              const tbg = type === 'expense' ? C.expenseBg : C.incomeBg;
-              const active = transactionType === type;
-              return (
-                <TouchableOpacity
-                  key={type}
-                  style={[styles.segBtn, active && { backgroundColor: tbg, borderColor: `${tc}50`, borderWidth: 1, borderRadius: 10 }]}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    setTransactionType(type);
-                    setTransactionCategory('');
-                  }}
-                >
-                  <Ionicons name={type === 'expense' ? 'arrow-up-circle' : 'arrow-down-circle'} size={17} color={active ? tc : C.text2} />
-                  <Text style={[styles.segText, { color: active ? tc : C.text2 }]}>
-                    {type === 'expense' ? 'Expense' : 'Income'}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            {/* Category */}
-            <Text style={[styles.label, { color: C.text1 }]}>Category</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
-              {categories.map((cat) => {
-                const sel = transactionCategory === cat.label;
-                return (
-                  <TouchableOpacity
-                    key={cat.label}
-                    style={[styles.catChip, { backgroundColor: C.cardInner, borderColor: C.border }, sel && { backgroundColor: `${cat.color}18`, borderColor: `${cat.color}55` }]}
-                    onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setTransactionCategory(cat.label); }}
-                  >
-                    <View style={[styles.catIconWrap, { backgroundColor: `${cat.color}18` }]}>
-                      <Ionicons name={cat.icon} size={14} color={sel ? cat.color : C.text2} />
-                    </View>
-                    <Text style={[styles.catText, { color: sel ? cat.color : C.text2 }]}>{cat.label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-
-            <TextInput
-              style={[styles.input, { backgroundColor: C.cardInner, borderColor: C.border, color: C.text1 }]}
-              placeholder="Custom category"
-              placeholderTextColor={C.text3}
-              value={transactionCategory}
-              onChangeText={setTransactionCategory}
+          )}
+        />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.xs, marginTop: S.xs }}>
+          {amountPresets[transactionType].map((amt) => (
+            <Chip
+              key={amt}
+              label={formatMoney(amt, { code: currencyCode, maximumFractionDigits: 0 })}
+              selected={transactionAmount === amt}
+              onPress={() => { Haptics.selectionAsync(); setTransactionAmount(amt); }}
             />
-
-            {/* Amount */}
-            <Text style={[styles.label, { color: C.text1 }]}>Amount</Text>
-            <View style={[styles.amountWrap, { backgroundColor: C.cardInner, borderColor: `${typeColor}45` }]}>
-              <Text style={[styles.currencySign, { color: typeColor }]}>{currencySymbol}</Text>
-              <TextInput
-                style={[styles.amountInput, { color: C.text1 }]}
-                placeholder="0.00"
-                placeholderTextColor={C.text3}
-                keyboardType="decimal-pad"
-                value={transactionAmount}
-                onChangeText={setTransactionAmount}
-              />
-              {!!transactionAmount && (
-                <TouchableOpacity onPress={() => setTransactionAmount('')}>
-                  <Ionicons name="close-circle" size={17} color={C.text3} />
-                </TouchableOpacity>
-              )}
-            </View>
-
-            <View style={styles.presetRow}>
-              {amountPresets[transactionType].map((amt) => {
-                const sel = transactionAmount === amt;
-                return (
-                  <TouchableOpacity
-                    key={amt}
-                    style={[styles.presetChip, { backgroundColor: C.cardInner, borderColor: C.border }, sel && { backgroundColor: typeBg, borderColor: `${typeColor}55` }]}
-                    onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setTransactionAmount(amt); }}
-                  >
-                    <Text style={[styles.presetText, { color: sel ? typeColor : C.text2 }]}>{formatMoney(amt, { code: currencyCode, maximumFractionDigits: 0 })}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {/* Date */}
-            <DatePicker value={transactionDate} onChange={setTransactionDate} C={C} />
-
-            {/* Note */}
-            <Text style={[styles.label, { color: C.text1 }]}>
-              Note <Text style={{ color: C.text3, fontSize: 11, fontFamily: 'DMSans_500Medium', textTransform: 'none' }}>(optional)</Text>
-            </Text>
-            <TextInput
-              style={[styles.input, styles.noteInput, { backgroundColor: C.cardInner, borderColor: C.border, color: C.text1 }]}
-              placeholder="What was this for?"
-              placeholderTextColor={C.text3}
-              value={transactionNote}
-              onChangeText={setTransactionNote}
-              multiline
-            />
-
-            {/* Recurring */}
-            <Text style={[styles.label, { color: C.text1 }]}>Repeat</Text>
-            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 8 }}>
-              {RECURRING_OPTIONS.map((opt) => {
-                const active = transactionRecurring === opt.key;
-                return (
-                  <TouchableOpacity
-                    key={String(opt.key)}
-                    style={[styles.presetChip, { backgroundColor: C.cardInner, borderColor: C.border, flex: 1, justifyContent: 'center' }, active && { backgroundColor: C.accentBg, borderColor: C.accentBorder }]}
-                    onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setTransactionRecurring(opt.key); }}
-                  >
-                    <Text style={[styles.presetText, { color: active ? C.accent : C.text2 }]}>{opt.label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </ScrollView>
-
-          <TouchableOpacity
-            style={[styles.saveBtn, { backgroundColor: typeColor, shadowColor: typeColor }]}
-            onPress={handleSave}
-          >
-            <Ionicons name={isEditing ? 'create' : 'checkmark-circle'} size={21} color={isExpense ? '#fff' : '#000'} />
-            <Text style={[styles.saveBtnText, { color: isExpense ? '#fff' : '#000' }]}>
-              {isEditing ? 'Update' : `Save ${isExpense ? 'Expense' : 'Income'}`}
-            </Text>
-          </TouchableOpacity>
+          ))}
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+
+        <View style={{ marginTop: S.lg }}>
+          <FieldLabel>Category</FieldLabel>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: S.xs, paddingBottom: S.xs, paddingVertical: S.xxs }}>
+            {categories.map((cat) => (
+              <Chip
+                key={cat.label}
+                label={cat.label}
+                icon={cat.icon}
+                selected={transactionCategory === cat.label}
+                onPress={() => { Haptics.selectionAsync(); setTransactionCategory(cat.label); }}
+              />
+            ))}
+          </ScrollView>
+          <Input
+            placeholder="Or type a category"
+            value={transactionCategory}
+            onChangeText={setTransactionCategory}
+            accessibilityLabel="Category"
+          />
+        </View>
+
+        <DatePicker value={transactionDate} onChange={setTransactionDate} />
+
+        <View style={{ marginTop: S.lg }}>
+          <FieldLabel>Note (optional)</FieldLabel>
+          <Input
+            placeholder="What was this for?"
+            value={transactionNote}
+            onChangeText={setTransactionNote}
+            multiline
+            style={{ alignItems: 'flex-start', minHeight: 72 }}
+            accessibilityLabel="Note"
+          />
+        </View>
+
+        <View style={{ marginBottom: S.md, marginTop: S.lg }}>
+          <FieldLabel>Repeat</FieldLabel>
+          <Segmented
+            value={transactionRecurring ?? 'none'}
+            onChange={(key) => { Haptics.selectionAsync(); setTransactionRecurring(key === 'none' ? null : key); }}
+            options={RECURRING_OPTIONS.map((opt) => ({ value: opt.key ?? 'none', label: opt.label }))}
+          />
+        </View>
+      </ScrollView>
+
+      <Button
+        label={isEditing ? 'Save changes' : isExpense ? 'Save expense' : 'Save income'}
+        onPress={handleSave}
+        style={{ marginTop: S.sm }}
+      />
+    </Sheet>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.72)' },
-  sheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, borderTopWidth: 1, maxHeight: '93%', padding: 20, paddingBottom: 34 },
-  handle: { alignSelf: 'center', borderRadius: 3, height: 4, marginBottom: 16, width: 40 },
-  modalHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 },
-  eyebrow: { fontSize: 10, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 1.2, textTransform: 'uppercase' },
-  modalTitle: { fontSize: 24, fontFamily: 'DMSans_900Black', marginTop: 2 },
-  closeBtn: { alignItems: 'center', borderRadius: 20, borderWidth: 1, height: 40, justifyContent: 'center', width: 40 },
-  segment: { borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 6, marginBottom: 20, padding: 5 },
-  segBtn: { alignItems: 'center', borderRadius: 10, flex: 1, flexDirection: 'row', gap: 6, justifyContent: 'center', minHeight: 44 },
-  segText: { fontSize: 14, fontFamily: 'DMSans_800ExtraBold' },
-  label: { fontSize: 12, fontFamily: 'DMSans_800ExtraBold', letterSpacing: 0.6, marginBottom: 8, textTransform: 'uppercase' },
-  catChip: { alignItems: 'center', borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingVertical: 9 },
-  catIconWrap: { alignItems: 'center', borderRadius: 8, height: 24, justifyContent: 'center', width: 24 },
-  catText: { fontSize: 13, fontFamily: 'DMSans_700Bold' },
-  input: { borderRadius: 12, borderWidth: 1, fontSize: 15, marginBottom: 16, minHeight: 48, paddingHorizontal: 14, paddingVertical: 12 },
-  amountWrap: { alignItems: 'center', borderRadius: 14, borderWidth: 2, flexDirection: 'row', marginBottom: 12, minHeight: 60, paddingHorizontal: 16 },
-  currencySign: { fontSize: 22, fontFamily: 'DMSans_900Black', marginRight: 8 },
-  amountInput: { flex: 1, fontSize: 28, fontFamily: 'DMSans_900Black', letterSpacing: -0.5 },
-  presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
-  presetChip: { alignItems: 'center', borderRadius: 20, borderWidth: 1, justifyContent: 'center', minHeight: 34, paddingHorizontal: 14 },
-  presetText: { fontSize: 13, fontFamily: 'DMSans_800ExtraBold' },
-  noteInput: { minHeight: 72, paddingTop: 12, textAlignVertical: 'top' },
-  saveBtn: { alignItems: 'center', borderRadius: 14, elevation: 6, flexDirection: 'row', gap: 8, justifyContent: 'center', marginTop: 8, minHeight: 56, shadowOffset: { height: 8, width: 0 }, shadowOpacity: 0.35, shadowRadius: 16 },
-  saveBtnText: { fontSize: 16, fontFamily: 'DMSans_900Black', letterSpacing: 0.3 },
-});
 
 export default TransactionModal;

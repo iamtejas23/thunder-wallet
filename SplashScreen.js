@@ -1,6 +1,7 @@
 import * as React from 'react';
-import { Animated, Easing, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StatusBar, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import { useReducedMotion } from 'react-native-reanimated';
 
 // ── Splash palette ─────────────────────────────────────────────────────────────
 // SPLASH_BG must match `splashscreen_background` in
@@ -35,8 +36,8 @@ const ease = Easing.bezier(0.22, 1, 0.36, 1);
  *  - onFinish: called once the splash is fully transparent
  */
 export default function SplashScreen({ ready, fontsLoaded, onExitStart, onFinish }) {
+  const reduceMotion = useReducedMotion();
   const lift = React.useRef(new Animated.Value(0)).current;
-  const breathe = React.useRef(new Animated.Value(0)).current;
   const wordmark = React.useRef(new Animated.Value(0)).current;
   const tagline = React.useRef(new Animated.Value(0)).current;
   const loaderAlpha = React.useRef(new Animated.Value(0)).current;
@@ -46,31 +47,28 @@ export default function SplashScreen({ ready, fontsLoaded, onExitStart, onFinish
   const [minElapsed, setMinElapsed] = React.useState(false);
   const exitingRef = React.useRef(false);
 
-  // Intro: logo lifts and settles; glow breathes gently while loading.
+  // Intro: logo lifts and settles (instantly when the system asks for reduced motion).
   React.useEffect(() => {
-    Animated.timing(lift, { toValue: 1, duration: 760, delay: 140, easing: ease, useNativeDriver: true }).start();
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(breathe, { toValue: 1, duration: 1600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(breathe, { toValue: 0, duration: 1600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-    ]));
-    loop.start();
+    if (reduceMotion) lift.setValue(1);
+    else Animated.timing(lift, { toValue: 1, duration: 760, delay: 140, easing: ease, useNativeDriver: true }).start();
     const minTimer = setTimeout(() => setMinElapsed(true), MIN_VISIBLE_MS);
     const loaderTimer = setTimeout(() => {
       if (exitingRef.current) return;
       Animated.timing(loaderAlpha, { toValue: 1, duration: 400, useNativeDriver: true }).start();
-      Animated.loop(Animated.timing(shimmer, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: true })).start();
+      if (!reduceMotion) Animated.loop(Animated.timing(shimmer, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.quad), useNativeDriver: true })).start();
     }, LOADER_DELAY_MS);
-    return () => { loop.stop(); clearTimeout(minTimer); clearTimeout(loaderTimer); };
-  }, [breathe, lift, loaderAlpha, shimmer]);
+    return () => { clearTimeout(minTimer); clearTimeout(loaderTimer); };
+  }, [lift, loaderAlpha, reduceMotion, shimmer]);
 
   // Wordmark waits for the brand font so it never re-flows mid-animation.
   React.useEffect(() => {
     if (!fontsLoaded) return;
+    if (reduceMotion) { wordmark.setValue(1); tagline.setValue(1); return; }
     Animated.stagger(140, [
       Animated.timing(wordmark, { toValue: 1, duration: 620, delay: 260, easing: ease, useNativeDriver: true }),
       Animated.timing(tagline, { toValue: 1, duration: 560, easing: ease, useNativeDriver: true }),
     ]).start();
-  }, [fontsLoaded, tagline, wordmark]);
+  }, [fontsLoaded, reduceMotion, tagline, wordmark]);
 
   // Exit as soon as the app is ready (after the short minimum).
   React.useEffect(() => {
@@ -88,11 +86,7 @@ export default function SplashScreen({ ready, fontsLoaded, onExitStart, onFinish
     ],
   };
   const glowStyle = {
-    opacity: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 0.72] }),
-    transform: [
-      { translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [0, -46] }) },
-      { scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) },
-    ],
+    transform: [{ translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [0, -46] }) }],
   };
   const rise = (v, from) => ({
     opacity: v,
@@ -142,13 +136,11 @@ export default function SplashScreen({ ready, fontsLoaded, onExitStart, onFinish
       <View style={s.layer} pointerEvents="none">
         <View style={s.textBlock}>
           <Animated.Text style={[s.wordmark, fontsLoaded && s.wordmarkFont, rise(wordmark, 10)]}>
-            THUNDER WALLET
+            Thunder Wallet
           </Animated.Text>
-          <Animated.View style={[s.taglineRow, rise(tagline, 6)]}>
-            <View style={s.rule} />
-            <Text style={[s.tagline, fontsLoaded && s.taglineFont]}>PRIVATE · OFFLINE · YOURS</Text>
-            <View style={s.rule} />
-          </Animated.View>
+          <Animated.Text style={[s.tagline, fontsLoaded && s.taglineFont, rise(tagline, 6)]}>
+            Private and offline
+          </Animated.Text>
         </View>
       </View>
 
@@ -168,19 +160,10 @@ const s = StyleSheet.create({
   root: { backgroundColor: SPLASH_BG },
   layer: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
   textBlock: { alignItems: 'center', transform: [{ translateY: 74 }] },
-  wordmark: {
-    color: IVORY,
-    fontSize: 21,
-    letterSpacing: 7,
-    textShadowColor: 'rgba(253,200,22,0.28)',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 18,
-  },
-  wordmarkFont: { fontFamily: 'DMSans_800ExtraBold' },
-  taglineRow: { alignItems: 'center', flexDirection: 'row', gap: 10, marginTop: 12 },
-  rule: { backgroundColor: 'rgba(233,185,73,0.45)', height: StyleSheet.hairlineWidth * 2, width: 18 },
-  tagline: { color: GOLD_SOFT, fontSize: 9.5, letterSpacing: 3.2, opacity: 0.85 },
-  taglineFont: { fontFamily: 'DMSans_600SemiBold' },
+  wordmark: { color: IVORY, fontSize: 24, letterSpacing: -0.3, lineHeight: 30 },
+  wordmarkFont: { fontFamily: 'DMSans_600SemiBold' },
+  tagline: { color: GOLD_SOFT, fontSize: 14, lineHeight: 20, marginTop: 6 },
+  taglineFont: { fontFamily: 'DMSans_400Regular' },
   loader: { alignItems: 'center', bottom: 72, left: 0, position: 'absolute', right: 0 },
   loaderTrack: { backgroundColor: 'rgba(253,200,22,0.12)', borderRadius: 1, height: 1.5, overflow: 'hidden', width: 72 },
   loaderShine: { backgroundColor: GOLD, borderRadius: 1, height: 1.5, width: 28 },

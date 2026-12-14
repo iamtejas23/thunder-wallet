@@ -1,28 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Dimensions, StyleSheet, View } from 'react-native';
-import Svg, { Defs, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Mask, Path, Pattern, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 /*
- * Blob color palettes — vivid for dark theme, muted for light theme.
- * Each screen gets a unique accent arrangement.
+ * One quiet tonal glow in the brand gold, high on the screen behind the
+ * balance area. Same on every screen: `blobs` is still accepted so existing
+ * callers keep working, but there are no per-screen colour palettes.
  */
-const DARK_BLOBS = {
-  default:   { c1: '#60A5FA', c2: '#A78BFA', c3: '#34D399' },
-  analytics: { c1: '#A78BFA', c2: '#F472B6', c3: '#60A5FA' },
-  activity:  { c1: '#34D399', c2: '#60A5FA', c3: '#FCD34D' },
-  bills:     { c1: '#FB923C', c2: '#F87171', c3: '#A78BFA' },
-  cards:     { c1: '#818CF8', c2: '#34D399', c3: '#F472B6' },
-};
+const GLOW_COLOR = '#E8B93A'; // Thunder Wallet gold (the bolt)
 
-const LIGHT_BLOBS = {
-  default:   { c1: '#3B82F6', c2: '#8B5CF6', c3: '#10B981' },
-  analytics: { c1: '#8B5CF6', c2: '#EC4899', c3: '#3B82F6' },
-  activity:  { c1: '#10B981', c2: '#3B82F6', c3: '#F59E0B' },
-  bills:     { c1: '#F97316', c2: '#EF4444', c3: '#8B5CF6' },
-  cards:     { c1: '#6366F1', c2: '#10B981', c3: '#EC4899' },
-};
-
-export default function MeshBackground({ blobs = 'default', isDark = true }) {
+export default function MeshBackground({ blobs = 'default', isDark = true }) { // eslint-disable-line no-unused-vars
   const [dims, setDims] = useState(Dimensions.get('screen'));
 
   useEffect(() => {
@@ -31,15 +18,17 @@ export default function MeshBackground({ blobs = 'default', isDark = true }) {
   }, []);
 
   const { width, height } = dims;
-  const palette = isDark ? DARK_BLOBS : LIGHT_BLOBS;
-  const { c1, c2, c3 } = palette[blobs] ?? palette.default;
 
   // Dark theme: white lines; Light theme: dark lines
   const lineColor  = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)';
-  // Blob opacity
-  const o1 = isDark ? '0.32' : '0.18';
-  const o2 = isDark ? '0.24' : '0.14';
-  const o3 = isDark ? '0.18' : '0.10';
+
+  // Glow strength at its centre. Dark ≤ 0.08, light ≤ 0.05. Light runs a touch
+  // lower and wider so it reads as warm paper light rather than a coloured spot.
+  const glow = isDark ? 0.07 : 0.045;
+
+  // Grid visibility toward the bottom, where lists and the tab bar sit.
+  // The lines keep their colour; only how much of the grid shows tapers off.
+  const gridBottom = isDark ? 0.45 : 0.5;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -55,40 +44,32 @@ export default function MeshBackground({ blobs = 'default', isDark = true }) {
             />
           </Pattern>
 
-          <RadialGradient id="blob_a" cx="50%" cy="50%" r="50%">
-            <Stop offset="0%"   stopColor={c1} stopOpacity={o1} />
-            <Stop offset="100%" stopColor={c1} stopOpacity="0" />
-          </RadialGradient>
-          <RadialGradient id="blob_b" cx="50%" cy="50%" r="50%">
-            <Stop offset="0%"   stopColor={c2} stopOpacity={o2} />
-            <Stop offset="100%" stopColor={c2} stopOpacity="0" />
-          </RadialGradient>
-          <RadialGradient id="blob_c" cx="50%" cy="50%" r="50%">
-            <Stop offset="0%"   stopColor={c3} stopOpacity={o3} />
-            <Stop offset="100%" stopColor={c3} stopOpacity="0" />
+          {/* Vertical fade for the grid: full strength in the top third, tapering below. */}
+          <LinearGradient id="mesh_fade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0"    stopColor="#FFFFFF" stopOpacity="1" />
+            <Stop offset="0.35" stopColor="#FFFFFF" stopOpacity="1" />
+            <Stop offset="1"    stopColor="#FFFFFF" stopOpacity={gridBottom} />
+          </LinearGradient>
+          <Mask id="mesh_mask" x="0" y="0" width={width} height={height} maskUnits="userSpaceOnUse">
+            <Rect x="0" y="0" width={width} height={height} fill="url(#mesh_fade)" />
+          </Mask>
+
+          {/* Single brand-gold glow with a long, soft falloff. */}
+          <RadialGradient id="mesh_glow" cx="50%" cy="50%" r="50%">
+            <Stop offset="0"   stopColor={GLOW_COLOR} stopOpacity={glow} />
+            <Stop offset="0.5" stopColor={GLOW_COLOR} stopOpacity={glow * 0.4} />
+            <Stop offset="1"   stopColor={GLOW_COLOR} stopOpacity="0" />
           </RadialGradient>
         </Defs>
 
         {/* Grid fill */}
-        <Rect x="0" y="0" width={width} height={height} fill="url(#mesh_grid)" />
+        <Rect x="0" y="0" width={width} height={height} fill="url(#mesh_grid)" mask="url(#mesh_mask)" />
 
-        {/* Top-left blob */}
+        {/* Glow: centred near the top edge, behind the header and balance card */}
         <Rect
-          x={-width * 0.20} y={-height * 0.08}
-          width={width * 0.85} height={height * 0.45}
-          fill="url(#blob_a)"
-        />
-        {/* Top-right blob */}
-        <Rect
-          x={width * 0.35} y={height * 0.05}
-          width={width * 0.80} height={height * 0.45}
-          fill="url(#blob_b)"
-        />
-        {/* Bottom-center blob */}
-        <Rect
-          x={width * 0.05} y={height * 0.60}
-          width={width * 0.90} height={height * 0.48}
-          fill="url(#blob_c)"
+          x={-width * 0.25} y={-height * 0.22}
+          width={width * 1.5} height={height * (isDark ? 0.56 : 0.62)}
+          fill="url(#mesh_glow)"
         />
       </Svg>
     </View>
