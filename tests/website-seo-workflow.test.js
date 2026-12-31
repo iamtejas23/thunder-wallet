@@ -58,4 +58,17 @@ describe('website SEO validator', () => {
     assert.match(sitemap, /<loc>https:\/\/thunder\.cloudgrains\.com\/donate\/<\/loc>/);
     assert.ok(fs.existsSync(path.join(ROOT, 'docs/donate/index.html')));
   });
+
+  // The Google Play version of the app links here, and must not lead to outside payments.
+  test('the privacy policy page has no donation links or support message; other pages keep them', () => {
+    const page = (p) => fs.readFileSync(path.join(ROOT, 'docs', p, 'index.html'), 'utf8');
+    assert.doesNotMatch(page('privacy'), /buymeacoffee|Buy Me a Coffee|donate\//i);
+    for (const p of ['', 'download', 'features']) {
+      assert.match(page(p), /buymeacoffee\.com/);
+      assert.match(page(p), /donate\/">Donate to Thunder Wallet/);
+    }
+    // site.js only shows its support message on pages with that footer link.
+    const js = fs.readFileSync(path.join(ROOT, 'docs/assets/js/site.js'), 'utf8');
+    assert.match(js, /querySelector\('\.site-footer a\[href\$="donate\/"\]'\);\s*if \(!donate\) return;/);
+  });
 });
