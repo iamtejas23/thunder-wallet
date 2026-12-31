@@ -177,6 +177,8 @@ npm run release -- 1.2.0     # explicit version
 
 This updates `app.json`, `package.json`, `package-lock.json`, and `android/app/build.gradle` (`version` + `versionCode`), then creates tag `vX.Y.Z` and pushes. Settings and the APK always show the same version.
 
+Add `release-notes/X.Y.Z.md` with a few "What is new" lines before you tag. Once the release is published, the **Website publish** workflow updates the download page by itself.
+
 Preview without writing:
 ```bash
 npm run release:dry

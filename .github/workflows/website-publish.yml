@@ -1,0 +1,110 @@
+name: Website publish
+
+# Publishes https://thunder.cloudgrains.com/ to GitHub Pages:
+#   - after "Android Release APK" publishes a version, so the download page
+#     shows it without a commit or a pull request;
+#   - when website files on master change;
+#   - by hand.
+# The version, date, size and checksum come from the newest published release,
+# and "What is new" from release-notes/<version>.md. Nothing is written to the
+# repository.
+#
+# Needs Settings -> Pages -> Source: GitHub Actions. Until that is chosen, this
+# workflow does nothing and GitHub keeps serving docs/ from master.
+on:
+  workflow_run:
+    workflows: ['Android Release APK']
+    types: [completed]
+  push:
+    branches: [master]
+    paths:
+      - 'docs/**'
+      - 'scripts/website/**'
+      - 'release-notes/**'
+      - 'capture/**'
+      - '.github/workflows/website-publish.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build website
+    # Manual runs of the release workflow publish no version, so they are skipped.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+      pages: read
+
+    outputs:
+      enabled: ${{ steps.mode.outputs.enabled }}
+
+    steps:
+      - name: Check the Pages setting
+        id: mode
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          MODE=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type)
+          if [[ "$MODE" == workflow ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Nothing published. Choose GitHub Actions under Settings, Pages, Source to turn this on."
+          fi
+
+      # Always master: a release run points at its tag, which may be older.
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          persist-credentials: false
+
+      - name: Read the newest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/website/fetch_release.py
+
+      - name: Build website
+        run: python3 scripts/website/build_site.py
+
+      - name: Validate website
+        run: python3 scripts/website/validate_site.py
+
+      - name: Upload website
+        if: steps.mode.outputs.enabled == 'true'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: docs
+
+  publish:
+    name: Publish website
+    needs: build
+    if: needs.build.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # The only job that can publish. It never checks out or runs repository code.
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
