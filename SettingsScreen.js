@@ -20,6 +20,8 @@ import * as DocumentPicker from 'expo-document-picker';
 import Constants from 'expo-constants';
 import { alpha, useTheme } from './ThemeContext';
 import MeshBackground from './MeshBackground';
+import { SELF_UPDATE, SUPPORT_SUBLABEL } from './Distribution';
+import { fetchLatestRelease } from './UpdateChecker';
 import UpdateModal from './UpdateModal';
 import SupportModal from './SupportScreen';
 import PinScreen, { PIN_ENABLED_KEY, clearStoredPin } from './PinScreen';
@@ -218,19 +220,9 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
     setChecking(true);
     try {
       const current = Constants.expoConfig?.version ?? '0.0.0';
-      const res = await fetch('https://api.github.com/repos/iamtejas23/thunder-wallet/releases/latest', {
-        headers: { Accept: 'application/vnd.github+json' },
-      });
-      if (!res.ok) throw new Error('network');
-      const data = await res.json();
-      const tag = data.tag_name ?? '';
-      const url = data.assets?.[0]?.browser_download_url ?? data.html_url ?? '';
-      const parse = v => v.replace(/^v/, '').split('.').map(Number);
-      const [rA, rB, rC] = parse(tag);
-      const [lA, lB, lC] = parse(current);
-      const isNewer = rA > lA || (rA === lA && rB > lB) || (rA === lA && rB === lB && rC > lC);
-      if (isNewer) {
-        setUpdateResult({ latestVersion: tag, downloadUrl: url });
+      const release = await fetchLatestRelease();
+      if (release?.isNewer) {
+        setUpdateResult({ latestVersion: release.latestVersion, downloadUrl: release.downloadUrl });
       } else {
         Alert.alert('You\'re up to date', `Thunder Wallet v${current} is the latest version.`);
       }
@@ -565,21 +557,25 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
         </Section>
 
         <Section title="About">
-          <Row
-            icon="heart-outline"
-            label="Support the project"
-            sublabel="Optional, through Buy Me a Coffee"
-            accessibilityLabel="Support the project"
-            accessibilityHint="Opens the support screen"
-            onPress={() => { Haptics.selectionAsync(); setShowSupport(true); }}
-          />
-          <Row
-            icon="refresh-outline"
-            label="Check for updates"
-            sublabel={checking ? 'Checking GitHub' : `Version ${version}`}
-            busy={checking}
-            onPress={handleCheckUpdate}
-          />
+          {!!SUPPORT_SUBLABEL && (
+            <Row
+              icon="heart-outline"
+              label="Support the project"
+              sublabel={SUPPORT_SUBLABEL}
+              accessibilityLabel="Support the project"
+              accessibilityHint="Opens the support screen"
+              onPress={() => { Haptics.selectionAsync(); setShowSupport(true); }}
+            />
+          )}
+          {SELF_UPDATE && (
+            <Row
+              icon="refresh-outline"
+              label="Check for updates"
+              sublabel={checking ? 'Checking GitHub' : `Version ${version}`}
+              busy={checking}
+              onPress={handleCheckUpdate}
+            />
+          )}
           <Row
             icon="logo-github"
             label="Built by Tejas Mane"

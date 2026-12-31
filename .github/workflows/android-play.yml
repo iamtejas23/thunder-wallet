@@ -1,0 +1,181 @@
+name: Android Play Bundle
+
+# Builds the Google Play edition as an app bundle (.aab). Started by hand only.
+# It publishes nothing: the bundle is a workflow artifact that you download and
+# upload in Play Console yourself. The GitHub APK release is a separate workflow.
+#
+# The Play edition leaves out the GitHub updater and the donation page
+# (THUNDER_DISTRIBUTION=play, see metro.config.js). The finished bundle is
+# checked for that, and for its signer, version, permissions and 16 KB support.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-play-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-play-bundle:
+    name: Build Play bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      NODE_ENV: production
+      EXPO_UNSTABLE_CORE_AUTOLINKING: '1'
+      THUNDER_DISTRIBUTION: play
+      EXPECTED_SIGNING_CERT_SHA256: 9b8d9e6622c1d34613562a56f38b2158f62a3ff3d032b3e5ae3b06147ac9a324
+      EXPECTED_APPLICATION_ID: com.tejas8787.thunderwallet
+      BUNDLETOOL_VERSION: 1.18.3
+      BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+      GRADLE_OPTS: >-
+        -Dorg.gradle.parallel=true
+        -Dorg.gradle.jvmargs="-Xmx4g -XX:+UseParallelGC"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The release key is only ever used on commits already merged into master.
+      - name: Verify commit is on master
+        run: |
+          set -euo pipefail
+          COMMIT=$(git rev-parse --verify "${GITHUB_SHA}^{commit}")
+          if ! git merge-base --is-ancestor "$COMMIT" refs/remotes/origin/master; then
+            echo "::error::$COMMIT is not on master. Only merged commits can be built with the release key."
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Install dependencies
+        run: npm ci --prefer-offline
+
+      - name: Configure release signing
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          set +x
+
+          MISSING=()
+          for name in RELEASE_KEYSTORE_BASE64 RELEASE_KEYSTORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do
+            [[ -n "${!name:-}" ]] || MISSING+=("$name")
+          done
+          if (( ${#MISSING[@]} )); then
+            echo "::error::Missing signing secrets: ${MISSING[*]}. Refusing to build; a new key would break updates for installed users."
+            exit 1
+          fi
+
+          umask 077
+          KEYSTORE="$RUNNER_TEMP/thunder-wallet-release.keystore"
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+
+          # The decoded key must be the established signing identity before anything is built.
+          # A wrong password/alias yields no certificate, which then fails the comparison below.
+          ACTUAL=$( { keytool -exportcert -alias "$RELEASE_KEY_ALIAS" -storetype PKCS12 \
+            -keystore "$KEYSTORE" -storepass:env RELEASE_KEYSTORE_PASSWORD 2>/dev/null || true; } \
+            | sha256sum | cut -d' ' -f1)
+          if [[ "$ACTUAL" != "$EXPECTED_SIGNING_CERT_SHA256" ]]; then
+            echo "::error::Release keystore certificate ($ACTUAL) does not match the established signing certificate ($EXPECTED_SIGNING_CERT_SHA256)."
+            exit 1
+          fi
+          echo "Release keystore certificate verified: $ACTUAL"
+
+          printf '%s\n' \
+            "storeFile=${KEYSTORE}" \
+            "storePassword=${RELEASE_KEYSTORE_PASSWORD}" \
+            "keyAlias=${RELEASE_KEY_ALIAS}" \
+            "keyPassword=${RELEASE_KEY_PASSWORD}" \
+            > android/keystore.properties
+
+      # No Gradle build cache here, so JavaScript bundled for the GitHub edition
+      # can never be reused. Libraries are stored uncompressed, as Play recommends
+      # for 16 KB pages.
+      - name: Build app bundle
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew bundleRelease \
+            -PreactNativeArchitectures=arm64-v8a \
+            -Pexpo.useLegacyPackaging=false \
+            --no-build-cache \
+            --parallel
+
+      - name: Verify app bundle
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          VERSION=$(node -p "require('./app.json').expo.version")
+          APP_CODE=$(node -p "require('./app.json').expo.android.versionCode")
+          mkdir -p release
+          AAB="release/thunder-wallet-play-v${VERSION}-${APP_CODE}.aab"
+          cp android/app/build/outputs/bundle/release/app-release.aab "$AAB"
+
+          SIGNERS=$(keytool -printcert -jarfile "$AAB" | sed -n 's/^[[:space:]]*SHA256: *//p' | tr -d ':' | tr 'A-F' 'a-f' | sort -u)
+          [[ "$SIGNERS" == "$EXPECTED_SIGNING_CERT_SHA256" ]] || fail "Bundle signer [$SIGNERS] is not the expected certificate."
+
+          BUNDLETOOL="$RUNNER_TEMP/bundletool.jar"
+          curl -fsSL --retry 3 -o "$BUNDLETOOL" "https://github.com/google/bundletool/releases/download/${BUNDLETOOL_VERSION}/bundletool-all-${BUNDLETOOL_VERSION}.jar"
+          echo "$BUNDLETOOL_SHA256  $BUNDLETOOL" | sha256sum -c -
+          java -jar "$BUNDLETOOL" validate --bundle="$AAB" >/dev/null
+
+          attr() { java -jar "$BUNDLETOOL" dump manifest --bundle="$AAB" --xpath="$1"; }
+          PKG=$(attr /manifest/@package)
+          CODE=$(attr /manifest/@android:versionCode)
+          NAME=$(attr /manifest/@android:versionName)
+          TARGET=$(attr /manifest/uses-sdk/@android:targetSdkVersion)
+          echo "Bundle: package=$PKG versionCode=$CODE versionName=$NAME targetSdk=$TARGET"
+          [[ "$PKG" == "$EXPECTED_APPLICATION_ID" ]] || fail "Package is $PKG."
+          [[ "$CODE" == "$APP_CODE" && "$NAME" == "$VERSION" ]] || fail "Version $NAME ($CODE) does not match app.json $VERSION ($APP_CODE)."
+          [[ "$TARGET" =~ ^[0-9]+$ ]] && (( TARGET >= 36 )) || fail "Target SDK $TARGET is below 36, which Google Play requires."
+
+          MANIFEST=$(java -jar "$BUNDLETOOL" dump manifest --bundle="$AAB")
+          echo "Permissions:"
+          grep -oE '<uses-permission[^>]*android:name="[^"]+"' <<<"$MANIFEST" | sed 's/.*name="//; s/"$//' | sort -u
+          # Permissions Google Play restricts, which Thunder Wallet does not need.
+          if grep -E 'permission\.(USE_EXACT_ALARM|SCHEDULE_EXACT_ALARM|REQUEST_INSTALL_PACKAGES|SYSTEM_ALERT_WINDOW|READ_MEDIA_|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|QUERY_ALL_PACKAGES)' <<<"$MANIFEST"; then
+            fail "The bundle asks for a permission that Google Play restricts."
+          fi
+
+          CONFIG=$(java -jar "$BUNDLETOOL" dump config --bundle="$AAB")
+          grep -q PAGE_ALIGNMENT_16K <<<"$CONFIG" || fail "The bundle is not set to 16 KB page alignment."
+
+          mkdir "$RUNNER_TEMP/aab"
+          unzip -q "$AAB" -d "$RUNNER_TEMP/aab"
+          node scripts/check-play-bundle.js "$RUNNER_TEMP/aab"
+          sha256sum "$AAB"
+
+      - name: Upload app bundle artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: thunder-wallet-play-bundle
+          path: release/*.aab
+          if-no-files-found: error
+
+      - name: Remove signing material
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP/thunder-wallet-release.keystore" android/keystore.properties; do
+            if [[ -f "$f" ]]; then shred -u "$f"; fi
+          done

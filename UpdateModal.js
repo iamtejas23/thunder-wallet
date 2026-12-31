@@ -8,11 +8,8 @@ import MeshBackground from './MeshBackground';
 import { T } from './Typography';
 import { HIT, S } from './Tokens';
 import { Button, Sheet } from './Sheet';
-import {
-  confirmRiskyUpdateWithoutBackup,
-  createBackupAndShare,
-  showUpdateInstallGuide,
-} from './BackupService';
+import { createBackupAndShare } from './BackupService';
+import { confirmRiskyUpdateWithoutBackup, showUpdateInstallGuide } from './UpdateGuide';
 
 export default function UpdateModal({ visible, latestVersion, downloadUrl, onDismiss }) {
   const { C } = useTheme();
