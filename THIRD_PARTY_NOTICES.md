@@ -30,9 +30,7 @@ file differ, the component's license file applies.
 
 | Font | Used in | Copyright | License |
 | --- | --- | --- | --- |
-| DM Sans | App (bundled by `@expo-google-fonts/dm-sans`). Also used by `marketing/scripts/generate_images.py` to draw text in the website and social preview images. | Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts) | SIL Open Font License 1.1 |
-| Inter | Website (`docs/assets/fonts/inter-latin.woff2`) | Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter) | SIL Open Font License 1.1, [docs/assets/fonts/OFL-Inter.txt](docs/assets/fonts/OFL-Inter.txt) |
-| Space Grotesk | Website (`docs/assets/fonts/space-grotesk-latin.woff2`) | Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk) | SIL Open Font License 1.1, [docs/assets/fonts/OFL-SpaceGrotesk.txt](docs/assets/fonts/OFL-SpaceGrotesk.txt) |
+| DM Sans | App (bundled by `@expo-google-fonts/dm-sans`) and website (`docs/assets/fonts/dm-sans-*.woff`, reduced to the characters the site needs). Also used by `marketing/scripts/generate_images.py` to draw text in the website and social preview images. | Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts) | SIL Open Font License 1.1, [docs/assets/fonts/OFL-DMSans.txt](docs/assets/fonts/OFL-DMSans.txt) |
 | JetBrains Mono | Website (`docs/assets/fonts/jetbrains-mono-latin.woff2`) | Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) | SIL Open Font License 1.1, [docs/assets/fonts/OFL-JetBrainsMono.txt](docs/assets/fonts/OFL-JetBrainsMono.txt) |
 
 The full SIL Open Font License 1.1 text is in [section 5](#sil-open-font-license-11).
@@ -329,7 +327,7 @@ PERFORMANCE OF THIS SOFTWARE.
 
 ### SIL Open Font License 1.1
 
-Applies to DM Sans, Inter, Space Grotesk, JetBrains Mono and the Font Awesome
+Applies to DM Sans, JetBrains Mono and the Font Awesome
 Free font files, together with each font's copyright notice above.
 
 ```text
