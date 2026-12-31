@@ -15,6 +15,23 @@ function semverGt(remote, local) {
   return rC > lC;
 }
 
+/** Newest GitHub release: { latestVersion, downloadUrl, isNewer }. Throws if GitHub can't be reached. */
+export async function fetchLatestRelease() {
+  const res = await fetch(
+    `https://api.github.com/repos/${REPO}/releases/latest`,
+    { headers: { Accept: 'application/vnd.github+json' } },
+  );
+  if (!res.ok) throw new Error('network');
+  const data = await res.json();
+  const latestVersion = data.tag_name ?? '';
+  const current = Constants.expoConfig?.version ?? '0.0.0';
+  return {
+    latestVersion,
+    downloadUrl: data.assets?.[0]?.browser_download_url ?? data.html_url ?? '',
+    isNewer: !!latestVersion && semverGt(latestVersion, current),
+  };
+}
+
 export function useUpdateChecker() {
   const [update, setUpdate] = useState(null);
 
@@ -35,25 +52,14 @@ export function useUpdateChecker() {
           }
         }
 
-        const res = await fetch(
-          `https://api.github.com/repos/${REPO}/releases/latest`,
-          { headers: { Accept: 'application/vnd.github+json' } },
-        );
-        if (!res.ok) return;
-
-        const data = await res.json();
-        const latestVersion = data.tag_name ?? '';
-        const downloadUrl =
-          data.assets?.[0]?.browser_download_url ?? data.html_url ?? '';
+        const { latestVersion, downloadUrl, isNewer } = await fetchLatestRelease();
 
         await AsyncStorage.setItem(
           CACHE_KEY,
           JSON.stringify({ checkedAt: Date.now(), latestVersion, downloadUrl }),
         );
 
-        if (latestVersion && semverGt(latestVersion, current)) {
-          setUpdate({ latestVersion, downloadUrl });
-        }
+        if (isNewer) setUpdate({ latestVersion, downloadUrl });
       } catch {
         // non-critical — silent fail
       }
