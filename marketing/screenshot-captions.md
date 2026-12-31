@@ -1,12 +1,12 @@
 # Screenshots: shot list and captions
 
-There are no real app screenshots yet. The website uses labelled illustrations instead. Real screenshots would help the download page, the README, Product Hunt and social posts.
+Real screenshots for Google Play are in [play/listing/](play/listing/), made as described in [play/README.md](play/README.md). The website and the main README still use labelled illustrations.
 
 ## How to capture them safely
 
-Thunder Wallet blocks screenshots app-wide (`FLAG_SECURE`). Do **not** change that in production code. Options:
+Thunder Wallet blocks screenshots app-wide (`FLAG_SECURE`). Do **not** change that in production code. Instead:
 
-1. Use a separate test install (a different package ID, such as the existing `.sectest` debug variant) on a test phone, with screen capture allowed only in that debug variant. This needs a reviewed, debug-only change and is a separate task.
+1. Run the **Play screenshots** workflow on GitHub. It photographs the published app from outside a throwaway emulator, so the block stays on.
 2. Never use your real phone or real data. Create **dummy data only**: placeholder names such as "RAHUL SHARMA", round fictional amounts and test card numbers such as `4111 1111 1111 1111`.
 3. Capture at 1080×2400 (or the phone's native size), in dark theme, with a clean status bar (full battery, no notifications).
 4. Save as PNG, then convert to WebP for the website in `docs/assets/img/screenshots/` with `width` and `height` attributes in the HTML.
