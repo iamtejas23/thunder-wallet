@@ -322,29 +322,12 @@ const CARD_FACE = {
 };
 const INK = darkColors;
 
-// ── Card brand mark ────────────────────────────────────────────────────────────
-function CardBrandMark({ type, size = 'large' }) {
-  const isLarge = size === 'large';
-
-  if (type === 'VISA') return (
-    <Text style={{ color: '#FFFFFF', fontFamily: Font.bold, fontStyle: 'italic', fontSize: isLarge ? 22 : 12, letterSpacing: 1 }}>VISA</Text>
-  );
-  if (type === 'MASTERCARD') return (
-    <View style={{ flexDirection: 'row' }}>
-      <View style={{ width: isLarge ? 26 : 14, height: isLarge ? 26 : 14, borderRadius: isLarge ? 13 : 7, backgroundColor: '#EB001B' }} />
-      <View style={{ width: isLarge ? 26 : 14, height: isLarge ? 26 : 14, borderRadius: isLarge ? 13 : 7, backgroundColor: '#F79E1B', marginLeft: isLarge ? -10 : -5, opacity: 0.92 }} />
-    </View>
-  );
-  if (type === 'AMEX') return (
-    <Text style={{ color: '#FFFFFF', fontFamily: Font.semiBold, fontSize: isLarge ? 12 : 7, letterSpacing: 1.5, textAlign: 'right' }}>AMERICAN{'\n'}EXPRESS</Text>
-  );
-  if (type === 'RUPAY') return (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <Text style={{ color: '#FFFFFF', fontFamily: Font.semiBold, fontSize: isLarge ? 15 : 9 }}>Ru</Text>
-      <Text style={{ color: '#F7A800', fontFamily: Font.semiBold, fontSize: isLarge ? 15 : 9 }}>Pay</Text>
-    </View>
-  );
-  return null;
+// ── Card network name ──────────────────────────────────────────────────────────
+// Plain text, not the network's logo.
+function CardNetworkName({ type, size = 'large' }) {
+  const label = CARD_TYPES.find((t) => t.id === type)?.label;
+  if (!label) return null;
+  return <Text style={{ color: '#FFFFFF', fontFamily: Font.semiBold, fontSize: size === 'large' ? 16 : 9 }}>{label}</Text>;
 }
 
 // ── Virtual card ───────────────────────────────────────────────────────────────
@@ -403,7 +386,7 @@ function VirtualCard({ card, flipped = false, onFlip, interactive = true }) {
       }]}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View style={cs.chip}><View style={cs.chipInner} /></View>
-          <CardBrandMark type={cardType} size="large" />
+          <CardNetworkName type={cardType} size="large" />
         </View>
         <View style={{ flex: 1 }} />
         <Text style={cs.cardNum} numberOfLines={1} adjustsFontSizeToFit>{groups.join('  ')}</Text>
@@ -1104,7 +1087,7 @@ export default function CardScreen() {
                           style={{ alignItems: 'center', flexDirection: 'row', gap: S.sm, minHeight: 60, paddingHorizontal: S.md }}
                         >
                           <View style={{ alignItems: 'center', backgroundColor: CARD_FACE[cType] || CARD_FACE.CARD, borderRadius: 4, height: 26, justifyContent: 'center', width: 40 }}>
-                            <CardBrandMark type={cType} size="small" />
+                            <CardNetworkName type={cType} size="small" />
                           </View>
                           <View style={{ flex: 1 }}>
                             <Text style={[T.bodyStrong, { color: C.text1 }]} numberOfLines={1}>{c.holderName || '—'}</Text>

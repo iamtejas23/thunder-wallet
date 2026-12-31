@@ -60,11 +60,13 @@ describe('website SEO validator', () => {
   });
 
   // The Google Play version of the app links here, and must not lead to outside payments.
-  test('the privacy policy page has no donation links or support message; other pages keep them', () => {
+  test('the privacy policy page has no donation links, support message or APK downloads; other pages keep them', () => {
     const page = (p) => fs.readFileSync(path.join(ROOT, 'docs', p, 'index.html'), 'utf8');
     assert.doesNotMatch(page('privacy'), /buymeacoffee|Buy Me a Coffee|donate\//i);
+    assert.doesNotMatch(page('privacy'), /href="[^"]*(?:download\/|\.apk|\/releases)"/);
     for (const p of ['', 'download', 'features']) {
       assert.match(page(p), /buymeacoffee\.com/);
+      assert.match(page(p), /class="nav-dl"/);
       assert.match(page(p), /donate\/">Donate to Thunder Wallet/);
     }
     // site.js only shows its support message on pages with that footer link.

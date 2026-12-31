@@ -47,6 +47,9 @@ import { useUpdateChecker } from './UpdateChecker';
 import UpdateModal from './UpdateModal';
 import BackupReminderModal from './BackupReminderModal';
 import { shouldShowBackupReminder } from './BackupService';
+import { deleteAllExports } from './ExportFiles';
+import { applyGoalEdit, formatDeadline, readGoalForm } from './Goals';
+import { readableOn } from './Contrast';
 
 const Tab = createBottomTabNavigator();
 const STORAGE_KEY = 'transactions';
@@ -340,7 +343,7 @@ function AppHeader({ onSettingsPress }) {
 }
 
 // ─── Goal row ─────────────────────────────────────────────────────────────────
-function GoalRow({ goal, onDelete }) {
+function GoalRow({ goal, onDelete, onEdit }) {
   const { C } = useTheme();
   const progress = Math.min((goal.savedAmount / goal.target) * 100, 100);
   const isComplete = progress >= 100;
@@ -350,6 +353,14 @@ function GoalRow({ goal, onDelete }) {
 
   return (
     <View style={{ flexDirection: 'row', gap: S.sm, paddingLeft: S.md, paddingVertical: S.sm }}>
+      <TouchableOpacity
+        onPress={() => onEdit(goal)}
+        accessibilityRole="button"
+        accessibilityLabel={`${goal.name}, ${compactCurrency.format(goal.savedAmount)} of ${compactCurrency.format(goal.target)}`}
+        accessibilityHint="Edit this goal"
+        activeOpacity={0.6}
+        style={{ flex: 1, flexDirection: 'row', gap: S.sm }}
+      >
       <Ionicons name={goal.icon || 'flag-outline'} size={20} color={C.text2} style={{ marginTop: 1 }} />
       <View style={{ flex: 1, gap: S.xs }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: S.xs }}>
@@ -363,6 +374,7 @@ function GoalRow({ goal, onDelete }) {
           {compactCurrency.format(Math.min(goal.savedAmount, goal.target))} of {compactCurrency.format(goal.target)} · {Math.round(progress)}%
         </Text>
       </View>
+      </TouchableOpacity>
       <TouchableOpacity
         onPress={() => onDelete(goal.id)}
         accessibilityRole="button"
@@ -375,8 +387,8 @@ function GoalRow({ goal, onDelete }) {
   );
 }
 
-// ─── Add Goal Modal ───────────────────────────────────────────────────────────
-function AddGoalModal({ visible, onClose, onAdd }) {
+// ─── Goal Modal (add, or edit when `goal` is given) ───────────────────────────
+function GoalModal({ visible, goal, onClose, onAdd, onUpdate }) {
   const { C } = useTheme();
   const [name, setName] = useState('');
   const [target, setTarget] = useState('');
@@ -386,28 +398,31 @@ function AddGoalModal({ visible, onClose, onAdd }) {
 
   const reset = () => { setName(''); setTarget(''); setDeadline(''); setSavedAmount(''); setSelectedPreset(0); };
 
-  const handleAdd = () => {
-    if (!name.trim()) { Alert.alert('Name required', 'Enter a goal name.'); return; }
-    const t = parseAmount(target);
-    if (!Number.isFinite(t) || t <= 0) { Alert.alert('Invalid target', 'Enter a valid amount.'); return; }
-    let deadlineISO = null;
-    if (deadline.trim()) {
-      const parts = deadline.trim().split('/');
-      if (parts.length === 3) {
-        const d = new Date(+parts[2], +parts[1] - 1, +parts[0]);
-        if (!Number.isNaN(d.getTime())) deadlineISO = d.toISOString();
-      }
-    }
-    const saved = parseAmount(savedAmount) || 0;
+  useEffect(() => {
+    if (!visible || !goal) return;
+    setName(goal.name || '');
+    setTarget(String(goal.target ?? ''));
+    setSavedAmount(goal.savedAmount ? String(goal.savedAmount) : '');
+    setDeadline(formatDeadline(goal.deadline));
+    setSelectedPreset(GOAL_PRESETS.findIndex((p) => p.icon === goal.icon));
+  }, [visible, goal]);
+
+  const handleSave = () => {
+    const { error, fields } = readGoalForm({ name, target, saved: savedAmount, deadline });
+    if (error) { Alert.alert(...error); return; }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    onAdd({ id: `${Date.now()}`, name: name.trim(), icon: GOAL_PRESETS[selectedPreset].icon, color: GOAL_PRESETS[selectedPreset].color, target: t, savedAmount: saved, deadline: deadlineISO, createdAt: new Date().toISOString() });
+    // An older goal may have an icon that is not in the list; keep it unless a new one is picked.
+    const preset = GOAL_PRESETS[selectedPreset];
+    const look = preset ? { icon: preset.icon, color: preset.color } : {};
+    if (goal) onUpdate(applyGoalEdit(goal, { ...fields, ...look }));
+    else onAdd({ id: `${Date.now()}`, ...fields, ...look, createdAt: new Date().toISOString() });
     reset();
     onClose();
   };
 
   const close = () => { reset(); onClose(); };
   return (
-    <Sheet visible={visible} onClose={close} title="New goal">
+    <Sheet visible={visible} onClose={close} title={goal ? 'Edit goal' : 'New goal'}>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <FieldLabel>Icon</FieldLabel>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: S.xs, paddingBottom: S.md }}>
@@ -450,7 +465,7 @@ function AddGoalModal({ visible, onClose, onAdd }) {
           <Input placeholder="DD/MM/YYYY" value={deadline} onChangeText={setDeadline} accessibilityLabel="Deadline, day month year" />
         </View>
 
-        <Button label="Create goal" onPress={handleAdd} style={{ marginTop: S.xl }} />
+        <Button label={goal ? 'Save changes' : 'Create goal'} onPress={handleSave} style={{ marginTop: S.xl }} />
       </ScrollView>
     </Sheet>
   );
@@ -652,7 +667,9 @@ function SpendingHeatmap({ transactions, C, dayTotals: given }) {
   }
 
   const level = (amount) => (amount ? Math.min(amount / maxSpend, 1) : 0);
-  const heatColor = (t) => (t ? alpha(C.accentFill, 0.14 + t * 0.76) : C.cardInner);
+  const heatOpacity = (t) => 0.14 + t * 0.76;
+  const heatColor = (t) => (t ? alpha(C.accentFill, heatOpacity(t)) : C.cardInner);
+  const heatText = (t) => (t ? readableOn(C.accentFill, heatOpacity(t), C.card) : C.text2);
 
   return (
     <View style={{ padding: S.md }}>
@@ -688,7 +705,7 @@ function SpendingHeatmap({ transactions, C, dayTotals: given }) {
                 borderWidth: isPicked || isToday ? 1 : 0,
                 justifyContent: 'center',
               }}>
-                <Text style={[T.label, { color: t > 0.55 ? C.onAccent : cell.amount ? C.text1 : C.text3, fontVariant: ['tabular-nums'] }]}>{cell.day}</Text>
+                <Text style={[T.label, { color: heatText(t), fontVariant: ['tabular-nums'] }]}>{cell.day}</Text>
               </View>
             </TouchableOpacity>
           );
@@ -999,7 +1016,7 @@ function DashboardScreen({ wallet }) {
           ) : goals.map((g, i) => (
             <View key={g.id}>
               {i > 0 && <Divider inset={S.md + 20 + S.sm} />}
-              <GoalRow goal={g} onDelete={wallet.deleteGoal} />
+              <GoalRow goal={g} onDelete={wallet.deleteGoal} onEdit={wallet.openGoalEditor} />
             </View>
           ))}
         </Group>
@@ -1635,6 +1652,7 @@ function MainApp({ locked = false }) {
   const [categoryBudgets, setCategoryBudgets] = useState({});
   const [isModalVisible, setModalVisible] = useState(false);
   const [isGoalModalVisible, setGoalModalVisible] = useState(false);
+  const [editingGoal, setEditingGoal] = useState(null);
   const [isCategoryBudgetModalVisible, setCategoryBudgetModalVisible] = useState(false);
   const [transactionType, setTransactionType] = useState('expense');
   const [transactionCategory, setTransactionCategory] = useState('');
@@ -1768,7 +1786,8 @@ function MainApp({ locked = false }) {
     setModalVisible(true);
   };
 
-  const openGoalModal = () => setGoalModalVisible(true);
+  const openGoalModal = () => { setEditingGoal(null); setGoalModalVisible(true); };
+  const openGoalEditor = (goal) => { setEditingGoal(goal); setGoalModalVisible(true); };
   const openCategoryBudgetModal = () => setCategoryBudgetModalVisible(true);
 
   const persistTransactions = async (next) => {
@@ -1964,6 +1983,10 @@ function MainApp({ locked = false }) {
     await persistGoals(next);
   };
 
+  const updateGoal = async (goal) => {
+    await persistGoals(goals.map((g) => (g.id === goal.id ? goal : g)));
+  };
+
   const deleteGoal = (id) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     Alert.alert('Remove goal?', 'This goal will be deleted.', [
@@ -2012,12 +2035,19 @@ function MainApp({ locked = false }) {
       // Keys were explicitly cleared by the user, so saving is safe again.
       // (Any *__unreadable_backup copies are intentionally kept.)
       blockedKeysRef.current = new Set();
-    } catch { Alert.alert('Reset error', 'Could not reset data.'); }
+    } catch { Alert.alert('Reset error', 'Could not reset data.'); return false; }
+    try {
+      await deleteAllExports();
+    } catch {
+      Alert.alert('Some files are left', 'Your data was cleared, but some export copies inside the app could not be deleted. Try the reset again.');
+      return false;
+    }
+    return true;
   };
 
   const wallet = {
     activeFilter, adjustMonthlyBudget, clearTransactions, deleteTransaction, editTransaction,
-    deleteGoal, goals, insight, monthlyBudget, openTransactionModal, openSmartCapture, openGoalModal,
+    deleteGoal, goals, insight, monthlyBudget, openTransactionModal, openSmartCapture, openGoalModal, openGoalEditor,
     openCategoryBudgetModal, categoryBudgets, searchQuery, setActiveFilter, setSearchQuery,
     stats, streak, transactions, importTransactions,
     bills, addBill, updateBill, deleteBill, markBillPaid, markBillUnpaid,
@@ -2100,7 +2130,7 @@ function MainApp({ locked = false }) {
         onClose={() => { setCaptureVisible(false); setCaptureShare(null); }}
       />
 
-      <AddGoalModal visible={isGoalModalVisible} onClose={() => setGoalModalVisible(false)} onAdd={addGoal} />
+      <GoalModal visible={isGoalModalVisible} goal={editingGoal} onClose={() => setGoalModalVisible(false)} onAdd={addGoal} onUpdate={updateGoal} />
       <AddSavingsModal visible={isSavingsModalVisible} type={savingsModalType} onClose={() => setSavingsModalVisible(false)} onSave={addSavingsEntry} />
 
       <CategoryBudgetModal

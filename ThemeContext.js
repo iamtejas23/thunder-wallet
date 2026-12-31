@@ -9,7 +9,7 @@ export const DEFAULT_THEME_PREFERENCE = 'system';
 
 /*
  * Colour tokens. Every colour a screen draws comes from here, except content
- * that is intentionally fixed (bank-card artwork, third-party brand marks, the
+ * that is intentionally fixed (bank-card artwork, the
  * splash screen, which must match the native Android splash).
  *
  * Main backgrounds are pure: #000000 in dark, #FFFFFF in light. Surfaces stay

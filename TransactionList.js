@@ -23,6 +23,7 @@ import { FieldLabel, Input, Segmented, Sheet } from './Sheet';
 import { T } from './Typography';
 import { HIT, R, S } from './Tokens';
 import { hasFraction, money, moneyCompact, moneyWhole, parseAmount, useCurrency } from './CurrencyContext';
+import { deleteOldExports } from './ExportFiles';
 
 // Formatters follow the user's currency preference (display only — never converts amounts).
 const currency = money;
@@ -417,6 +418,7 @@ const TransactionList = ({
     try {
       const dir = FileSystem.documentDirectory || FileSystem.cacheDirectory;
       if (!dir) throw new Error('No writable folder is available on this device.');
+      await deleteOldExports();
       const path = `${dir}thunder-wallet-transactions-${Date.now()}.csv`;
       await FileSystem.writeAsStringAsync(path, csv, { encoding: FileSystem.EncodingType.UTF8 });
       if (await Sharing.isAvailableAsync()) {
@@ -543,6 +545,7 @@ const TransactionList = ({
       }
 
       const baseFileName = `thunder-wallet-${curY}-${String(curM + 1).padStart(2, '0')}`;
+      await deleteOldExports();
       const dest = await getUniqueExportPath(baseFileName);
       const actualFileName = dest.split('/').pop();
 

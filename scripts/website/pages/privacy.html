@@ -4,6 +4,7 @@
  "description": "How Thunder Wallet handles your data: it stays on your device, cards use Android secure storage, and nothing you enter is ever uploaded.",
  "nav": "privacy",
  "donate": false,
+ "download": false,
  "crumbs": [["Privacy", "privacy/"]],
  "modified": "2026-12-31"
 } -->
@@ -60,7 +61,7 @@
         <tr><td>App PIN and lockout state</td><td>Android secure storage and app storage</td><td>Never</td></tr>
         <tr><td>Screenshots and messages used by <a href="{{root}}features/smart-expense-capture/">Smart Expense Capture</a> (v3.3.0 and later)</td><td>Read on your phone with built-in text recognition. A picked screenshot is copied temporarily and the copy is deleted once read. Shared items are not kept</td><td>Never</td></tr>
         <tr><td>Categories learned from your Smart Expense Capture choices</td><td>App storage on your phone</td><td>Never. Not included in backups or exports</td></tr>
-        <tr><td>CSV, PDF and backup files you create</td><td>A copy stays in the app's private storage, which other apps cannot open</td><td>Only when you send or save it with the share sheet</td></tr>
+        <tr><td>CSV, PDF and backup files you create</td><td>A copy stays in the app's private storage, which other apps cannot open. From v3.5.1, copies more than a day old are deleted the next time you export or back up</td><td>Only when you send or save it with the share sheet</td></tr>
         <tr><td>Update check result (latest version number). GitHub version only</td><td>App storage, refreshed at most every six hours</td><td>No. It is downloaded from GitHub, not uploaded</td></tr>
       </tbody>
     </table></div>
@@ -68,7 +69,7 @@
     <p>Your data stays on your phone until you delete it. We hold no copy, so there is nothing for us to delete and no request to send.</p>
     <ul>
       <li><strong>Uninstalling the app</strong> deletes everything it stored on your phone.</li>
-      <li><strong>Settings → Reset all data</strong> deletes your transactions, budgets, savings goals, bills, cards, PIN and learned categories. It does not delete the app's copies of CSV, PDF and backup files, your theme and currency choices, or a safety copy the app keeps if saved data could not be read. Uninstall the app, or clear its storage in Android's settings, to remove those too.</li>
+      <li><strong>Settings → Reset all data</strong> deletes your transactions, budgets, savings goals, bills, cards, PIN and learned categories. From v3.5.1 it also deletes the app's own copies of CSV, PDF and backup files. It does not delete your theme and currency choices, or a safety copy the app keeps if saved data could not be read. Uninstall the app, or clear its storage in Android's settings, to remove those too.</li>
       <li><strong>Files you saved or sent somewhere else</strong>, such as Downloads, Google Drive or email, stay there until you delete them.</li>
     </ul>
     <p>Deleted data cannot be recovered unless you kept your own backup file.</p>
@@ -142,10 +143,9 @@
     </ul>
     <p>If privacy-friendly, cookie-free visitor statistics are added in the future, this page will be updated before they are switched on.</p>
     <div class="cta-box">
-      <h2>Private by design, free to try</h2>
+      <h2>Private by design</h2>
       <p>No account to create and nothing to opt out of.</p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="{{apk_url}}" data-download="privacy">{{icon:download}} Download for Android</a>
         <a class="btn btn-ghost" href="{{root}}guides/offline-expense-tracking/">Why offline tracking matters</a>
       </div>
     </div>

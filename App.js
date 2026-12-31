@@ -7,6 +7,7 @@ import { useFonts } from 'expo-font';
 import * as ScreenCapture from 'expo-screen-capture';
 import { ThemeProvider, loadThemePreference, useTheme } from './ThemeContext';
 import { CurrencyProvider, loadCurrency } from './CurrencyContext';
+import ErrorBoundary from './ErrorBoundary';
 import MainApp from './MainApp';
 import OnboardingScreen from './OnboardingScreen';
 import PinScreen, { PIN_ENABLED_KEY } from './PinScreen';
@@ -150,6 +151,9 @@ export default function App() {
       </SafeAreaProvider>
     );
   }
+
+  // The lock screen below stays outside this, so a failed screen never removes it.
+  if (content) content = <ErrorBoundary>{content}</ErrorBoundary>;
 
   const inMainApp = appReady && splashPhase !== 'show' && !showOnboarding && !(showPin && !pinUnlocked);
   inMainAppRef.current = inMainApp;

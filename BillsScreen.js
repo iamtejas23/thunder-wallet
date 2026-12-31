@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { FontAwesome5, Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { darkColors, useTheme, useThemedStyles } from './ThemeContext';
 import { getCurrencySymbol, moneyAuto, parseAmount, useCurrency } from './CurrencyContext';
@@ -30,16 +30,16 @@ export const BILLS_KEY = 'bills_v2';
 
 const BILL_PRESETS = [
   // ── Streaming / Entertainment ──────────────────────────────────────────────
-  { name: 'Netflix',      icon: 'tv',              color: '#E50914', category: 'Entertainment', brandLetter: 'N',   letterColor: '#fff', letterBg: '#E50914' },
-  { name: 'Spotify',      icon: 'musical-notes',   color: '#1DB954', category: 'Entertainment', fa5Brand: 'spotify' },
-  { name: 'Amazon Prime', icon: 'cart',            color: '#00A8E1', category: 'Entertainment', fa5Brand: 'amazon' },
-  { name: 'Hotstar',      icon: 'play-circle',     color: '#1F80E0', category: 'Entertainment', brandLetter: 'HS',  letterColor: '#fff', letterBg: '#1F3781' },
-  { name: 'Jio',          icon: 'phone-portrait',  color: '#00549A', category: 'Bills',         brandLetter: 'Jio', letterColor: '#fff', letterBg: '#00549A' },
-  { name: 'YouTube',      icon: 'logo-youtube',    color: '#FF0000', category: 'Entertainment', fa5Brand: 'youtube' },
-  { name: 'Apple TV+',    icon: 'logo-apple',      color: '#1c1c1e', category: 'Entertainment', fa5Brand: 'apple' },
-  { name: 'SonyLIV',      icon: 'tv',              color: '#FF5500', category: 'Entertainment', brandLetter: 'SL',  letterColor: '#fff', letterBg: '#FF5500' },
-  { name: 'ZEE5',         icon: 'play',            color: '#6734D1', category: 'Entertainment', brandLetter: 'Z5',  letterColor: '#fff', letterBg: '#6734D1' },
-  { name: 'ChatGPT',      icon: 'chatbubbles',     color: '#10A37F', category: 'Entertainment', brandLetter: 'AI',  letterColor: '#fff', letterBg: '#10A37F' },
+  { name: 'Netflix',      icon: 'tv',              color: '#E50914', category: 'Entertainment' },
+  { name: 'Spotify',      icon: 'musical-notes',   color: '#1DB954', category: 'Entertainment' },
+  { name: 'Amazon Prime', icon: 'cart',            color: '#00A8E1', category: 'Entertainment' },
+  { name: 'Hotstar',      icon: 'play-circle',     color: '#1F80E0', category: 'Entertainment' },
+  { name: 'Jio',          icon: 'phone-portrait',  color: '#00549A', category: 'Bills' },
+  { name: 'YouTube',      icon: 'videocam',        color: '#FF0000', category: 'Entertainment' },
+  { name: 'Apple TV+',    icon: 'film',            color: '#1c1c1e', category: 'Entertainment' },
+  { name: 'SonyLIV',      icon: 'tv',              color: '#FF5500', category: 'Entertainment' },
+  { name: 'ZEE5',         icon: 'play',            color: '#6734D1', category: 'Entertainment' },
+  { name: 'ChatGPT',      icon: 'chatbubbles',     color: '#10A37F', category: 'Entertainment' },
   // ── Utilities & Bills ──────────────────────────────────────────────────────
   { name: 'Electricity',  icon: 'flash',           color: '#FCD34D', category: 'Bills' },
   { name: 'Water',        icon: 'water',           color: '#60A5FA', category: 'Bills' },
@@ -137,31 +137,15 @@ export function getBillingPeriod(bill) {
 function getBillStatus(bill) { return getBillingPeriod(bill).status; }
 
 // ─── Brand logo ────────────────────────────────────────────────────────────────
-// Real brand marks keep their brand colour. Generic bills (electricity, rent…)
-// get a neutral icon, so the list is not a wall of tinted tiles.
-function isVeryDark(hex) {
-  const h = String(hex || '').replace('#', '');
-  if (h.length !== 6) return false;
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.2;
-}
+// Every bill gets a plain icon: company logos belong to their owners. Bills saved
+// by older versions may still name a logo icon, so those fall back to a receipt.
+export const billIconName = (icon) => (!icon || icon.startsWith('logo-') ? 'receipt' : icon);
 
-function BrandLogo({ fa5Brand, brandLetter, letterColor, letterBg, icon, color, size = 20, bgSize = 40 }) {
+function BillIcon({ icon, size = 20, bgSize = 40 }) {
   const { C } = useTheme();
-  const wrap = { alignItems: 'center', borderRadius: bgSize / 2, height: bgSize, justifyContent: 'center', width: bgSize };
-  if (fa5Brand) return (
-    <View style={[wrap, { backgroundColor: C.cardInner }]}>
-      <FontAwesome5 name={fa5Brand} size={size} color={isVeryDark(color) ? C.text1 : color} brand />
-    </View>
-  );
-  if (brandLetter) return (
-    <View style={[wrap, { backgroundColor: letterBg || color }]}>
-      <Text style={{ color: letterColor || '#FFFFFF', fontSize: bgSize <= 40 ? 12 : 14, fontFamily: Font.semiBold }}>{brandLetter}</Text>
-    </View>
-  );
   return (
-    <View style={[wrap, { backgroundColor: C.cardInner }]}>
-      <Ionicons name={icon || 'receipt'} size={size} color={C.text2} />
+    <View style={{ alignItems: 'center', backgroundColor: C.cardInner, borderRadius: bgSize / 2, height: bgSize, justifyContent: 'center', width: bgSize }}>
+      <Ionicons name={billIconName(icon)} size={size} color={C.text2} />
     </View>
   );
 }
@@ -298,14 +282,7 @@ function BillRow({ bill, first, last, onPay, onUnpay, onEdit, onDelete }) {
         }}
         style={({ pressed }) => [styles.row, pressed && { backgroundColor: C.cardInner }]}
       >
-        <BrandLogo
-          fa5Brand={bill.fa5Brand}
-          brandLetter={bill.brandLetter}
-          letterColor={bill.letterColor}
-          letterBg={bill.letterBg}
-          icon={bill.icon}
-          color={bill.color}
-        />
+        <BillIcon icon={BILL_PRESETS.find((p) => p.name === bill.name)?.icon || bill.icon} />
         <View style={{ flex: 1 }}>
           <Text style={[T.bodyStrong, { color: C.text1 }]} numberOfLines={1}>{bill.name}</Text>
           <Text style={[T.caption, { color: dateColor, marginTop: 2 }]} numberOfLines={1}>{dateText}</Text>
@@ -383,10 +360,6 @@ function AddBillModal({ visible, onClose, onAdd, onUpdate, onDelete, editingBill
         icon: bill.icon || 'receipt',
         color: bill.color || '#94A3B8',
         category: bill.category || 'Bills',
-        fa5Brand: bill.fa5Brand || null,
-        brandLetter: bill.brandLetter || null,
-        letterColor: bill.letterColor || null,
-        letterBg: bill.letterBg || null,
       };
     setSelectedPreset(matched);
     setName(bill.name || '');
@@ -445,12 +418,6 @@ function AddBillModal({ visible, onClose, onAdd, onUpdate, onDelete, editingBill
     const visual = {
       icon:        selectedPreset?.icon        || editingBill?.icon        || 'receipt',
       color:       selectedPreset?.color       || editingBill?.color       || '#94A3B8',
-      // When a preset is selected, take its brand fields as-is (including null)
-      // so switching e.g. Spotify → Electricity does not keep the old brand logo.
-      fa5Brand:    selectedPreset ? (selectedPreset.fa5Brand || null) : (editingBill?.fa5Brand || null),
-      brandLetter: selectedPreset ? (selectedPreset.brandLetter || null) : (editingBill?.brandLetter || null),
-      letterColor: selectedPreset ? (selectedPreset.letterColor || null) : (editingBill?.letterColor || null),
-      letterBg:    selectedPreset ? (selectedPreset.letterBg || null) : (editingBill?.letterBg || null),
       category:    selectedPreset?.category    || editingBill?.category    || 'Bills',
     };
 
@@ -515,7 +482,7 @@ function AddBillModal({ visible, onClose, onAdd, onUpdate, onDelete, editingBill
                 activeOpacity={0.6}
                 style={{ alignItems: 'center', gap: S.xs, minHeight: 88, paddingHorizontal: S.xxs, paddingVertical: S.sm, width: '25%' }}
               >
-                <BrandLogo fa5Brand={p.fa5Brand} brandLetter={p.brandLetter} letterColor={p.letterColor} letterBg={p.letterBg} icon={p.icon} color={p.color} size={20} bgSize={44} />
+                <BillIcon icon={p.icon} size={20} bgSize={44} />
                 <Text style={[T.label, { color: C.text1, textAlign: 'center' }]} numberOfLines={2}>{p.name}</Text>
               </TouchableOpacity>
             ))}
@@ -531,7 +498,7 @@ function AddBillModal({ visible, onClose, onAdd, onUpdate, onDelete, editingBill
             activeOpacity={0.6}
             style={{ alignItems: 'center', backgroundColor: C.cardInner, borderRadius: R.md, flexDirection: 'row', gap: S.sm, marginBottom: S.lg, minHeight: 60, paddingHorizontal: S.sm }}
           >
-            <BrandLogo fa5Brand={preset.fa5Brand} brandLetter={preset.brandLetter} letterColor={preset.letterColor} letterBg={preset.letterBg} icon={preset.icon} color={preset.color} size={18} bgSize={40} />
+            <BillIcon icon={preset.icon} size={18} bgSize={40} />
             <Text style={[T.bodyStrong, { color: C.text1, flex: 1 }]}>{preset.name}</Text>
             <Text style={[T.bodyStrong, { color: C.accent }]}>Change</Text>
           </TouchableOpacity>

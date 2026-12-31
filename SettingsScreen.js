@@ -414,14 +414,13 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     Alert.alert(
       'Reset all data?',
-      'This will permanently delete all transactions, goals, bills, and savings. Back up first if you want to keep a copy. This cannot be undone.',
+      'This will permanently delete all transactions, goals, bills, savings and cards, and any export copies kept inside the app. Back up first if you want to keep a copy. This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Reset Everything', style: 'destructive',
           onPress: async () => {
-            if (resetAllData) await resetAllData();
-            Alert.alert('Done', 'All data has been cleared.');
+            if (await resetAllData()) Alert.alert('Done', 'All data has been cleared.');
           },
         },
       ],
