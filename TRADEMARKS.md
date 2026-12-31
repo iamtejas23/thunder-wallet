@@ -25,6 +25,7 @@ docs/icon.png
 docs/favicon.png
 docs/assets/img/*
 marketing/social/*
+.github/readme/*
 ```
 
 No license is granted to use, copy, modify or distribute these brand assets.
