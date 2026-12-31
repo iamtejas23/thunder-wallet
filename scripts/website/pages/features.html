@@ -1,5 +1,6 @@
 <!--meta {
  "path": "features/",
+ "modified": "2026-12-31",
  "title": "Thunder Wallet Features: Budgets, Bills, Analytics & CSV",
  "description": "All Thunder Wallet features: expense tracking, budgets, savings goals, recurring bills, analytics, CSV import and export, PDF reports and a card vault.",
  "nav": "features",
@@ -37,12 +38,12 @@
   <div class="wrap split">
     <div>
       <h2 id="t-h">Tracking income and expenses</h2>
-      <p>The Dashboard shows your balance, income and spending for the month. Add a transaction with an amount, a category, a date and an optional note. You can also mark it as a daily, weekly or monthly repeat.</p>
+      <p>The Home tab shows your balance, income and spending for the month. Add a transaction with an amount, a category, a date and an optional note. You can also mark it as a daily, weekly or monthly repeat.</p>
       <ul>
         <li><strong>Expense categories:</strong> Food, Travel, Shopping, Bills, Rent, Health, Entertainment, Groceries, Education, Fuel, Savings and Other.</li>
         <li><strong>Income categories:</strong> Salary, Freelance, Investment, Gift, Bonus and Other.</li>
         <li><strong>Activity tab:</strong> search by note or category, filter income or expenses, and narrow results by date range or amount range.</li>
-        <li><strong>Hide balance:</strong> mask amounts on the Dashboard with an eye toggle when other people can see your screen.</li>
+        <li><strong>Hide balance:</strong> turn this on in Settings to add an eye button on Home that masks your balance when other people can see your screen.</li>
       </ul>
     </div>
     <figure class="illus">
@@ -67,7 +68,7 @@
   <div class="wrap narrow">
     <span class="eyebrow">Updated in v3.4.0</span>
     <h2 id="cap-h">Smart Expense Capture from payment screenshots and bank SMS</h2>
-    <p>Tap <strong>Capture</strong> on the Dashboard to scan a payment screenshot or paste a bank message, or share one into Thunder Wallet from Google Pay, PhonePe, Paytm, your gallery or another app. The amount, currency, payee, date and reference are read on your phone, offline, and you review everything before it is added.</p>
+    <p>Tap <strong>Message</strong> on Home to read a payment screenshot or paste a bank message, or share one into Thunder Wallet from Google Pay, PhonePe, Paytm, your gallery or another app. The amount, currency, payee, date and reference are read on your phone, offline, and you review everything before it is added.</p>
     <ul>
       <li>Reads amounts in ₹, $, €, £, C$, A$ and CHF, with the currency symbol or code before or after the number. A bare $ asks you which dollar.</li>
       <li>Amounts are saved as written and never converted. A payment in another currency than your wallet is marked in the activity list.</li>
@@ -87,7 +88,7 @@
       <div class="card"><h3><span class="icon">{{icon:wallet}}</span>Monthly budget</h3><p>Set one spending budget for the month and see how much is left as you go.</p></div>
       <div class="card"><h3><span class="icon">{{icon:pie}}</span>Category budgets</h3><p>Give the categories you tend to overspend on, such as Food or Entertainment, their own limits.</p></div>
       <div class="card"><h3><span class="icon">{{icon:calendar}}</span>Daily spending limit</h3><p>An optional daily limit helps you pace the month one day at a time.</p></div>
-      <div class="card"><h3><span class="icon">{{icon:target}}</span>Savings goals</h3><p>Choose a goal type such as Trip, Home or Laptop, set a target, track progress, and see a celebration screen in the app when you reach one.</p></div>
+      <div class="card"><h3><span class="icon">{{icon:target}}</span>Savings goals</h3><p>Choose a goal type such as Trip, Home or Laptop, set a target, track progress, and get a message in the app when you reach one.</p></div>
       <div class="card"><h3><span class="icon">{{icon:chart}}</span>Savings tracker</h3><p>Record what you put aside so your savings are visible next to your spending.</p></div>
       <div class="card"><h3><span class="icon">{{icon:calc}}</span>Plan before you start</h3><p>Try our free <a href="{{root}}tools/">budget and savings calculators</a>, then enter the numbers in the app.</p></div>
     </div>
@@ -100,7 +101,7 @@
     <p>The Bills tab lists regular payments such as rent, energy, phone contracts, insurance and streaming subscriptions.</p>
     <ul>
       <li>Repeat bills every month, every two, three or six months, every year, or every set number of days.</li>
-      <li>Each bill is labelled <strong>Upcoming</strong>, <strong>Due soon</strong>, <strong>Overdue</strong> or <strong>Paid</strong>.</li>
+      <li>Each bill shows its due date, or that it is <strong>Overdue</strong> or <strong>Paid</strong>.</li>
       <li>Tap <strong>Pay</strong> to mark a bill as paid for the current period. The payment is added to your transactions as an expense automatically, and the next period starts unpaid.</li>
       <li>Get local reminders the day before a bill is due and again on the due date.</li>
     </ul>
@@ -111,7 +112,7 @@
 <section id="analytics" aria-labelledby="a-h">
   <div class="wrap narrow">
     <h2 id="a-h">Analytics and insights</h2>
-    <p>The Analytics tab turns your transactions into charts and summaries:</p>
+    <p>The Analytics screen, under the <strong>More</strong> tab, turns your transactions into charts and summaries:</p>
     <ul>
       <li><strong>This month:</strong> income, expenses, average spend per day, your top category and the number of transactions.</li>
       <li><strong>Money flow</strong> and <strong>where your money goes</strong>, with a breakdown by category.</li>
@@ -152,7 +153,7 @@
 <section id="backup" class="section-alt" aria-labelledby="bk-h">
   <div class="wrap narrow">
     <h2 id="bk-h">Backup and restore</h2>
-    <p><strong>Settings → Backup Data</strong> saves your transactions, budgets, goals, bills and savings to a JSON file. You can store or share it wherever you like, and bring it back with <strong>Restore Data</strong>. The app reminds you if you have not made a backup for seven days.</p>
+    <p><strong>Settings → Back up</strong> saves your transactions, budgets, goals, bills and savings to a JSON file. You can store or share it wherever you like, and bring it back with <strong>Restore from backup</strong>. The app reminds you if you have not made a backup for seven days.</p>
     <div class="note warn"><p><strong>Keep backup files private.</strong> A backup is a plain, unencrypted JSON file. Card details and your PIN are never included. Because Android cloud backup is turned off for Thunder Wallet, your own backup file is the only way to move data to a new phone.</p></div>
   </div>
 </section>
@@ -162,7 +163,7 @@
     <h2 id="p-h">Currencies, themes and notifications</h2>
     <ul>
       <li><strong>Seven display currencies:</strong> British pound, euro, Swiss franc, US dollar, Canadian dollar, Australian dollar and Indian rupee. The currency changes how amounts are shown. It does not convert amounts.</li>
-      <li><strong>Dark and light themes.</strong></li>
+      <li><strong>Dark and light themes</strong>, or follow your phone's setting.</li>
       <li><strong>Day in Review:</strong> an optional summary of your spending every evening at 9 pm.</li>
       <li><strong>Update notice:</strong> the app tells you when a newer version is on GitHub.</li>
     </ul>

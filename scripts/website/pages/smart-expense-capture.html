@@ -5,7 +5,7 @@
  "keywords": "Smart Expense Capture, screenshot to expense tracker, bank SMS expense tracking, multi-currency expense tracking, international currency expense tracker, UPI expense tracker, offline expense tracker, Android expense tracker",
  "nav": "features",
  "software": true,
- "modified": "2026-12-13",
+ "modified": "2026-12-31",
  "crumbs": [["Features", "features/"], ["Smart Expense Capture", "features/smart-expense-capture/"]]
 } -->
 <div class="wrap page-hero">
@@ -43,7 +43,7 @@
       <h2 id="how-h">How Smart Expense Capture works</h2>
       <p>Typing every UPI payment by hand is the main reason people stop tracking. Smart Expense Capture turns the proof of payment you already have into a transaction you only need to confirm.</p>
       <ol class="steps">
-        <li><h3>Give it a screenshot or a message</h3><p>Tap <strong>Capture</strong> on the Dashboard, or the scan button on the Activity tab. You can also share straight into Thunder Wallet from another app.</p></li>
+        <li><h3>Give it a screenshot or a message</h3><p>Tap <strong>Message</strong> on the Home or Activity tab. You can also share straight into Thunder Wallet from another app.</p></li>
         <li><h3>It reads the details on your phone</h3><p>The text is read on your phone, then the amount, currency, payee, date, time, reference and payment method are picked out.</p></li>
         <li><h3>You check and add</h3><p>Each field is marked <strong>Found</strong>, <strong>Check</strong>, <strong>Choose</strong> or <strong>Missing</strong>. Fix anything with <strong>Edit</strong>, then tap <strong>Add expense</strong>, or <strong>Cancel</strong> to save nothing.</p></li>
       </ol>
@@ -78,7 +78,7 @@
 <section id="screenshot" class="section-alt" aria-labelledby="sc-h">
   <div class="wrap narrow">
     <h2 id="sc-h">Scan a payment screenshot with on-device OCR</h2>
-    <p>Choose <strong>Scan screenshot</strong> and pick the payment confirmation screen from your gallery or files. Thunder Wallet uses on-device text recognition (OCR) that is built into the app, so the image is never sent anywhere to be read.</p>
+    <p>Choose <strong>Read a screenshot</strong> and pick the payment confirmation screen from your gallery or files. Thunder Wallet uses on-device text recognition (OCR) that is built into the app, so the image is never sent anywhere to be read.</p>
     <ul>
       <li>Designed for confirmation screens from UPI apps such as Google Pay, PhonePe and Paytm.</li>
       <li>Picks out the amount, who you paid or who paid you, the date and time, and the UPI transaction ID.</li>
@@ -92,7 +92,7 @@
 <section id="sms" aria-labelledby="sms-h">
   <div class="wrap narrow">
     <h2 id="sms-h">Paste a bank SMS or payment notification</h2>
-    <p>Copy the transaction message from your SMS app, then choose <strong>Paste bank message</strong> and tap <strong>Read message</strong>. A typical message looks like this (example values):</p>
+    <p>Copy the transaction message from your SMS app, then choose <strong>Paste a bank message</strong> and tap <strong>Read message</strong>. A typical message looks like this (example values):</p>
     <pre><code>Rs.500.00 debited from A/c XX1234 on 12-12-26 to VPA examplestore@upi. UPI Ref No 612345678901. Avl Bal Rs.10,250.00</code></pre>
     <p>From this, Thunder Wallet reads an expense of ₹500.00 to <em>examplestore@upi</em> on 12 December 2026 with reference 612345678901. The available balance is recognised as a balance and is never used as the amount.</p>
     <div class="note"><p><strong>Thunder Wallet does not read your SMS inbox.</strong> It has no SMS permission. It only sees a message when you paste or share it yourself.</p></div>
@@ -229,7 +229,7 @@
     <p>Before you add a captured payment, Thunder Wallet compares it with the transactions you already have:</p>
     <ul>
       <li><strong>Already saved:</strong> the same UPI or bank reference number is already in your records.</li>
-      <li><strong>Likely or possible duplicate:</strong> the same type and amount on the same or an adjacent day, for example an expense you typed in by hand earlier.</li>
+      <li><strong>Possible duplicate:</strong> the same type and amount on the same or an adjacent day, for example an expense you typed in by hand earlier.</li>
     </ul>
     <p>You are warned, not blocked. If it really is a second payment of the same amount, you can still add it. Payments with different reference numbers are never treated as duplicates.</p>
   </div>

@@ -1,7 +1,8 @@
 <!--meta {
  "path": "download/",
+ "modified": "2026-12-31",
  "title": "Download Thunder Wallet APK for Android: Install Guide",
- "description": "Download the free Thunder Wallet APK v3.4.1 from GitHub. Install guide for Android 10 and later, SHA-256 checksum and safe update instructions.",
+ "description": "Download the free Thunder Wallet APK v3.5.0 from GitHub. Install guide for Android 10 and later, SHA-256 checksum and safe update instructions.",
  "nav": "download",
  "software": true,
  "crumbs": [["Download", "download/"]]
@@ -62,7 +63,9 @@
 <section aria-labelledby="new-h">
   <div class="wrap narrow">
     <h2 id="new-h">What is new in v{{version}}</h2>
-    <p>Version {{version}} is a maintenance release with the same features as v3.4.0. Before it was published, it was automatically installed over v3.4.0 as an update to check that the update works and keeps your data. Every future release goes through the same check.</p>
+    <p>Version {{version}} is a visual redesign. Every screen has a cleaner layout, the dark and light themes use plain black and white backgrounds, and the app can follow your phone's theme. How your data is stored, backed up and locked has not changed.</p>
+    <p>Some buttons have new names. <strong>Capture</strong> is now <strong>Message</strong>, <strong>Backup Data</strong> is now <strong>Back up</strong>, <strong>Restore Data</strong> is now <strong>Restore from backup</strong>, and the Analytics tab is labelled <strong>More</strong>.</p>
+    <p>Before it was published, v{{version}} was automatically installed over v3.4.1 to check that the update works and keeps your data.</p>
     <h3>Added in v3.4.0</h3>
     <ul>
       <li><strong>Smart Expense Capture in seven currencies.</strong> Payment screenshots and bank or card messages in ₹, $, €, £, C$, A$ and CHF are read, with the symbol or code before or after the number. Amounts are saved as written and are not converted. <a href="{{root}}features/smart-expense-capture/#currencies">How currencies are read</a></li>
@@ -102,7 +105,7 @@
 <section class="section-alt" aria-labelledby="upd-h">
   <div class="wrap narrow">
     <h2 id="upd-h">Updating</h2>
-    <p>Thunder Wallet tells you when a new version is available on GitHub. To find the version you have, open <strong>Settings → Check for Updates</strong> in the app, or Android <strong>Settings → Apps → Thunder Wallet</strong>, where the version is shown under App info (the exact path varies between phone makers).</p>
+    <p>Thunder Wallet tells you when a new version is available on GitHub. To find the version you have, open <strong>Settings → Check for updates</strong> in the app, or Android <strong>Settings → Apps → Thunder Wallet</strong>, where the version is shown under App info (the exact path varies between phone makers).</p>
     <h3>If you have v3.1.1 or later</h3>
     <p>Download the new APK and install it over the existing app. Versions 3.1.1 and later, including v{{version}}, are signed with the same release certificate, so Android updates the app in place and keeps your transactions, budgets, bills and cards. <strong>Do not uninstall first</strong>: uninstalling deletes all of your data.</p>
     <h3 id="older-versions">If you have v3.1.0 or earlier</h3>
@@ -112,7 +115,7 @@
       <li><h4>Check the backup</h4><p>Open your file manager and confirm the backup file is there and is not empty (0 bytes). Keep a second copy if you can. Backup files are not encrypted, so store them privately.</p></li>
       <li><h4>Record your card details separately</h4><p>Card numbers and CVVs are <strong>never included in backups</strong>, and they will be deleted when you uninstall. Write them down somewhere safe or make sure you can get them from your bank before continuing. Your app PIN is not included either; you will set it again.</p></li>
       <li><h4>Uninstall, then install</h4><p>Only after the backup is checked, uninstall Thunder Wallet and install the v{{version}} APK from this page.</p></li>
-      <li><h4>Restore</h4><p>Open <strong>Settings → Restore Data</strong> and choose your backup file. Transactions, budgets, savings goals, bills and savings come back. Then add your cards again and turn the PIN lock back on.</p></li>
+      <li><h4>Restore</h4><p>Open <strong>Settings → Restore from backup</strong> and choose your backup file. Transactions, budgets, savings goals, bills and savings come back. Then add your cards again and turn the PIN lock back on.</p></li>
     </ol>
     <p>Once you are on v{{version}}, later releases signed with the same certificate install over the existing app. Before updating, you can compare the certificate shown on this page with the one in the new release. If anything is unclear, <a href="{{repo}}/issues" rel="noopener">ask on the GitHub issue tracker</a> <strong>before</strong> uninstalling.</p>
     <h3>Requirements and limitations</h3>

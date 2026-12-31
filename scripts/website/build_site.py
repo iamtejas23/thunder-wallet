@@ -28,14 +28,14 @@ REPO = 'https://github.com/iamtejas23/thunder-wallet'
 
 # Facts about the current production release. Verify against GitHub before changing.
 RELEASE = {
-    'version': '3.4.1',
-    'date': '2026-12-13',
-    'date_human': '13 December 2026',
-    'apk_url': f'{REPO}/releases/download/v3.4.1/thunder-wallet-v3.4.1.apk',
-    'release_url': f'{REPO}/releases/tag/v3.4.1',
-    'sha256': '7e5f97e21ff9c6a305bf99008141db1686bd23bc570adaa3be4b432f5a279358',
+    'version': '3.5.0',
+    'date': '2026-12-14',
+    'date_human': '14 December 2026',
+    'apk_url': f'{REPO}/releases/download/v3.5.0/thunder-wallet-v3.5.0.apk',
+    'release_url': f'{REPO}/releases/tag/v3.5.0',
+    'sha256': 'b3fccaf773e3862043120340acf0297719cb911374be3a307ff056497ee3c429',
     'cert_sha256': '9b8d9e6622c1d34613562a56f38b2158f62a3ff3d032b3e5ae3b06147ac9a324',
-    'size': '51.2 MB',
+    'size': '52.0 MB',
     'min_android': 'Android 10',
     'package': 'com.tejas8787.thunderwallet',
 }
