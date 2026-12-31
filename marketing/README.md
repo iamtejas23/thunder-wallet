@@ -4,7 +4,7 @@ Drafts and assets for promoting Thunder Wallet. **Nothing in this folder is publ
 
 | File | What it is |
 |---|---|
-| [descriptions.md](descriptions.md) | Positioning statement, short and long descriptions, taglines, GitHub repository description and topics |
+| [descriptions.md](descriptions.md) | Google Play listing text, positioning statement, short and long descriptions, taglines, GitHub repository description and topics |
 | [screenshot-captions.md](screenshot-captions.md) | Shot list and captions for real screenshots, and how to capture them safely |
 | [play/](play/) | Google Play icon, feature graphic and phone screenshots, and how to remake them |
 | [product-hunt.md](product-hunt.md) | Product Hunt listing draft and gallery image plan |
@@ -23,13 +23,14 @@ Say:
 - Android 10 or later, APK from GitHub Releases
 - CSV import from bank exports (manual), CSV and PDF export
 - Card details in Android secure storage, behind biometric or device-credential checks
-- The only network request is a GitHub version check
+- GitHub version: the only network request is a check for a newer release. Google Play version: no network requests of its own
 
 Never say:
 - Bank sync, open banking, automatic imports
 - Currency conversion or exchange rates
 - Cloud backup or sync
-- iOS, iPhone, Google Play or App Store availability
+- iOS, iPhone or App Store availability
+- Google Play availability, until the listing is live
 - "Bank-grade", "military-grade", "unhackable", "100% secure", or "hardware-backed on every device"
 - Anything about cryptocurrency, Bitcoin or Lightning, except to say it is **not** a crypto wallet
 - "Open source" with a licence name, until a LICENSE file is added. "Source code on GitHub" is accurate today
