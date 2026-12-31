@@ -4,7 +4,7 @@
  "description": "How Thunder Wallet handles your data: it stays on your device, cards use Android secure storage, and the only network request is a GitHub version check.",
  "nav": "privacy",
  "crumbs": [["Privacy", "privacy/"]],
- "modified": "2026-12-08"
+ "modified": "2026-12-31"
 } -->
 <div class="wrap page-hero narrow">
   {{crumbs}}
@@ -61,14 +61,14 @@
         <tr><td>Update check result (latest version number)</td><td>App storage, refreshed at most every six hours</td><td>No. It is downloaded from GitHub, not uploaded</td></tr>
       </tbody>
     </table></div>
-    <p>Uninstalling the app or using <strong>Settings → Reset All Data</strong> deletes this data from your phone. Because nothing is stored elsewhere, deleted data cannot be recovered unless you kept your own backup file.</p>
+    <p>Uninstalling the app or using <strong>Settings → Reset all data</strong> deletes this data from your phone. Because nothing is stored elsewhere, deleted data cannot be recovered unless you kept your own backup file.</p>
   </div>
 </section>
 
 <section aria-labelledby="net-h">
   <div class="wrap narrow">
     <h2 id="net-h">Network access</h2>
-    <p>Thunder Wallet uses the internet for one purpose: checking whether a newer version has been published. When a connection is available, the app asks GitHub's public API (<code>api.github.com</code>) for the latest release of the Thunder Wallet repository. It does this at most once every six hours, and also when you tap <strong>Check for Updates</strong> in Settings.</p>
+    <p>Thunder Wallet uses the internet for one purpose: checking whether a newer version has been published. When a connection is available, the app asks GitHub's public API (<code>api.github.com</code>) for the latest release of the Thunder Wallet repository. It does this at most once every six hours, and also when you tap <strong>Check for updates</strong> in Settings.</p>
     <p>That request contains no transactions, balances, cards or personal details. Like any web request, it reveals your IP address and basic device information to GitHub, which handles it under the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub Privacy Statement</a>. If you are offline, the check fails silently and the app keeps working.</p>
     <p>If you choose to download an update, the APK opens in your browser from GitHub.</p>
 
