@@ -68,6 +68,17 @@ def tap(label):
     time.sleep(2)
 
 
+def open_tab(label):
+    # The tab bar is the lowest thing on the screen; other rows can share a tab's name.
+    find(label)
+    spots = [list(map(int, re.findall(r'-?\d+', n.get('bounds')))) for n in nodes() if n.get('content-desc') == label]
+    x1, y1, x2, y2 = max(spots, key=lambda b: b[1])
+    if y1 < 2100:
+        raise RuntimeError(f'the {label} tab is not at the bottom of the screen')
+    sh(f'input tap {(x1 + x2) // 2} {(y1 + y2) // 2}')
+    time.sleep(2)
+
+
 def scroll(pixels):
     # Slow drags, so the list stops where the finger stops.
     while pixels > 0:
@@ -117,7 +128,8 @@ def prepare(apk):
 
     # First launch creates the app's folders with the right owner; then swap in the sample wallet.
     sh(f'monkey -p {PKG} -c android.intent.category.LAUNCHER 1')
-    time.sleep(25)
+    sh(f'for i in $(seq 40); do [ -f {DATA}/databases/RKStorage ] && break; sleep 1; done')
+    time.sleep(3)
     sh(f'am force-stop {PKG}')
     with tempfile.TemporaryDirectory() as tmp:
         db = f'{tmp}/RKStorage'
@@ -140,7 +152,7 @@ def main(apk, out):
     start()
     shoot(out, 'home')
 
-    tap('More')
+    open_tab('More')
     shoot(out, 'analytics')
     # Bring the category chart to the middle of the screen.
     for _ in range(12):
@@ -150,22 +162,23 @@ def main(apk, out):
             y = 9999
         if y < 700:
             break
-        scroll(500 if y > 1300 else y - 500)
+        scroll(1100 if y > 1700 else y - 500)
     shoot(out, 'categories')
 
-    tap('Bills')
+    open_tab('Bills')
+    find('Add bill')
     shoot(out, 'bills')
-    tap('Activity')
+    open_tab('Activity')
     shoot(out, 'activity')
-    tap('Cards')
+    open_tab('Cards')
     shoot(out, 'cards')
 
     # Share a made-up bank message into the app, as a user would from their SMS app.
     start()
     sh(f"am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT '{BANK_SMS}' -n {PKG}/.MainActivity")
-    time.sleep(8)
+    find('Shared payment')
+    tap('Food')
     shoot(out, 'capture')
-    print(sorted({n.get('content-desc') or n.get('text') for n in nodes()} - {'', None}))
 
 
 if __name__ == '__main__':

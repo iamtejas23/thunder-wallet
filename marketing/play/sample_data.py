@@ -99,7 +99,7 @@ def values():
         'notificationsEnabled': 'false',
         'pinEnabled': 'false',
         'transactions': json.dumps(transactions()),
-        'monthlyBudget': '40000',
+        'monthlyBudget': '55000',
         'categoryBudgets': json.dumps({'Food': 5000, 'Groceries': 6000, 'Shopping': 3000, 'Travel': 2000}),
         'savingsGoals': json.dumps([
             {'id': 'goal-1', 'name': 'Goa trip', 'target': 30000, 'savedAmount': 18500, 'icon': 'airplane', 'color': '#4ECDC4', 'deadline': None},

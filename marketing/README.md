@@ -6,6 +6,7 @@ Drafts and assets for promoting Thunder Wallet. **Nothing in this folder is publ
 |---|---|
 | [descriptions.md](descriptions.md) | Positioning statement, short and long descriptions, taglines, GitHub repository description and topics |
 | [screenshot-captions.md](screenshot-captions.md) | Shot list and captions for real screenshots, and how to capture them safely |
+| [play/](play/) | Google Play icon, feature graphic and phone screenshots, and how to remake them |
 | [product-hunt.md](product-hunt.md) | Product Hunt listing draft and gallery image plan |
 | [reddit-launch-draft.md](reddit-launch-draft.md) | Reddit launch post draft and community checklist |
 | [video-storyboard-30s.md](video-storyboard-30s.md) | 30-second promo video storyboard |
