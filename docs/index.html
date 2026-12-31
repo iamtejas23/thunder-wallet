@@ -9,15 +9,16 @@
 <meta name="keywords" content="Thunder Wallet, expense tracker, offline expense tracker, free expense tracker app, Android budget app, personal finance app, money manager, spending tracker, bill reminder, budget planner, privacy-first finance app, no ads, no account">
 <link rel="canonical" href="https://thunder.cloudgrains.com/">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta name="theme-color" content="#07080F">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
 <meta name="google-site-verification" content="EL7LhBf-fv5zMHBMOLp38OoUIS8XBA1Atx-Iv8m4waA">
 <link rel="icon" href="./assets/img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="./assets/img/apple-touch-icon.png">
 <link rel="manifest" href="./site.webmanifest">
-<link rel="preload" href="./assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="./assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./assets/css/site.css?v=fc37b07fe5">
+<link rel="preload" href="./assets/fonts/dm-sans-600.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="./assets/fonts/dm-sans-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="./assets/css/site.css?v=0f887beacd">
+<link rel="stylesheet" href="./assets/css/home.css?v=09e18e15ba">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Thunder Wallet">
 <meta property="og:title" content="Thunder Wallet: Free Expense Tracker &amp; Budget App for Android">
@@ -120,20 +121,21 @@
  ]
 }
 </script>
-<script src="./assets/js/site.js?v=c6b0bdd249" defer></script>
+<script src="./assets/js/site.js?v=110d9d5ba3" defer></script>
+<script src="./assets/js/capture.js?v=2699bcefb7" defer></script>
+<script src="./assets/js/home.js?v=413b61036c" defer></script>
 </head>
 <body class="home">
 <a class="skip" href="#main">Skip to content</a>
-<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
 <header class="site-nav" id="nav">
   <div class="nav-left">
-    <a class="nav-brand" href="./"><span class="nav-brand-bolt" aria-hidden="true">&#9889;</span><span class="nav-brand-name">Thunder Wallet</span></a>
+    <a class="nav-brand" href="./"><span class="logo" aria-hidden="true"></span>Thunder Wallet</a>
     <nav class="nav-links" aria-label="Main"><a href="./features/">Features</a><a href="./privacy/">Privacy</a><a href="./guides/">Guides</a><a href="./tools/">Tools</a></nav>
   </div>
   <div class="nav-right">
-    <a class="nav-bmc" href="https://buymeacoffee.com/tsmane8787t" target="_blank" rel="noopener noreferrer" aria-label="Buy Me a Coffee: support Thunder Wallet (opens in a new tab)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 2v2M14 2v2M6 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/></svg><span class="nav-bmc-word">Buy Me a Coffee</span></a>
-    <a class="nav-gh" href="https://github.com/iamtejas23/thunder-wallet" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2C6.48 2 2 6.48 2 12.02c0 4.42 2.87 8.18 6.84 9.5.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.56 9.56 0 0 1 12 6.84c.85 0 1.7.12 2.5.34 1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.86v2.75c0 .27.18.58.69.48A10.02 10.02 0 0 0 22 12.02C22 6.48 17.52 2 12 2z"/></svg> GitHub</a>
-    <a class="nav-dl" href="./download/" aria-label="Download v3.4.1"><span class="nav-dl-word">Download </span>v3.4.1 <span aria-hidden="true">&darr;</span></a>
+    <a class="nav-icon" href="https://buymeacoffee.com/tsmane8787t" target="_blank" rel="noopener noreferrer" title="Buy Me a Coffee" aria-label="Buy Me a Coffee: support Thunder Wallet (opens in a new tab)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 2v2M14 2v2M6 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/></svg></a>
+    <a class="nav-icon" href="https://github.com/iamtejas23/thunder-wallet" rel="noopener" title="GitHub" aria-label="Thunder Wallet on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2C6.48 2 2 6.48 2 12.02c0 4.42 2.87 8.18 6.84 9.5.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.64-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.56 9.56 0 0 1 12 6.84c.85 0 1.7.12 2.5.34 1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.86v2.75c0 .27.18.58.69.48A10.02 10.02 0 0 0 22 12.02C22 6.48 17.52 2 12 2z"/></svg></a>
+    <a class="nav-dl" href="./download/" aria-label="Download v3.4.1"><span class="nav-dl-word">Download&nbsp;</span>v3.4.1 <span aria-hidden="true">&nbsp;&darr;</span></a>
     <button class="nav-burger" id="nav-burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span><span></span></button>
   </div>
 </header>
@@ -141,574 +143,263 @@
   <a href="./features/">Features <span class="arrow" aria-hidden="true">&rarr;</span></a><a href="./privacy/">Privacy <span class="arrow" aria-hidden="true">&rarr;</span></a><a href="./guides/">Guides <span class="arrow" aria-hidden="true">&rarr;</span></a><a href="./tools/">Tools <span class="arrow" aria-hidden="true">&rarr;</span></a>
   <a href="https://github.com/iamtejas23/thunder-wallet" rel="noopener">Source code on GitHub <span class="arrow" aria-hidden="true">&rarr;</span></a>
   <a class="mm-bmc" href="https://buymeacoffee.com/tsmane8787t" target="_blank" rel="noopener noreferrer" aria-label="Buy Me a Coffee: support Thunder Wallet (opens in a new tab)"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 2v2M14 2v2M6 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/></svg>Buy Me a Coffee</span> <span class="arrow" aria-hidden="true">&nearr;</span></a>
-  <a class="mm-cta" href="./download/">&#9889; Download v3.4.1 for Android</a>
+  <a class="mm-cta" href="./download/">Download v3.4.1 for Android</a>
 </nav>
 <main id="main">
-<section class="hero" aria-labelledby="hero-h">
-  <div class="blob blob-1" aria-hidden="true"></div>
-  <div class="blob blob-2" aria-hidden="true"></div>
-  <div class="blob blob-3" aria-hidden="true"></div>
-  <div class="hero-gridlines" aria-hidden="true"></div>
-  <svg class="hero-bolt" viewBox="0 0 340 480" aria-hidden="true" focusable="false">
-    <defs>
-      <linearGradient id="boltGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="#9BD8FF"/>
-        <stop offset="55%" stop-color="#F5A623"/>
-        <stop offset="100%" stop-color="#F5A623" stop-opacity="0.3"/>
-      </linearGradient>
-    </defs>
-    <path class="b1" d="M195 10 L150 130 L200 138 L120 280 L172 288 L92 460 L235 235 L178 228 L262 92 L205 86 Z"/>
-    <path class="b2" d="M120 40 L96 120 L128 126 L74 240"/>
-  </svg>
+<section class="open" aria-labelledby="hero-h">
+  <h1 id="hero-h">Track your money offline. <span>No account, no cloud, no ads.</span></h1>
+  <p class="intro">Thunder Wallet is a free expense tracker for Android. Your spending, budgets and bills stay on your phone.</p>
+  <div class="buttons">
+    <a class="btn btn-primary" href="https://github.com/iamtejas23/thunder-wallet/releases/download/v3.4.1/thunder-wallet-v3.4.1.apk" data-download="hero">Download for Android</a>
+    <a class="btn" href="./features/">Explore all features</a>
+  </div>
+  <p class="cta-note">v3.4.1 · APK, 51.2 MB · Android 10 or later · <a href="./download/">Android install guide</a></p>
+  <div id="film-hero" class="film art-day" role="img" aria-label="Illustration with example data: a bank message about a 340 rupee payment is shared to Thunder Wallet, which reads the amount, payee and date. After a tap on Add expense, the balance and the list of transactions update."></div>
+</section>
 
-  <div class="hero-split">
-    <div class="hero-left">
-      <p class="badge hr-1"><span class="badge-dot" aria-hidden="true"><span class="mi" style="--c:var(--gold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span></span>v3.4.1 · Free expense tracker for Android</p>
-      <h1 id="hero-h" class="hr-2"><span class="gr">Track your money offline.</span> <br><span class="gr-gold">No account, no cloud, no ads.</span></h1>
-      <p class="hero-sub hr-3">Thunder Wallet is a free, offline-first personal finance and expense tracking app for Android. Track income and expenses, add payments from screenshots and bank SMS with Smart Expense Capture, manage budgets and recurring bills, explore spending analytics, export reports, and store card details in an on-device secure vault. No account, no cloud sync and no ads.</p>
-      <div class="hero-btns hr-4">
-        <a class="btn btn-gold" href="https://github.com/iamtejas23/thunder-wallet/releases/download/v3.4.1/thunder-wallet-v3.4.1.apk" data-download="hero"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M6 18c0 .55.45 1 1 1h1v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h2v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h1c.55 0 1-.45 1-1V8H6v10zm-2.5-1C2.67 17 2 17.67 2 18.5v-9C2 8.67 2.67 8 3.5 8S5 8.67 5 9.5v9c0 .83-.67 1.5-1.5 1.5zm17 0c-.83 0-1.5-.67-1.5-1.5v-9c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v9c0 .83-.67 1.5-1.5 1.5zM15.53 2.16l1.3-1.3c.2-.2.2-.51 0-.71-.2-.2-.51-.2-.71 0l-1.48 1.48A5.84 5.84 0 0 0 12 1c-.96 0-1.86.23-2.66.63L7.85.15c-.2-.2-.51-.2-.71 0-.2.2-.2.51 0 .71l1.31 1.31A5.98 5.98 0 0 0 6 7h12c0-1.99-1.15-3.77-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/></svg> Download for Android</a>
-        <a class="btn btn-ghost" href="./features/">Explore all features</a>
-      </div>
-      <p class="cta-note hr-4">v3.4.1 · APK, 51.2 MB · Android 10 or later · <a href="./download/">Android install guide</a></p>
-      <div class="platform-row hr-5">
-        <div class="platform-chip platform-android">
-          <div class="platform-chip-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="#34D399" focusable="false"><path d="M6 18c0 .55.45 1 1 1h1v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h2v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h1c.55 0 1-.45 1-1V8H6v10zm-2.5-1C2.67 17 2 17.67 2 18.5v-9C2 8.67 2.67 8 3.5 8S5 8.67 5 9.5v9c0 .83-.67 1.5-1.5 1.5zm17 0c-.83 0-1.5-.67-1.5-1.5v-9c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5v9c0 .83-.67 1.5-1.5 1.5zM15.53 2.16l1.3-1.3c.2-.2.2-.51 0-.71-.2-.2-.51-.2-.71 0l-1.48 1.48A5.84 5.84 0 0 0 12 1c-.96 0-1.86.23-2.66.63L7.85.15c-.2-.2-.51-.2-.71 0-.2.2-.2.51 0 .71l1.31 1.31A5.98 5.98 0 0 0 6 7h12c0-1.99-1.15-3.77-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/></svg></div>
-          <div><div class="platform-chip-name">Android</div><div class="platform-chip-status"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></span> Available now</div></div>
-        </div>
-        <div class="platform-chip platform-free">
-          <div class="platform-chip-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.5"/></svg></div>
-          <div><div class="platform-chip-name">Free</div><div class="platform-chip-status">No ads or in-app purchases</div></div>
-        </div>
-      </div>
-      <p class="version-pill hr-6"><span class="tag">v3.4.1</span><span class="sep" aria-hidden="true">·</span><span>React Native 0.88 · Expo SDK 58</span><span class="cursor" aria-hidden="true"></span></p>
-      <ul class="hero-trust hr-7" aria-label="Key facts">
-        <li class="hero-trust-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> On-device</li>
-        <li class="hero-trust-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5.1A15 15 0 0 1 22 8.8M5 12.6a10 10 0 0 1 5.2-2.6M16.8 10.9A10 10 0 0 1 19 12.6M8.5 16.4a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></svg> No cloud sync</li>
-        <li class="hero-trust-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> No ads</li>
-        <li class="hero-trust-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg> Works offline</li>
-        <li class="hero-trust-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg> No sign-up</li>
-        <li class="hero-trust-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3.1-.4 6.4-1.5 6.4-7A5.4 5.4 0 0 0 20 4.8 5 5 0 0 0 19.9 1S18.7.6 16 2.5a13.4 13.4 0 0 0-7 0C6.3.6 5.1 1 5.1 1A5 5 0 0 0 5 4.8a5.4 5.4 0 0 0-1.5 3.7c0 5.5 3.3 6.6 6.4 7A3.4 3.4 0 0 0 9 18.1V22"/></svg> Source on GitHub</li>
-      </ul>
-    </div>
+<section class="try">
+  <p>That bank message really gets read. <a href="#capture">Try it yourself</a>, right on this page.</p>
+</section>
 
-    <div class="hero-right">
-      <figure class="hero-phone-wrap" id="phone-wrap">
-        <div class="phone-tilt" id="phone-tilt" role="img" aria-label="Illustration of the Thunder Wallet dashboard with example numbers: balance, financial health score, quick add buttons and recent transactions">
-          <div class="float-card fc-tl">
-            <div class="fc-icon" style="background:rgba(245,166,35,0.12)"><span class="mi" style="--c:var(--gold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></span></div>
-            <div><div class="fc-label">Bill reminder</div><div class="fc-value" style="color:var(--gold)">Netflix due tomorrow</div></div>
-          </div>
-          <div class="float-card fc-tr">
-            <div class="fc-icon" style="background:rgba(167,139,250,0.12)"><span class="mi" style="--c:var(--purple)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></div>
-            <div><div class="fc-label">Card vault</div><div class="fc-value" style="color:var(--purple)">Android secure storage</div></div>
-          </div>
-          <div class="float-card fc-bl">
-            <div class="fc-icon" style="background:rgba(52,211,153,0.12)"><span class="mi" style="--c:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/></svg></span></div>
-            <div><div class="fc-label">Smart insight</div><div class="fc-value" style="color:var(--green)">Saving 31% this month</div></div>
-          </div>
-          <div class="hero-phone">
-            <div class="p-notch"></div>
-            <div class="p-screen">
-              <div class="p-header">
-                <div class="p-logo">
-                  <div class="p-logo-icon"><span class="mi" style="--c:var(--gold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></span></div>
-                  <div><div class="p-logo-name">Thunder Wallet</div><div style="font-size:7px;color:var(--t3)">Your money, under control</div></div>
-                </div>
-                <div style="width:30px;height:30px;background:#1C2740;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;"><span class="mi" style="--c:var(--t2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span></div>
-              </div>
-              <div style="background:linear-gradient(135deg,#0F1829,#131D30);border-radius:14px;border:1px solid rgba(255,255,255,0.06);padding:14px;">
-                <div style="font-size:7.5px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.8px;">Current balance</div>
-                <div id="hero-balance" data-value="42580" data-prefix="₹" style="font-size:28px;font-weight:900;color:#fff;margin:5px 0 12px;letter-spacing:-1px;font-variant-numeric:tabular-nums;">₹42,580</div>
-                <div style="display:flex;gap:8px;">
-                  <div style="flex:1;background:rgba(255,255,255,0.04);border-radius:8px;border:1px solid rgba(255,255,255,0.06);padding:6px 8px;"><div style="font-size:6px;font-weight:700;color:var(--t3);text-transform:uppercase;">Income</div><div style="font-size:11px;font-weight:900;color:var(--green);margin-top:2px;">₹75k</div></div>
-                  <div style="flex:1;background:rgba(255,255,255,0.04);border-radius:8px;border:1px solid rgba(255,255,255,0.06);padding:6px 8px;"><div style="font-size:6px;font-weight:700;color:var(--t3);text-transform:uppercase;">Spent</div><div style="font-size:11px;font-weight:900;color:var(--red);margin-top:2px;">₹32.4k</div></div>
-                </div>
-              </div>
-              <div style="background:#161F30;border-radius:10px;border:1px solid rgba(255,255,255,0.06);padding:9px 10px;display:flex;align-items:center;gap:9px;">
-                <div style="font-size:14px;font-weight:900;color:var(--green);min-width:24px;">82</div>
-                <div style="flex:1;">
-                  <div style="font-size:6.5px;font-weight:700;color:var(--t3);">Financial health · Excellent</div>
-                  <div style="background:#1C2740;border-radius:3px;height:5px;overflow:hidden;margin-top:5px;"><div id="hero-health-bar" data-width="82%"></div></div>
-                </div>
-              </div>
-              <div style="display:flex;gap:7px;">
-                <div style="flex:1;background:var(--green2);border:1px solid rgba(52,211,153,0.25);border-radius:9px;padding:8px;text-align:center;font-size:10px;font-weight:900;color:var(--green);"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5v14"/></svg></span> Income</div>
-                <div style="flex:1;background:var(--red2);border:1px solid rgba(248,113,113,0.25);border-radius:9px;padding:8px;text-align:center;font-size:10px;font-weight:900;color:var(--red);"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></span> Expense</div>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:6px;">
-                <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:28px;border-radius:8px;background:rgba(248,113,113,0.15);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;"><span class="mi" style="--c:var(--red)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg></span></div><div style="flex:1;"><div style="font-size:10px;font-weight:800;color:var(--t1);">Food</div><div style="font-size:7px;color:var(--t3);">Today · 1:30 PM</div></div><div style="font-size:11px;font-weight:900;color:var(--red);">-₹340</div></div>
-                <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:28px;border-radius:8px;background:rgba(52,211,153,0.15);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;"><span class="mi" style="--c:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span></div><div style="flex:1;"><div style="font-size:10px;font-weight:800;color:var(--t1);">Salary</div><div style="font-size:7px;color:var(--t3);">1 Jun</div></div><div style="font-size:11px;font-weight:900;color:var(--green);">+₹75k</div></div>
-                <div style="display:flex;align-items:center;gap:8px;"><div style="width:28px;height:28px;border-radius:8px;background:rgba(167,139,250,0.15);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;"><span class="mi" style="--c:var(--purple)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg></span></div><div style="flex:1;"><div style="font-size:10px;font-weight:800;color:var(--t1);">Shopping</div><div style="font-size:7px;color:var(--t3);">Yesterday</div></div><div style="font-size:11px;font-weight:900;color:var(--red);">-₹1.2k</div></div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <figcaption class="mock-caption">Illustration with example data. Not an app screenshot.</figcaption>
-      </figure>
-    </div>
+<section class="say" aria-labelledby="what">
+  <h2 id="what">What is Thunder Wallet?</h2>
+  <div>
+    <p>Thunder Wallet is a personal budgeting and expense tracking app. You record what you earn and spend, set budgets, keep track of recurring bills and see where your money goes. Everything is saved on your phone, so the app works on a plane, in the Underground or anywhere else without a signal.</p>
+    <p class="aside"><strong>Not a crypto wallet.</strong> Thunder Wallet does not hold, send or receive cryptocurrency, and it has nothing to do with Bitcoin or the Lightning Network. It also does not connect to your bank or move money. It is a private record of your own finances.</p>
   </div>
 </section>
 
-<div class="trust">
-  <ul class="trust-track" aria-label="Highlights">
-    <li class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Data stays on your device</li>
-    <li class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5.1A15 15 0 0 1 22 8.8M5 12.6a10 10 0 0 1 5.2-2.6M16.8 10.9A10 10 0 0 1 19 12.6M8.5 16.4a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></svg>No cloud sync</li>
-    <li class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>No ads, no analytics SDK</li>
-    <li class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Card vault in Android secure storage</li>
-    <li class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg>Works offline</li>
-    <li class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3.1-.4 6.4-1.5 6.4-7A5.4 5.4 0 0 0 20 4.8 5 5 0 0 0 19.9 1S18.7.6 16 2.5a13.4 13.4 0 0 0-7 0C6.3.6 5.1 1 5.1 1A5 5 0 0 0 5 4.8a5.4 5.4 0 0 0-1.5 3.7c0 5.5 3.3 6.6 6.4 7A3.4 3.4 0 0 0 9 18.1V22"/></svg>Source code on GitHub</li>
-    <li class="trust-item trust-dup" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Data stays on your device</li>
-    <li class="trust-item trust-dup" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 8.8a15 15 0 0 1 4.2-2.6M10.7 5.1A15 15 0 0 1 22 8.8M5 12.6a10 10 0 0 1 5.2-2.6M16.8 10.9A10 10 0 0 1 19 12.6M8.5 16.4a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></svg>No cloud sync</li>
-    <li class="trust-item trust-dup" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>No ads, no analytics SDK</li>
-    <li class="trust-item trust-dup" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Card vault in Android secure storage</li>
-    <li class="trust-item trust-dup" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg>Works offline</li>
-    <li class="trust-item trust-dup" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3.1-.4 6.4-1.5 6.4-7A5.4 5.4 0 0 0 20 4.8 5 5 0 0 0 19.9 1S18.7.6 16 2.5a13.4 13.4 0 0 0-7 0C6.3.6 5.1 1 5.1 1A5 5 0 0 0 5 4.8a5.4 5.4 0 0 0-1.5 3.7c0 5.5 3.3 6.6 6.4 7A3.4 3.4 0 0 0 9 18.1V22"/></svg>Source code on GitHub</li>
+<section class="mid" id="capture" aria-labelledby="capture-h">
+  <h2 id="capture-h">Smart Expense Capture: add payments without typing</h2>
+  <p>Scan a payment screenshot, paste a bank SMS, or share one into Thunder Wallet from Google Pay, PhonePe, Paytm or your gallery. The box below runs the same reader as the app, so pick an example or paste your own.</p>
+  <div class="screen art-dusk">
+    <form class="reader" id="reader">
+      <div class="picks" role="group" aria-label="Example messages">
+        <button type="button" data-pick="sms" aria-pressed="true">Bank SMS</button>
+        <button type="button" data-pick="euro" aria-pressed="false">Card in €</button>
+        <button type="button" data-pick="dollar" aria-pressed="false">Only a $</button>
+        <button type="button" data-pick="otp" aria-pressed="false">An OTP</button>
+      </div>
+      <label for="message">Payment message</label>
+      <textarea id="message" rows="4" spellcheck="false" autocomplete="off">Rs.340.00 debited from A/c XX1234 on 12-12-26 to VPA masalacafe@upi. UPI Ref No 612345678901. Avl Bal Rs.18,204.50</textarea>
+      <div class="read" id="read" role="status">
+        <p class="verdict">Expense found</p>
+        <dl>
+          <div><dt>Amount</dt><dd>₹340.00</dd><dd class="tag">Found</dd></div>
+          <div><dt>Paid to</dt><dd>masalacafe@upi</dd><dd class="tag eye">Check</dd></div>
+          <div><dt>Date</dt><dd>12 Dec 2026</dd><dd class="tag">Found</dd></div>
+          <div><dt>Category</dt><dd>Food</dd><dd class="tag">Suggested</dd></div>
+        </dl>
+        <p class="hint">Balance of ₹18,204.50 seen and left out.</p>
+      </div>
+    </form>
+  </div>
+  <p class="under">It runs in your browser and nothing you type is sent. In the app, the details are read offline on your phone, duplicates are flagged, and nothing is saved until you confirm. From v3.4.0 it reads amounts in ₹, $, €, £, C$, A$ and CHF, saved as written and never converted. <a href="./features/smart-expense-capture/">How Smart Expense Capture works</a></p>
+</section>
+
+<section class="two" aria-labelledby="bills-h">
+  <div>
+    <h2 id="bills-h">Know what is due and where money goes</h2>
+    <p>Add bills that repeat monthly, every two, three or six months, yearly or every set number of days. Each bill shows as upcoming, due soon, overdue or paid, and paying one records the expense for you.</p>
+    <p>The Analytics tab shows this month at a glance, money flow, category breakdowns, comparisons and spending patterns.</p>
+    <p><a href="./guides/recurring-bill-management/">Guide: manage recurring bills</a></p>
+  </div>
+  <div id="film-bills" class="film art-dusk" role="img" aria-label="Illustration with example data: a reminder says Netflix is due tomorrow. A tap on Pay marks the bill as paid and adds it to the expenses."></div>
+</section>
+
+<section class="features" id="features" aria-labelledby="features-h">
+  <h2 id="features-h">Everything you need to understand your spending</h2>
+  <p>Every feature below is in v3.4.1, the current release, and runs on your phone.</p>
+  <div class="plain">
+    <div><h3>Income and expenses</h3><p>Add transactions in seconds with categories such as Food, Groceries, Rent and Bills. Search and filter by date or amount.</p></div>
+    <div><h3>Recurring bills</h3><p>Track rent, phone and subscriptions with due dates, paid status and reminders the day before and on the day.</p></div>
+    <div><h3>Budgets and goals</h3><p>Set a monthly budget, budgets per category and a daily limit. Track savings goals and celebrate in the app when you reach one.</p></div>
+    <div><h3>Spending analytics</h3><p>See where your money goes by category, compare periods, spot patterns and try a what-if simulator.</p></div>
+    <div><h3>Financial health score</h3><p>A 0 to 100 score based on your savings rate, budget use, balance and income logging.</p></div>
+    <div><h3>Card vault</h3><p>Keep card details in Android secure storage. Revealing a number needs your fingerprint, face or device PIN.</p></div>
+    <div><h3>CSV and PDF</h3><p>Import a CSV exported from your bank, export your transactions to CSV, or create a PDF report to keep or print.</p></div>
+  </div>
+  <p class="after"><a href="./features/">See all Thunder Wallet features</a></p>
+</section>
+
+<section class="two flip" aria-labelledby="plan-h">
+  <div>
+    <h2 id="plan-h">Plan the month before it happens</h2>
+    <p>Set one monthly budget, add limits for the categories you overspend on, and set a daily spending limit if that suits you. Savings goals show your progress over time.</p>
+    <p>Curious what eating out less would do? Slide a category down and the what-if simulator tells you.</p>
+    <p><a href="./guides/monthly-budget-planning/">Guide: plan a monthly budget</a><br><a href="./tools/">Free budget calculators</a></p>
+  </div>
+  <div id="film-plan" class="film" role="img" aria-label="Illustration with example data: the Food slider moves from 12,000 to 9,000 rupees and the simulator shows 3,000 rupees saved this month."></div>
+</section>
+
+<section class="mid" aria-labelledby="csv-h">
+  <h2 id="csv-h">Bring in your bank statement, take your data anywhere</h2>
+  <p>Thunder Wallet does not connect to your bank. Instead, download a CSV statement from your bank's website or app, move it to your phone and import it. Possible duplicates are flagged before anything is added.</p>
+  <div id="film-csv" class="film art-night" role="img" aria-label="Illustration with example data: a CSV bank statement on a laptop is moved to a phone. Thunder Wallet lists four rows, flags one as a possible duplicate and imports the other three."></div>
+  <p class="under">The importer understands common column names such as Date, Amount, Debit, Credit, Description and Memo, plus several date and number formats. <a href="./guides/csv-expense-tracking/">Guide: track expenses with CSV files</a></p>
+</section>
+
+<section class="tour" id="screens" aria-labelledby="screens-h">
+  <h2 id="screens-h">Five core screens. One consistent design.</h2>
+  <p>Dashboard, Activity, Analytics, Bills and Cards share the same layout, in light or dark.</p>
+  <ul class="minis" tabindex="0" aria-label="App screens">
+    <li><div class="mini" data-screen="home" role="img" aria-label="Illustration of the Home screen: balance, quick actions and recent transactions"></div>Home</li>
+    <li><div class="mini" data-screen="activity" role="img" aria-label="Illustration of the Activity screen: search, filters and a list of transactions"></div>Activity</li>
+    <li><div class="mini" data-screen="analytics" role="img" aria-label="Illustration of the Analytics screen: daily average and spending by category"></div>Analytics</li>
+    <li><div class="mini" data-screen="bills" role="img" aria-label="Illustration of the Bills screen: paid and unpaid totals and a list of bills"></div>Bills</li>
+    <li><div class="mini" data-screen="cards" role="img" aria-label="Illustration of the Cards screen: a masked example card for RAHUL SHARMA"></div>Cards</li>
   </ul>
-</div>
-
-<section class="section" aria-labelledby="what">
-  <div class="section-inner">
-    <span class="label-tag">About</span>
-    <h2 id="what" class="section-h">What is Thunder Wallet?</h2>
-    <div class="seo-about">
-      <p>Thunder Wallet is a personal budgeting and expense tracking app. You record what you earn and spend, set budgets, keep track of recurring bills and see where your money goes. Everything is saved on your phone, so the app works on a plane, in the Underground or anywhere else without a signal.</p>
-    </div>
-    <div class="whats-new">
-      <span class="wn-tag">Note</span>
-      <p><strong>Not a crypto wallet.</strong> Thunder Wallet does not hold, send or receive cryptocurrency, and it has nothing to do with Bitcoin or the Lightning Network. It also does not connect to your bank or move money. It is a private record of your own finances.</p>
-    </div>
-  </div>
+  <p class="cta-note">Illustrations with example data, not app screenshots. Amounts are shown in rupees here. The app can show seven currencies.</p>
 </section>
 
-<section class="section" id="features" aria-labelledby="features-h" style="padding-top:0">
-  <div class="section-inner">
-    <div>
-      <span class="label-tag">Available in v3.4.1</span>
-      <h2 id="features-h" class="section-h">Everything you need to understand your spending</h2>
-      <p class="section-p">Every feature below is in the current release and runs on your phone.</p>
-    </div>
-    <div class="bento">
-      <div class="b-card b-span-8" style="--hue:var(--purple);--x2:var(--purple2)">
-        <div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></div>
-        <h3 class="b-title">Card vault</h3>
-        <p class="b-desc">Keep card details in Android secure storage. Revealing a number needs your fingerprint, face or device PIN.</p>
-        <div class="code-block" aria-hidden="true">
-          <span class="c-comment">// Card details stay hidden until the check succeeds</span><br>
-          <span class="c-key">await</span> authenticateForCards(<span class="c-str">'Verify your identity to view card details'</span>);<br>
-          <span class="c-key">const</span> sec = <span class="c-key">await</span> SecureStore.<span class="c-key">getItemAsync</span>(<span class="c-str">`twc_${id}`</span>);
-        </div>
-      </div>
-      <div class="b-card b-span-4" style="--hue:var(--gold);--x2:var(--gold2)">
-        <div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></div>
-        <h3 class="b-title">Recurring bills</h3>
-        <p class="b-desc">Track rent, phone and subscriptions with due dates, paid status and reminders the day before and on the day.</p>
-        <ul class="b-tags"><li class="b-tag">Day before</li><li class="b-tag">Due day</li><li class="b-tag">Any cycle</li></ul>
-      </div>
-      <div class="b-card b-span-4" style="--hue:var(--green);--x2:var(--green2)">
-        <div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7"/><circle cx="16" cy="14" r="1.5"/></svg></div>
-        <h3 class="b-title">Income and expenses</h3>
-        <p class="b-desc">Add transactions in seconds with categories such as Food, Groceries, Rent and Bills. Search and filter by date or amount.</p>
-      </div>
-      <div class="b-card b-span-4" style="--hue:var(--blue);--x2:var(--blue2)">
-        <div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></div>
-        <h3 class="b-title">Spending analytics</h3>
-        <p class="b-desc">See where your money goes by category, compare periods, spot patterns and try a what-if simulator.</p>
-      </div>
-      <div class="b-card b-span-4" style="--hue:var(--amber);--x2:var(--amber2)">
-        <div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
-        <h3 class="b-title">Budgets and goals</h3>
-        <p class="b-desc">Set a monthly budget, budgets per category and a daily limit. Track savings goals and celebrate in the app when you reach one.</p>
-      </div>
-      <div class="b-card b-span-8" style="--hue:var(--blue);--x2:var(--blue2)">
-        <div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div>
-        <h3 class="b-title">CSV and PDF</h3>
-        <p class="b-desc">Import a CSV exported from your bank, export your transactions to CSV, or create a PDF report to keep or print.</p>
-        <ul class="b-tags"><li class="b-tag">CSV import</li><li class="b-tag">CSV export</li><li class="b-tag">PDF report</li></ul>
-      </div>
-      <div class="b-card b-span-4" style="--hue:var(--teal);--x2:rgba(45,212,191,0.12)">
-        <div class="b-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg></div>
-        <h3 class="b-title">Financial health score</h3>
-        <p class="b-desc">A 0 to 100 score based on your savings rate, budget use, balance and income logging.</p>
-      </div>
-    </div>
-    <div class="cta-row"><a class="btn btn-ghost" href="./features/">See all Thunder Wallet features</a></div>
-  </div>
-</section>
-
-<section class="section" id="capture" aria-labelledby="capture-h" style="padding-top:0">
-  <div class="section-inner">
-    <div class="card" style="--hue:var(--blue)">
-      <span class="label-tag">Updated in v3.4.0</span>
-      <h2 id="capture-h" class="b-h">Smart Expense Capture: add payments without typing</h2>
-      <p>Scan a payment screenshot, paste a bank SMS, or share one into Thunder Wallet from Google Pay, PhonePe, Paytm or your gallery. From v3.4.0 it reads amounts in ₹, $, €, £, C$, A$ and CHF, saved as written and never converted. The details are read offline on your phone, duplicates are flagged, and nothing is saved until you confirm.</p>
-      <div class="cta-row"><a class="btn btn-ghost" href="./features/smart-expense-capture/">How Smart Expense Capture works</a></div>
-    </div>
-  </div>
-</section>
-
-<section class="screens-section" id="screens" aria-labelledby="screens-h">
-  <div class="section-inner">
-    <div>
-      <span class="label-tag gold">App screens</span>
-      <h2 id="screens-h" class="section-h">Five core screens. One consistent design.</h2>
-      <p class="section-p" style="margin-bottom:0">Dashboard, Activity, Analytics, Bills and Cards share the same dark, data-dense layout.</p>
-    </div>
-    <ul class="screens-grid">
-      <li class="screen-wrap">
-        <div class="mini-phone" role="img" aria-label="Illustration of the Home screen: balance, health score and recent transactions">
-          <div class="mp-notch"></div>
-          <div class="mp-screen">
-            <div class="mp-hd"><div><div class="mp-title">Thunder Wallet</div><div class="mp-sub">Your money, under control</div></div><div style="font-size:10px;"><span class="mi" style="--c:var(--t2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span></div></div>
-            <div class="mp-card" style="background:linear-gradient(135deg,#0F1829,#131D30);">
-              <div class="mp-label">Current balance</div>
-              <div class="mp-val">₹42,580</div>
-              <div class="mp-row" style="margin-top:5px;">
-                <div class="mp-card" style="flex:1;padding:4px 6px;"><div class="mp-label">Income</div><div style="font-size:8px;font-weight:900;color:var(--green);">₹75k</div></div>
-                <div class="mp-card" style="flex:1;padding:4px 6px;"><div class="mp-label">Spent</div><div style="font-size:8px;font-weight:900;color:var(--red);">₹32k</div></div>
-              </div>
-            </div>
-            <div class="mp-card">
-              <div style="display:flex;justify-content:space-between;align-items:center;"><div class="mp-label">Health score</div><div style="font-size:10px;font-weight:900;color:var(--green);">82</div></div>
-              <div class="mp-bar-track"><div class="mp-bar-fill" style="width:82%;background:linear-gradient(90deg,var(--green),#2DD4BF);"></div></div>
-            </div>
-            <div class="mp-row">
-              <div style="flex:1;background:var(--green2);border:1px solid rgba(52,211,153,0.2);border-radius:5px;padding:5px;text-align:center;font-size:7px;font-weight:900;color:var(--green);">+ Income</div>
-              <div style="flex:1;background:var(--red2);border:1px solid rgba(248,113,113,0.2);border-radius:5px;padding:5px;text-align:center;font-size:7px;font-weight:900;color:var(--red);">- Expense</div>
-            </div>
-            <div class="mp-tx"><div class="mp-tx-icon" style="background:rgba(248,113,113,0.15);"><span class="mi" style="--c:var(--red)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg></span></div><div><div class="mp-tx-cat">Food</div><div class="mp-tx-date">Today</div></div><div class="mp-tx-amt" style="color:var(--red);">-₹340</div></div>
-            <div class="mp-tx"><div class="mp-tx-icon" style="background:rgba(52,211,153,0.15);"><span class="mi" style="--c:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span></div><div><div class="mp-tx-cat">Salary</div><div class="mp-tx-date">1 Jun</div></div><div class="mp-tx-amt" style="color:var(--green);">+₹75k</div></div>
-          </div>
-        </div>
-        <div class="screen-label">Home</div>
-      </li>
-      <li class="screen-wrap">
-        <div class="mini-phone" role="img" aria-label="Illustration of the Activity screen: search, filters, export buttons and swipe actions">
-          <div class="mp-notch"></div>
-          <div class="mp-screen">
-            <div class="mp-hd"><div><div class="mp-title">All entries</div><div class="mp-sub">ACTIVITY</div></div><div style="font-size:10px;"><span class="mi" style="--c:var(--t2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 17.5v-11"/></svg></span></div></div>
-            <div class="mp-row" style="gap:4px;">
-              <div style="flex:1;background:var(--red2);border:1px solid rgba(248,113,113,0.2);border-radius:5px;padding:5px;text-align:center;font-size:7px;font-weight:900;color:var(--red);">Expense</div>
-              <div style="flex:1;background:var(--green2);border:1px solid rgba(52,211,153,0.2);border-radius:5px;padding:5px;text-align:center;font-size:7px;font-weight:900;color:var(--green);">Income</div>
-            </div>
-            <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:6px;padding:5px 8px;display:flex;align-items:center;gap:4px;"><span style="font-size:8px;"><span class="mi" style="--c:var(--t3)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span></span><span style="font-size:7px;color:var(--t3);">Search category or note…</span></div>
-            <div class="mp-row" style="gap:3px;">
-              <div style="flex:1;background:var(--blue2);border-radius:5px;padding:4px;text-align:center;font-size:6px;font-weight:800;color:var(--blue);">All · Income · Expense</div>
-              <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:5px;padding:4px 5px;font-size:6px;color:var(--t2);">Date &amp; amount⌄</div>
-            </div>
-            <div style="display:flex;justify-content:flex-end;font-size:6px;color:var(--t3);">PDF &nbsp; CSV ↓ &nbsp; CSV ↑</div>
-            <div style="background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.18);border-radius:6px;padding:4px 7px;"><span style="font-size:7px;color:var(--blue);">← Swipe left to edit / delete</span></div>
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <div style="display:flex;align-items:center;gap:5px;background:rgba(255,255,255,0.03);border-radius:5px;padding:5px 6px;border:1px solid rgba(255,255,255,0.05);"><div class="mp-tx-icon" style="background:rgba(248,113,113,0.15);"><span class="mi" style="--c:var(--red)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg></span></div><div style="flex:1;"><div class="mp-tx-cat">Food</div><div class="mp-tx-date">Today · 1:30 PM</div></div><div class="mp-tx-amt" style="color:var(--red);">-₹340</div></div>
-              <div style="display:flex;align-items:center;gap:5px;border-radius:5px;padding:5px 6px;background:linear-gradient(90deg,rgba(255,255,255,0.03) 0%,rgba(59,130,246,0.15) 60%);border:1px solid rgba(59,130,246,0.18);">
-                <div class="mp-tx-icon" style="background:rgba(167,139,250,0.15);"><span class="mi" style="--c:var(--purple)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg></span></div><div style="flex:1;"><div class="mp-tx-cat">Shopping</div><div class="mp-tx-date">Yesterday</div></div>
-                <div style="display:flex;gap:2px;margin-left:auto;"><div style="background:#2563EB;border-radius:3px;padding:2px 4px;font-size:5.5px;font-weight:800;color:#fff;">Edit</div><div style="background:#DC2626;border-radius:3px;padding:2px 4px;font-size:5.5px;font-weight:800;color:#fff;">Del</div></div>
-              </div>
-              <div style="display:flex;align-items:center;gap:5px;background:rgba(255,255,255,0.03);border-radius:5px;padding:5px 6px;border:1px solid rgba(255,255,255,0.05);"><div class="mp-tx-icon" style="background:rgba(52,211,153,0.15);"><span class="mi" style="--c:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span></div><div style="flex:1;"><div class="mp-tx-cat">Salary</div><div class="mp-tx-date">1 Jun</div></div><div class="mp-tx-amt" style="color:var(--green);">+₹75k</div></div>
-            </div>
-          </div>
-        </div>
-        <div class="screen-label">Activity</div>
-      </li>
-      <li class="screen-wrap">
-        <div class="mini-phone" role="img" aria-label="Illustration of the Analytics screen: daily average, category donut chart and category totals">
-          <div class="mp-notch"></div>
-          <div class="mp-screen">
-            <div class="mp-hd"><div><div class="mp-title">Spending map</div><div class="mp-sub">ANALYTICS</div></div><div style="font-size:10px;"><span class="mi" style="--c:var(--blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/></svg></span></div></div>
-            <div class="mp-row" style="gap:4px;">
-              <div style="flex:1;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:6px;padding:6px;text-align:center;"><div class="mp-label">Avg/day</div><div style="font-size:8px;font-weight:900;color:var(--red);">₹1.2k</div></div>
-              <div style="flex:1;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:6px;padding:6px;text-align:center;"><div class="mp-label">Entries</div><div style="font-size:8px;font-weight:900;color:var(--blue);">48</div></div>
-              <div style="flex:1;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:6px;padding:6px;text-align:center;"><div class="mp-label">Top cat</div><div style="font-size:7px;font-weight:900;color:var(--amber);">Food</div></div>
-            </div>
-            <div style="display:flex;justify-content:center;"><div class="mp-donut"></div></div>
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <div style="display:flex;align-items:center;gap:4px;"><div style="width:7px;height:7px;border-radius:50%;background:var(--red);flex-shrink:0;"></div><span style="flex:1;font-size:7px;font-weight:700;color:var(--t2);">Food</span><span style="font-size:6.5px;font-weight:800;color:var(--red);">38%</span><span style="font-size:7px;font-weight:900;color:var(--t1);min-width:24px;text-align:right;">₹12k</span></div>
-              <div style="display:flex;align-items:center;gap:4px;"><div style="width:7px;height:7px;border-radius:50%;background:var(--purple);flex-shrink:0;"></div><span style="flex:1;font-size:7px;font-weight:700;color:var(--t2);">Shopping</span><span style="font-size:6.5px;font-weight:800;color:var(--purple);">24%</span><span style="font-size:7px;font-weight:900;color:var(--t1);min-width:24px;text-align:right;">₹7.8k</span></div>
-              <div style="display:flex;align-items:center;gap:4px;"><div style="width:7px;height:7px;border-radius:50%;background:var(--blue);flex-shrink:0;"></div><span style="flex:1;font-size:7px;font-weight:700;color:var(--t2);">Travel</span><span style="font-size:6.5px;font-weight:800;color:var(--blue);">16%</span><span style="font-size:7px;font-weight:900;color:var(--t1);min-width:24px;text-align:right;">₹5.2k</span></div>
-              <div style="display:flex;align-items:center;gap:4px;"><div style="width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0;"></div><span style="flex:1;font-size:7px;font-weight:700;color:var(--t2);">Bills</span><span style="font-size:6.5px;font-weight:800;color:var(--green);">12%</span><span style="font-size:7px;font-weight:900;color:var(--t1);min-width:24px;text-align:right;">₹3.9k</span></div>
-            </div>
-          </div>
-        </div>
-        <div class="screen-label">Analytics</div>
-      </li>
-      <li class="screen-wrap">
-        <div class="mini-phone" role="img" aria-label="Illustration of the Bills screen: a due-tomorrow reminder, paid and unpaid totals and a list of bills">
-          <div class="mp-notch"></div>
-          <div class="mp-screen">
-            <div class="mp-hd"><div><div class="mp-title">Bills</div><div class="mp-sub">SUBSCRIPTIONS &amp; BILLS</div></div><div style="font-size:10px;"><span class="mi" style="--c:var(--t2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg></span></div></div>
-            <div class="mp-notif"><div class="mp-notif-icon"><span class="mi" style="--c:var(--gold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></span></div><div><div class="mp-notif-title">Bill due tomorrow: Netflix</div><div class="mp-notif-body">₹799 due on the 5th. Tap to mark as paid.</div></div></div>
-            <div class="mp-row" style="gap:5px;margin-top:3px;">
-              <div style="flex:1;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.18);border-radius:7px;padding:7px;text-align:center;"><div class="mp-label">Paid</div><div style="font-size:10px;font-weight:900;color:var(--green);">₹2.4k</div></div>
-              <div style="flex:1;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.18);border-radius:7px;padding:7px;text-align:center;"><div class="mp-label">Unpaid</div><div style="font-size:10px;font-weight:900;color:var(--red);">₹1.2k</div></div>
-            </div>
-            <div class="mp-bill"><div class="mp-bill-icon" style="background:rgba(229,9,20,0.15);"><span class="mi" style="--c:var(--red)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg></span></div><div><div class="mp-bill-name">Netflix</div><div class="mp-bill-due" style="color:var(--gold);">Due tomorrow · 5th</div></div><div class="mp-bill-amt" style="color:var(--red);">₹799</div></div>
-            <div class="mp-bill"><div class="mp-bill-icon" style="background:rgba(249,115,22,0.15);"><span class="mi" style="--c:var(--orange)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.83a2 2 0 0 0-.59-1.42L18 5"/></svg></span></div><div><div class="mp-bill-name">Fuel top-up</div><div class="mp-bill-due">Every 15 days</div></div><div class="mp-bill-amt" style="color:var(--red);">₹2,000</div></div>
-            <div class="mp-bill"><div class="mp-bill-icon" style="background:rgba(52,211,153,0.15);"><span class="mi" style="--c:var(--green)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span></div><div><div class="mp-bill-name">Phone</div><div class="mp-bill-due" style="color:var(--green);">Paid</div></div><div class="mp-bill-amt" style="color:var(--green);">₹349</div></div>
-          </div>
-        </div>
-        <div class="screen-label">Bills</div>
-      </li>
-      <li class="screen-wrap">
-        <div class="mini-phone" role="img" aria-label="Illustration of the Cards screen: a masked example card for RAHUL SHARMA and a biometric unlock button">
-          <div class="mp-notch"></div>
-          <div class="mp-screen">
-            <div class="mp-hd"><div><div class="mp-title">My cards</div><div class="mp-sub">SECURE VAULT</div></div><div style="font-size:10px;"><span class="mi" style="--c:var(--gold)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></span></div></div>
-            <div class="mp-card-frame" style="margin-bottom:6px;">
-              <div class="mp-card-chip"></div>
-              <div style="position:absolute;top:10px;right:9px;font-size:9px;opacity:.7;font-weight:900;font-style:italic;">VISA</div>
-              <div class="mp-card-num">•••• •••• •••• 4832</div>
-              <div style="display:flex;justify-content:space-between;align-items:flex-end;position:absolute;bottom:8px;left:9px;right:9px;"><div class="mp-card-name">RAHUL SHARMA</div><div style="font-size:5.5px;color:rgba(255,255,255,0.6);font-family:var(--font-mono);">12/27</div></div>
-            </div>
-            <div style="background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.18);border-radius:6px;padding:6px 8px;display:flex;align-items:center;gap:5px;">
-              <span style="font-size:10px;"><span class="mi" style="--c:var(--purple)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></span>
-              <div><div style="font-size:6.5px;font-weight:800;color:var(--purple);">Android secure storage</div><div style="font-size:5.5px;color:var(--t3);margin-top:1px;">Number and CVV stay on the phone</div></div>
-            </div>
-            <div style="display:flex;gap:4px;">
-              <div style="flex:1;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:6px;padding:5px;text-align:center;font-size:6.5px;font-weight:800;color:var(--t2);">+ Add card</div>
-              <div style="flex:1;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.14);border-radius:6px;padding:5px;text-align:center;font-size:6.5px;font-weight:800;color:var(--red);"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38 0 6.38-1 8.88M17.29 21.02c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M2 16h.01M21.8 16c.2-2 .131-5.354 0-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2M8.65 22c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2"/></svg></span> Biometric</div>
-            </div>
-            <div style="background:rgba(255,255,255,0.03);border-radius:6px;padding:5px 7px;display:flex;align-items:center;justify-content:center;gap:4px;"><span style="font-size:8px;">↕</span><span style="font-size:6.5px;color:var(--t3);font-weight:600;">Tap card to flip · see CVV</span></div>
-          </div>
-        </div>
-        <div class="screen-label">Cards</div>
-      </li>
+<section class="two" id="security" aria-labelledby="privacy-h">
+  <div>
+    <h2 id="privacy-h">Your finances stay on your phone</h2>
+    <ul class="check">
+      <li>No account or email address: open the app and start.</li>
+      <li>No cloud sync and no Thunder Wallet server. Your transactions are stored on the device.</li>
+      <li>No ads, no analytics SDK and no tracking.</li>
+      <li>The only network request is a check on GitHub for a newer version. It sends no wallet data.</li>
+      <li>Files leave your phone only when you export a CSV, PDF or backup yourself.</li>
     </ul>
-    <p class="screens-hint" aria-hidden="true">← Swipe to see all five screens →</p>
-    <p class="screens-note">Illustrations with example data, not app screenshots. Amounts are shown in rupees here. The app can show seven currencies.</p>
+    <p><a href="./privacy/">Read exactly what is stored and where</a></p>
+  </div>
+  <div id="film-vault" class="film art-dusk" role="img" aria-label="Illustration with an example card for RAHUL SHARMA: the number is hidden, a fingerprint check runs, and the number is shown."></div>
+</section>
+<section class="features near" aria-label="Security features">
+  <div class="plain four">
+    <div><h3>Android secure storage</h3><p>Card numbers and CVVs are saved with expo-secure-store, which uses the Android Keystore. Normal app storage keeps only the cardholder name, expiry, type and last four digits.</p></div>
+    <div><h3>Biometric check for cards</h3><p>Viewing, editing or removing a card asks for your fingerprint, face or device PIN first.</p></div>
+    <div><h3>App PIN and auto-lock</h3><p>Turn on a PIN with optional biometric unlock. The app locks after 30 seconds in the background, and repeated wrong PINs lead to increasing wait times.</p></div>
+    <div><h3>Screenshots blocked</h3><p>Screen capture is blocked across the whole app, and Thunder Wallet is excluded from Android's automatic cloud backup.</p></div>
+  </div>
+  <p class="cta-note">No app can promise absolute security. Keep your phone updated and avoid rooted or compromised devices.</p>
+</section>
+
+<section class="say" aria-labelledby="offline-h">
+  <h2 id="offline-h">Built for offline use</h2>
+  <div>
+    <p>No sign-in screen and no waiting for a server. Amounts can be shown in pounds, euros, Swiss francs, US, Canadian or Australian dollars or Indian rupees. Thunder Wallet shows amounts in the currency you pick. It does not convert between currencies.</p>
+    <p class="aside"><a href="./guides/offline-expense-tracking/">Guide: why track expenses offline</a></p>
   </div>
 </section>
 
-<section class="section" id="security" aria-labelledby="privacy-h">
-  <div class="section-inner">
-    <div>
-      <span class="label-tag purple">Privacy and offline use</span>
-      <h2 id="privacy-h" class="section-h">Your finances stay on your phone</h2>
-      <ul class="check" style="max-width:760px">
-        <li>No account or email address: open the app and start.</li>
-        <li>No cloud sync and no Thunder Wallet server. Your transactions are stored on the device.</li>
-        <li>No ads, no analytics SDK and no tracking.</li>
-        <li>The only network request is a check on GitHub for a newer version. It sends no wallet data.</li>
-        <li>Files leave your phone only when you export a CSV, PDF or backup yourself.</li>
-      </ul>
-      <p style="margin-bottom:40px"><a class="link-purple" href="./privacy/">Read exactly what is stored and where</a></p>
-    </div>
-    <div class="sec-card">
-      <div class="sec-left">
-        <p class="sec-sub">Storage architecture</p>
-        <div class="code-block" style="margin:0 0 28px" aria-hidden="true">
-          <span class="c-comment">// AsyncStorage: transactions, budgets, bills, goals</span><br>
-          cards_meta_v2: [{ id, holderName, expiry, type, last4 }]<br><br>
-          <span class="c-comment">// expo-secure-store: card number and CVV only</span><br>
-          twc_<span class="c-gold">&lt;id&gt;</span>: <span class="c-str">"number|cvv"</span><br>
-          <span class="c-comment">↑ backed by the Android Keystore</span><br><br>
-          <span class="c-comment">// Biometric or device-credential check first</span><br>
-          <span class="c-key">await</span> authenticateForCards()
-        </div>
-        <p class="sec-sub">Where your data goes</p>
-        <figure class="flow">
-          <svg viewBox="0 0 520 320" role="img" aria-labelledby="flow-t flow-d">
-            <title id="flow-t">Where your data goes</title>
-            <desc id="flow-d">Diagram: transactions, budgets and bills are stored on your phone. Card details are kept in Android secure storage. Exports only happen when you choose. The app contacts GitHub only to check the latest version number.</desc>
-            <rect x="20" y="20" width="250" height="280" rx="28" fill="#0D0F1C" stroke="#F5A623" stroke-width="2"/>
-            <text x="145" y="52" fill="#F0F4FF" font-size="16" font-weight="700" text-anchor="middle" font-family="Space Grotesk, Inter, sans-serif">Your phone</text>
-            <rect x="40" y="72" width="210" height="64" rx="12" fill="#161F30" stroke="rgba(255,255,255,0.08)"/>
-            <text x="145" y="98" fill="#F0F4FF" font-size="13" text-anchor="middle" font-family="Inter, sans-serif">Transactions, budgets,</text>
-            <text x="145" y="118" fill="#F0F4FF" font-size="13" text-anchor="middle" font-family="Inter, sans-serif">goals and bills</text>
-            <rect x="40" y="148" width="210" height="64" rx="12" fill="#161F30" stroke="rgba(167,139,250,0.35)"/>
-            <text x="145" y="174" fill="#F0F4FF" font-size="13" text-anchor="middle" font-family="Inter, sans-serif">Card number and CVV</text>
-            <text x="145" y="194" fill="#A78BFA" font-size="12" text-anchor="middle" font-family="Inter, sans-serif">Android secure storage</text>
-            <rect x="40" y="224" width="210" height="56" rx="12" fill="#161F30" stroke="rgba(255,255,255,0.08)"/>
-            <text x="145" y="257" fill="#F0F4FF" font-size="13" text-anchor="middle" font-family="Inter, sans-serif">PIN, biometrics, auto-lock</text>
-            <path d="M270 110 H360" stroke="#34D399" stroke-width="2" marker-end="url(#ah)"/>
-            <rect x="362" y="80" width="140" height="60" rx="12" fill="#111827" stroke="#34D399"/>
-            <text x="432" y="106" fill="#F0F4FF" font-size="13" text-anchor="middle" font-family="Inter, sans-serif">CSV, PDF, backup</text>
-            <text x="432" y="125" fill="#34D399" font-size="12" text-anchor="middle" font-family="Inter, sans-serif">only when you export</text>
-            <path d="M270 220 H360" stroke="#9BD8FF" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#ah2)"/>
-            <rect x="362" y="190" width="140" height="60" rx="12" fill="#111827" stroke="#9BD8FF"/>
-            <text x="432" y="216" fill="#F0F4FF" font-size="13" text-anchor="middle" font-family="Inter, sans-serif">GitHub</text>
-            <text x="432" y="235" fill="#9BD8FF" font-size="12" text-anchor="middle" font-family="Inter, sans-serif">version check only</text>
-            <defs>
-              <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#34D399"/></marker>
-              <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#9BD8FF"/></marker>
-            </defs>
-          </svg>
-          <figcaption>Illustration of how data is handled. Not an app screenshot.</figcaption>
-        </figure>
-      </div>
-      <ul class="sec-right">
-        <li class="sec-feature"><div class="sec-feature-icon" aria-hidden="true"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></svg></span></div><div><h3 class="sec-feature-title">Android secure storage</h3><p class="sec-feature-desc">Card numbers and CVVs are saved with expo-secure-store, which uses the Android Keystore. Normal app storage keeps only the cardholder name, expiry, type and last four digits.</p></div></li>
-        <li class="sec-feature"><div class="sec-feature-icon" aria-hidden="true"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38 0 6.38-1 8.88M17.29 21.02c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M2 16h.01M21.8 16c.2-2 .131-5.354 0-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2M8.65 22c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2"/></svg></span></div><div><h3 class="sec-feature-title">Biometric check for cards</h3><p class="sec-feature-desc">Viewing, editing or removing a card asks for your fingerprint, face or device PIN first.</p></div></li>
-        <li class="sec-feature"><div class="sec-feature-icon" aria-hidden="true"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></div><div><h3 class="sec-feature-title">App PIN and auto-lock</h3><p class="sec-feature-desc">Turn on a PIN with optional biometric unlock. The app locks after 30 seconds in the background, and repeated wrong PINs lead to increasing wait times.</p></div></li>
-        <li class="sec-feature"><div class="sec-feature-icon" aria-hidden="true"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61M2 2l20 20"/></svg></span></div><div><h3 class="sec-feature-title">Screenshots blocked</h3><p class="sec-feature-desc">Screen capture is blocked across the whole app, and Thunder Wallet is excluded from Android's automatic cloud backup.</p></div></li>
-      </ul>
-    </div>
-    <p class="cta-note" style="margin-top:18px">No app can promise absolute security. Keep your phone updated and avoid rooted or compromised devices.</p>
-  </div>
+<section class="facts" aria-label="Thunder Wallet in numbers">
+  <dl>
+    <div><dt>accounts, ads or analytics SDKs</dt><dd>0</dd></div>
+    <div><dt>display currencies, from GBP to INR</dt><dd>7</dd></div>
+    <div><dt>in the background before auto-lock</dt><dd>30 s</dd></div>
+    <div><dt>free, with no in-app purchases</dt><dd>100%</dd></div>
+  </dl>
 </section>
 
-<section class="section" aria-label="Thunder Wallet in numbers" style="padding-top:0">
-  <div class="section-inner">
-    <ul class="stats-grid" id="stats" style="list-style:none;padding:0">
-      <li class="stat-cell"><p class="stat-num">0</p><p class="stat-label">accounts, ads or analytics SDKs</p></li>
-      <li class="stat-cell"><p class="stat-num"><span data-count="7">7</span></p><p class="stat-label">display currencies, from GBP to INR</p></li>
-      <li class="stat-cell"><p class="stat-num"><span data-count="30">30</span><span class="stat-unit">s</span></p><p class="stat-label">in the background before auto-lock</p></li>
-      <li class="stat-cell"><p class="stat-num"><span data-count="100">100</span><span class="stat-unit">%</span></p><p class="stat-label">free, with no in-app purchases</p></li>
-    </ul>
+<section class="ask" id="install" aria-labelledby="install-h">
+  <div>
+    <h2 id="install-h">Install in four steps</h2>
+    <p>No sign-up and no store account. Download the APK, install it and start tracking.</p>
+    <p><a href="./download/">Full install and verification guide</a></p>
   </div>
-</section>
-
-<section class="section" aria-labelledby="csv-h" style="padding-top:0">
-  <div class="section-inner">
-    <div class="bento">
-      <div class="b-card b-span-6" style="--hue:var(--blue)">
-        <span class="label-tag">CSV import and export</span>
-        <h2 id="csv-h" class="b-h">Bring in your bank statement, take your data anywhere</h2>
-        <p class="b-desc">Thunder Wallet does not connect to your bank. Instead, download a CSV statement from your bank's website or app and import it. The importer understands common column names such as Date, Amount, Debit, Credit, Description and Memo, plus several date and number formats. Possible duplicates are flagged before anything is added.</p>
-        <p class="b-more"><a href="./guides/csv-expense-tracking/">Guide: track expenses with CSV files</a></p>
-      </div>
-      <div class="b-card b-span-6" style="--hue:var(--gold)">
-        <span class="label-tag gold">Bills and analytics</span>
-        <h2 class="b-h">Know what is due and where money goes</h2>
-        <p class="b-desc">Add bills that repeat monthly, every two, three or six months, yearly or every set number of days. Each bill shows as upcoming, due soon, overdue or paid, and paying one records the expense for you. The Analytics tab shows this month at a glance, money flow, category breakdowns, comparisons and spending patterns.</p>
-        <p class="b-more"><a href="./guides/recurring-bill-management/">Guide: manage recurring bills</a></p>
-      </div>
-      <div class="b-card b-span-6" style="--hue:var(--green)">
-        <span class="label-tag green">Goals and budgets</span>
-        <h2 class="b-h">Plan the month before it happens</h2>
-        <p class="b-desc">Set one monthly budget, add limits for the categories you overspend on, and set a daily spending limit if that suits you. Savings goals show your progress over time.</p>
-        <p class="b-more"><a href="./guides/monthly-budget-planning/">Guide: plan a monthly budget</a> · <a href="./tools/">Free budget calculators</a></p>
-      </div>
-      <div class="b-card b-span-6" style="--hue:var(--purple)">
-        <span class="label-tag purple">Works anywhere</span>
-        <h2 class="b-h">Built for offline use</h2>
-        <p class="b-desc">No sign-in screen and no waiting for a server. Amounts can be shown in pounds, euros, Swiss francs, US, Canadian or Australian dollars or Indian rupees. Thunder Wallet shows amounts in the currency you pick. It does not convert between currencies.</p>
-        <p class="b-more"><a href="./guides/offline-expense-tracking/">Guide: why track expenses offline</a></p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section" id="install" aria-labelledby="install-h" style="padding-top:0">
-  <div class="section-inner">
-    <div>
-      <span class="label-tag">Install guide</span>
-      <h2 id="install-h" class="section-h">Install in four steps</h2>
-      <p class="section-p">No sign-up and no store account. Download the APK, install it and start tracking.</p>
-    </div>
-    <ol class="steps-grid">
-      <li class="step" data-n="1"><div class="step-dot" aria-hidden="true">01</div><h3 class="step-title">Download the APK</h3><p class="step-desc">Get <code>thunder-wallet-v3.4.1.apk</code> from the official GitHub release.</p></li>
-      <li class="step" data-n="2"><div class="step-dot" aria-hidden="true">02</div><h3 class="step-title">Allow the install</h3><p class="step-desc">When Android asks, allow your browser or file manager to install unknown apps.</p></li>
-      <li class="step" data-n="3"><div class="step-dot" aria-hidden="true">03</div><h3 class="step-title">Open and install</h3><p class="step-desc">Tap the downloaded file, then Install. Google Play Protect may ask you to confirm.</p></li>
-      <li class="step" data-n="4"><div class="step-dot" aria-hidden="true">04</div><h3 class="step-title">Start tracking</h3><p class="step-desc">Choose your currency, turn on the PIN lock in Settings and add your first transaction.</p></li>
+  <div>
+    <ol class="steps">
+      <li><h3>Download the APK</h3><p>Get <code>thunder-wallet-v3.4.1.apk</code> from the official GitHub release.</p></li>
+      <li><h3>Allow the install</h3><p>When Android asks, allow your browser or file manager to install unknown apps.</p></li>
+      <li><h3>Open and install</h3><p>Tap the downloaded file, then Install. Google Play Protect may ask you to confirm.</p></li>
+      <li><h3>Start tracking</h3><p>Choose your currency, turn on the PIN lock in Settings and add your first transaction.</p></li>
     </ol>
-    <p class="cta-note" style="margin:18px 0 40px"><a href="./download/">Full install and verification guide</a></p>
-
-    <div class="os-card os-gold">
-      <div class="os-left">
-        <span class="label-tag gold">Current release</span>
-        <p class="os-title">Thunder Wallet v3.4.1</p>
-        <p class="os-desc">Released 13 December 2026. Download the APK from the official GitHub release, then compare its SHA-256 checksum with the one on the download page.</p>
-        <div class="os-btns">
-          <a class="btn btn-gold" href="https://github.com/iamtejas23/thunder-wallet/releases/download/v3.4.1/thunder-wallet-v3.4.1.apk" data-download="home-release"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg> Download v3.4.1</a>
-          <a class="btn btn-ghost" href="https://github.com/iamtejas23/thunder-wallet/releases/tag/v3.4.1" rel="noopener">v3.4.1 release notes</a>
-        </div>
-      </div>
-      <div class="os-right">
-        <div class="table-wrap kv os-kv"><table>
-          <caption class="sr-only">Release details</caption>
-          <tbody>
-            <tr><th scope="row">Version</th><td>v3.4.1</td></tr>
-            <tr><th scope="row">Released</th><td>13 December 2026</td></tr>
-            <tr><th scope="row">File</th><td>APK, 51.2 MB</td></tr>
-            <tr><th scope="row">Requires</th><td>Android 10 or later</td></tr>
-            <tr><th scope="row">Price</th><td>Free, no ads, no in-app purchases</td></tr>
-          </tbody>
-        </table></div>
-      </div>
+    <div class="table-wrap kv"><table>
+      <caption class="sr-only">Release details</caption>
+      <tbody>
+        <tr><th scope="row">Current release</th><td>Thunder Wallet v3.4.1</td></tr>
+        <tr><th scope="row">Released</th><td>13 December 2026</td></tr>
+        <tr><th scope="row">File</th><td>APK, 51.2 MB</td></tr>
+        <tr><th scope="row">Requires</th><td>Android 10 or later</td></tr>
+        <tr><th scope="row">Price</th><td>Free, no ads, no in-app purchases</td></tr>
+      </tbody>
+    </table></div>
+    <p class="cta-note">Compare the file's SHA-256 checksum with the one on the download page before you install.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="https://github.com/iamtejas23/thunder-wallet/releases/download/v3.4.1/thunder-wallet-v3.4.1.apk" data-download="home-release">Download v3.4.1</a>
+      <a class="btn" href="https://github.com/iamtejas23/thunder-wallet/releases/tag/v3.4.1" rel="noopener">v3.4.1 release notes</a>
     </div>
   </div>
 </section>
 
-<section class="section" aria-labelledby="scope-h" style="padding-top:0">
-  <div class="section-inner scope-grid">
-    <div class="card" style="--hue:var(--green)">
-      <h2 id="scope-h" class="b-h">Available in Thunder Wallet today</h2>
-      <ul class="check">
-        <li>Income and expense tracking with search and filters</li>
-        <li>Monthly, category and daily budgets</li>
-        <li>Savings goals and a savings tracker</li>
-        <li>Recurring bills with reminders</li>
-        <li>Analytics, insights and a what-if simulator</li>
-        <li>CSV import and export, PDF reports</li>
-        <li>Card vault, app PIN, biometric unlock and auto-lock</li>
-        <li>Local JSON backup and restore</li>
-        <li>Dark and light themes, seven display currencies</li>
-      </ul>
-    </div>
-    <div class="card" style="--hue:var(--red)">
-      <h2 class="b-h">What Thunder Wallet does not do</h2>
-      <ul class="check cross">
-        <li>Bank connections or automatic bank sync</li>
-        <li>Currency conversion or exchange rates</li>
-        <li>Cloud backup or sync between devices</li>
-        <li>An iPhone (iOS) version</li>
-        <li>A Google Play Store listing. The app is distributed through GitHub</li>
-      </ul>
-      <p>There is no published roadmap. If a feature matters to you, <a href="https://github.com/iamtejas23/thunder-wallet/issues" rel="noopener">suggest a feature on GitHub</a>.</p>
+<section class="scope">
+  <div>
+    <h2 id="scope-h">Available in Thunder Wallet today</h2>
+    <ul class="check">
+      <li>Income and expense tracking with search and filters</li>
+      <li>Monthly, category and daily budgets</li>
+      <li>Savings goals and a savings tracker</li>
+      <li>Recurring bills with reminders</li>
+      <li>Analytics, insights and a what-if simulator</li>
+      <li>CSV import and export, PDF reports</li>
+      <li>Card vault, app PIN, biometric unlock and auto-lock</li>
+      <li>Local JSON backup and restore</li>
+      <li>Dark and light themes, seven display currencies</li>
+    </ul>
+  </div>
+  <div>
+    <h2>What Thunder Wallet does not do</h2>
+    <ul class="check cross">
+      <li>Bank connections or automatic bank sync</li>
+      <li>Currency conversion or exchange rates</li>
+      <li>Cloud backup or sync between devices</li>
+      <li>An iPhone (iOS) version</li>
+      <li>A Google Play Store listing. The app is distributed through GitHub</li>
+    </ul>
+    <p>There is no published roadmap. If a feature matters to you, <a href="https://github.com/iamtejas23/thunder-wallet/issues" rel="noopener">suggest a feature on GitHub</a>.</p>
+  </div>
+</section>
+
+<section class="ask" id="faq" aria-labelledby="faq-h">
+  <div>
+    <h2 id="faq-h">Frequently asked questions</h2>
+    <p>Straight answers about privacy, installation and what the app can and cannot do.</p>
+  </div>
+  <div class="faq">
+    <details><summary>Is Thunder Wallet really free?</summary><p>Yes. There is no price, no subscription, no ads and no in-app purchases.</p></details>
+    <details><summary>Is this a cryptocurrency wallet?</summary><p>No. Thunder Wallet is an expense tracker and budgeting app. It cannot store or send cryptocurrency.</p></details>
+    <details><summary>Do I need an account or an internet connection?</summary><p>No account is needed and every feature works offline. When a connection is available, the app checks GitHub for a newer version at most once every six hours. That request contains no wallet data.</p></details>
+    <details><summary>Can it connect to my bank?</summary><p>No. There is no bank sync. You can add transactions by hand or import a CSV file you download from your bank.</p></details>
+    <details><summary>Where is my data stored, and what if I lose my phone?</summary><p>Everything is stored on your phone only. Thunder Wallet is excluded from Android's automatic cloud backup, so there is no copy elsewhere unless you make one. Use <strong>Settings → Backup Data</strong> regularly and keep the file somewhere safe. The app reminds you if you have not backed up for a week.</p></details>
+    <details><summary>Which currencies are supported?</summary><p>You can show amounts in GBP, EUR, CHF, USD, CAD, AUD or INR. Thunder Wallet does not convert between currencies, so record each amount in the currency you chose.</p></details>
+    <details><summary>Is it on Google Play or the App Store?</summary><p>Not at the moment. Thunder Wallet is distributed as an APK through its official GitHub Releases page, and there is no iPhone version.</p></details>
+    <details><summary>Is installing an APK safe?</summary><p>Only download Thunder Wallet from the official GitHub repository linked on this site. You can check the file's SHA-256 checksum on the <a href="./download/">download and verification page</a> before installing. If you already have v3.1.1 or later, new versions install over the existing app and keep your data. Versions 3.1.0 and earlier were signed with different certificates and cannot be updated in place: back up first, record your card details separately (they are not in backups), and read the <a href="./download/#older-versions">upgrade steps for older versions</a> before uninstalling, because uninstalling deletes all app data.</p></details>
+    <details><summary>How secure is my card information?</summary><p>Card numbers and CVVs are kept in Android secure storage and are only shown after biometric or device-credential checks. Screenshots are blocked and the app locks itself after 30 seconds in the background. No app can promise absolute security. Keep your phone updated and avoid rooted or compromised devices. <a href="./privacy/">How Thunder Wallet protects your data</a>.</p></details>
+  </div>
+</section>
+
+<section class="say" id="opensource" aria-labelledby="gh-h">
+  <h2 id="gh-h">Built in the open on GitHub</h2>
+  <div>
+    <p>The source code, release notes and issue tracker are on GitHub. You can read how the app stores data, follow new releases and report problems.</p>
+    <p class="aside">Made with React Native 0.88 and Expo SDK 58. Card details use expo-secure-store and the Android Keystore; everything else is in AsyncStorage on the device.</p>
+    <div class="cta-row">
+      <a class="btn" href="https://github.com/iamtejas23/thunder-wallet" rel="noopener">View source on GitHub</a>
+      <a class="btn" href="https://github.com/iamtejas23/thunder-wallet/releases" rel="noopener">All release notes</a>
+      <a class="btn" href="https://github.com/iamtejas23/thunder-wallet/issues" rel="noopener">Report a problem</a>
+      <a class="btn btn-bmc" href="https://buymeacoffee.com/tsmane8787t" target="_blank" rel="noopener noreferrer" aria-label="Buy Me a Coffee: support Thunder Wallet (opens in a new tab)"><span class="btn-bmc-cup" aria-hidden="true">&#9749;</span> Buy Me a Coffee</a>
     </div>
   </div>
 </section>
 
-<section class="section faq" id="faq" aria-labelledby="faq-h" style="padding-top:0">
-  <div class="faq-wrap">
-    <div style="text-align:center">
-      <span class="label-tag gold">FAQ</span>
-      <h2 id="faq-h" class="section-h">Frequently asked questions</h2>
-      <p class="section-p" style="margin:0 auto 40px">Straight answers about privacy, installation and what the app can and cannot do.</p>
+<section class="end" aria-labelledby="end-h">
+  <div class="sky">
+    <h2 id="end-h">Your turn. Log one expense.</h2>
+    <div class="buttons">
+      <a class="btn btn-primary" href="https://github.com/iamtejas23/thunder-wallet/releases/download/v3.4.1/thunder-wallet-v3.4.1.apk" data-download="home-end">Download for Android</a>
+      <a class="btn" href="./download/">Android install guide</a>
     </div>
-    <details><summary>Is Thunder Wallet really free?</summary><div><p>Yes. There is no price, no subscription, no ads and no in-app purchases.</p></div></details>
-    <details><summary>Is this a cryptocurrency wallet?</summary><div><p>No. Thunder Wallet is an expense tracker and budgeting app. It cannot store or send cryptocurrency.</p></div></details>
-    <details><summary>Do I need an account or an internet connection?</summary><div><p>No account is needed and every feature works offline. When a connection is available, the app checks GitHub for a newer version at most once every six hours. That request contains no wallet data.</p></div></details>
-    <details><summary>Can it connect to my bank?</summary><div><p>No. There is no bank sync. You can add transactions by hand or import a CSV file you download from your bank.</p></div></details>
-    <details><summary>Where is my data stored, and what if I lose my phone?</summary><div><p>Everything is stored on your phone only. Thunder Wallet is excluded from Android's automatic cloud backup, so there is no copy elsewhere unless you make one. Use <strong>Settings → Backup Data</strong> regularly and keep the file somewhere safe. The app reminds you if you have not backed up for a week.</p></div></details>
-    <details><summary>Which currencies are supported?</summary><div><p>You can show amounts in GBP, EUR, CHF, USD, CAD, AUD or INR. Thunder Wallet does not convert between currencies, so record each amount in the currency you chose.</p></div></details>
-    <details><summary>Is it on Google Play or the App Store?</summary><div><p>Not at the moment. Thunder Wallet is distributed as an APK through its official GitHub Releases page, and there is no iPhone version.</p></div></details>
-    <details><summary>Is installing an APK safe?</summary><div><p>Only download Thunder Wallet from the official GitHub repository linked on this site. You can check the file's SHA-256 checksum on the <a href="./download/">download and verification page</a> before installing. If you already have v3.1.1 or later, new versions install over the existing app and keep your data. Versions 3.1.0 and earlier were signed with different certificates and cannot be updated in place: back up first, record your card details separately (they are not in backups), and read the <a href="./download/#older-versions">upgrade steps for older versions</a> before uninstalling, because uninstalling deletes all app data.</p></div></details>
-    <details><summary>How secure is my card information?</summary><div><p>Card numbers and CVVs are kept in Android secure storage and are only shown after biometric or device-credential checks. Screenshots are blocked and the app locks itself after 30 seconds in the background. No app can promise absolute security. Keep your phone updated and avoid rooted or compromised devices. <a href="./privacy/">How Thunder Wallet protects your data</a>.</p></div></details>
+    <p>Free. No sign-up.</p>
   </div>
-</section>
-
-<section class="section" id="opensource" aria-labelledby="gh-h" style="padding-top:0">
-  <div class="section-inner">
-    <div class="os-card">
-      <div class="os-left">
-        <span class="label-tag gold">Open development</span>
-        <h2 id="gh-h" class="os-title">Built in the open on GitHub</h2>
-        <p class="os-desc">The source code, release notes and issue tracker are on GitHub. You can read how the app stores data, follow new releases and report problems.</p>
-        <div class="os-btns">
-          <a class="btn btn-gold" href="https://github.com/iamtejas23/thunder-wallet" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3.1-.4 6.4-1.5 6.4-7A5.4 5.4 0 0 0 20 4.8 5 5 0 0 0 19.9 1S18.7.6 16 2.5a13.4 13.4 0 0 0-7 0C6.3.6 5.1 1 5.1 1A5 5 0 0 0 5 4.8a5.4 5.4 0 0 0-1.5 3.7c0 5.5 3.3 6.6 6.4 7A3.4 3.4 0 0 0 9 18.1V22"/></svg> View source on GitHub</a>
-          <a class="btn btn-ghost" href="https://github.com/iamtejas23/thunder-wallet/releases" rel="noopener">All release notes</a>
-          <a class="btn btn-ghost" href="https://github.com/iamtejas23/thunder-wallet/issues" rel="noopener">Report a problem</a>
-          <a class="btn btn-bmc" href="https://buymeacoffee.com/tsmane8787t" target="_blank" rel="noopener noreferrer" aria-label="Buy Me a Coffee: support Thunder Wallet (opens in a new tab)"><span class="btn-bmc-cup" aria-hidden="true">&#9749;</span> Buy Me a Coffee</a>
-        </div>
-      </div>
-      <div class="os-right">
-        <ul class="os-stat-grid" aria-label="Technology">
-          <li class="os-stat"><span class="os-stat-icon" aria-hidden="true"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></span></span><div><p class="os-stat-label">Framework</p><p class="os-stat-val">React Native 0.86 + Expo SDK 57</p></div></li>
-          <li class="os-stat"><span class="os-stat-icon" aria-hidden="true"><span class="mi" style="--c:var(--purple)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></span><div><p class="os-stat-label">Card storage</p><p class="os-stat-val">expo-secure-store (Android Keystore)</p></div></li>
-          <li class="os-stat"><span class="os-stat-icon" aria-hidden="true"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></svg></span></span><div><p class="os-stat-label">App storage</p><p class="os-stat-val">AsyncStorage, on the device</p></div></li>
-          <li class="os-stat"><span class="os-stat-icon" aria-hidden="true"><span class="mi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m7.5 4.27 9 5.15M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg></span></span><div><p class="os-stat-label">Platform</p><p class="os-stat-val">Android APK, Android 10 or later</p></div></li>
-        </ul>
-      </div>
-    </div>
-  </div>
+  <span class="logo" aria-hidden="true"></span>
 </section>
 </main>
 <footer class="site-footer">
-  <div class="footer-inner">
     <div class="footer-top">
       <div class="footer-brand">
-        <a class="footer-brand-row" href="./"><span class="nav-brand-bolt" aria-hidden="true">&#9889;</span><span class="footer-brand-name">Thunder Wallet</span></a>
+        <a class="nav-brand" href="./"><span class="logo" aria-hidden="true"></span>Thunder Wallet</a>
         <p class="footer-tagline">Free, offline-first expense tracker for Android. No account, no cloud sync and no ads.</p>
         <p class="footer-tagline">Thunder Wallet is a personal finance app. It is not a cryptocurrency or Lightning wallet.</p>
         <div class="footer-support">
@@ -746,7 +437,6 @@
       <p class="footer-copy">&copy; 2026 Thunder Wallet &middot; Current version <span class="ver">v3.4.1</span> (13 December 2026)</p>
       <p class="footer-made">The calculators and guides on this site are general information, not financial advice.</p>
     </div>
-  </div>
 </footer>
 </body>
 </html>

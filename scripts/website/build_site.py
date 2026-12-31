@@ -8,6 +8,9 @@ metadata comment:   <!--meta { ...json... } -->
 The builder adds the shared <head>, SEO tags, JSON-LD, header and footer, and
 writes docs/<path>index.html. Only the Python standard library is used.
 
+It also writes docs/assets/js/capture.js, the app's own payment reader (capture/*.js)
+packed for the "try it" demo on the homepage. The pixel art is drawn by build_art.py.
+
 To release a new app version, update RELEASE below, rebuild and commit docs/.
 """
 import hashlib
@@ -135,16 +138,15 @@ def header(root, active):
     cur = ' aria-current="page"' if active == 'download' else ''
     version = RELEASE['version']
     return f'''<a class="skip" href="#main">Skip to content</a>
-<div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
 <header class="site-nav" id="nav">
   <div class="nav-left">
-    <a class="nav-brand" href="{root}"><span class="nav-brand-bolt" aria-hidden="true">&#9889;</span><span class="nav-brand-name">Thunder Wallet</span></a>
+    <a class="nav-brand" href="{root}"><span class="logo" aria-hidden="true"></span>Thunder Wallet</a>
     <nav class="nav-links" aria-label="Main">{"".join(links)}</nav>
   </div>
   <div class="nav-right">
-    <a class="nav-bmc" href="{DONATE_URL}" target="_blank" rel="noopener noreferrer" aria-label="Buy Me a Coffee: support Thunder Wallet (opens in a new tab)">{icon('coffee')}<span class="nav-bmc-word">Buy Me a Coffee</span></a>
-    <a class="nav-gh" href="{REPO}" rel="noopener">{GH_MARK} GitHub</a>
-    <a class="nav-dl" href="{root}download/" aria-label="Download v{version}"{cur}><span class="nav-dl-word">Download </span>v{version} <span aria-hidden="true">&darr;</span></a>
+    <a class="nav-icon" href="{DONATE_URL}" target="_blank" rel="noopener noreferrer" title="Buy Me a Coffee" aria-label="Buy Me a Coffee: support Thunder Wallet (opens in a new tab)">{icon('coffee')}</a>
+    <a class="nav-icon" href="{REPO}" rel="noopener" title="GitHub" aria-label="Thunder Wallet on GitHub">{GH_MARK}</a>
+    <a class="nav-dl" href="{root}download/" aria-label="Download v{version}"{cur}><span class="nav-dl-word">Download&nbsp;</span>v{version} <span aria-hidden="true">&nbsp;&darr;</span></a>
     <button class="nav-burger" id="nav-burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span><span></span></button>
   </div>
 </header>
@@ -152,17 +154,16 @@ def header(root, active):
   {"".join(mobile)}
   <a href="{REPO}" rel="noopener">Source code on GitHub <span class="arrow" aria-hidden="true">&rarr;</span></a>
   <a class="mm-bmc" href="{DONATE_URL}" target="_blank" rel="noopener noreferrer" aria-label="Buy Me a Coffee: support Thunder Wallet (opens in a new tab)"><span>{icon('coffee')}Buy Me a Coffee</span> <span class="arrow" aria-hidden="true">&nearr;</span></a>
-  <a class="mm-cta" href="{root}download/"{cur}>&#9889; Download v{version} for Android</a>
+  <a class="mm-cta" href="{root}download/"{cur}>Download v{version} for Android</a>
 </nav>'''
 
 
 def footer(root):
     guides = ''.join(f'<li><a href="{root}{h}">{t}</a></li>' for h, t in GUIDES)
     return f'''<footer class="site-footer">
-  <div class="footer-inner">
     <div class="footer-top">
       <div class="footer-brand">
-        <a class="footer-brand-row" href="{root}"><span class="nav-brand-bolt" aria-hidden="true">&#9889;</span><span class="footer-brand-name">Thunder Wallet</span></a>
+        <a class="nav-brand" href="{root}"><span class="logo" aria-hidden="true"></span>Thunder Wallet</a>
         <p class="footer-tagline">Free, offline-first expense tracker for Android. No account, no cloud sync and no ads.</p>
         <p class="footer-tagline">Thunder Wallet is a personal finance app. It is not a cryptocurrency or Lightning wallet.</p>
         <div class="footer-support">
@@ -200,7 +201,6 @@ def footer(root):
       <p class="footer-copy">&copy; 2026 Thunder Wallet &middot; Current version <span class="ver">v{RELEASE['version']}</span> ({RELEASE['date_human']})</p>
       <p class="footer-made">The calculators and guides on this site are general information, not financial advice.</p>
     </div>
-  </div>
 </footer>'''
 
 
@@ -311,6 +311,8 @@ def render(src):
     ld = '' if is404 else f'<script type="application/ld+json">\n{jsonld(meta, url)}\n</script>\n'
     extra_js = ''.join(f'<script src="{root}assets/js/{s}?v={asset_version("assets/js/" + s)}" defer></script>\n'
                        for s in meta.get('scripts', []))
+    extra_css = ''.join(f'<link rel="stylesheet" href="{root}assets/css/{s}?v={asset_version("assets/css/" + s)}">\n'
+                        for s in meta.get('styles', []))
     og_img = f'{SITE}/assets/img/og-image.png'
     body_class = ' class="home"' if path == '' else ''
     return f'''<!DOCTYPE html>
@@ -323,15 +325,15 @@ def render(src):
 <meta name="description" content="{desc}">
 <meta name="keywords" content="{keywords}">
 {canonical}<meta name="robots" content="{robots}">
-<meta name="theme-color" content="#07080F">
-<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
 {verify}<link rel="icon" href="{root}assets/img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="{root}assets/img/apple-touch-icon.png">
 <link rel="manifest" href="{root}site.webmanifest">
-<link rel="preload" href="{root}assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{root}assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{root}assets/fonts/dm-sans-600.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="{root}assets/fonts/dm-sans-400.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="{root}assets/css/site.css?v={asset_version('assets/css/site.css')}">
-<meta property="og:type" content="{og_type}">
+{extra_css}<meta property="og:type" content="{og_type}">
 <meta property="og:site_name" content="Thunder Wallet">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{desc}">
@@ -359,7 +361,24 @@ def render(src):
 ''', meta
 
 
+def build_capture_js():
+    """Pack the app's payment reader for the browser, so the homepage demo behaves like the app."""
+    parts = []
+    for name in ('currency', 'parseTransaction', 'duplicates', 'categorySuggest'):
+        src = (ROOT / 'capture' / f'{name}.js').read_text(encoding='utf-8')
+        src = re.sub(r'^import\b.*?;\n', '', src, flags=re.S | re.M)
+        src = re.sub(r'^export (?=(async )?(const|function)\b)', '', src, flags=re.M)
+        src = re.sub(r'^ *//.*\n', '', src, flags=re.M)
+        src = re.sub(r'^/\*\*.*?\*/\n', '', src, flags=re.S | re.M)
+        parts.append(re.sub(r'\n{2,}', '\n', src).strip())
+    (DOCS / 'assets/js/capture.js').write_text(
+        '/* Generated by scripts/website/build_site.py from capture/*.js: the reader used in the app. Do not edit. */\n'
+        '(function () {\n\'use strict\';\n' + '\n'.join(parts)
+        + '\nwindow.ThunderCapture = { parse: parseTransaction, suggest: suggestCategory };\n})();\n', encoding='utf-8')
+
+
 def main():
+    build_capture_js()
     built = []
     for f in sorted(PAGES.glob('*.html')):
         html, meta = render(f.read_text(encoding='utf-8'))
