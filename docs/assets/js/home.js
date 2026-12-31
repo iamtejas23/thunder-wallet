@@ -65,9 +65,9 @@
   const SCREENS = {
     home: home(42580, 32420, row('Food', 'Today, 1:30 pm', 340) + PAST.slice(0, 3).join('')),
     activity: `<div class="title">Activity</div><div class="search">Search category or note</div><div class="seg"><span>All</span><span>Income</span><span>Expense</span></div><div class="sub">December</div>${row('Food', 'Today, 1:30 pm', 340)}${PAST.join('')}${row('Bills', '5 Dec', 349)}`,
-    analytics: `<div class="title">Analytics</div><div class="duo"><div><small>Per day</small><strong>₹1,046</strong></div><div><small>Entries</small><strong>48</strong></div></div><div class="sub">Where your money goes</div>${cat('Rent', 37, 12000, '#0b6e66')}${cat('Food', 28, 9080, '#e88f6b')}${cat('Shopping', 17, 5500, '#8f79c9')}${cat('Travel', 11, 3560, '#5a9bd0')}${cat('Bills', 7, 2280, '#e0a916')}`,
+    analytics: `<div class="title">Analytics</div><div class="duo"><div><small>Per day</small><strong>₹1,046</strong></div><div><small>Entries</small><strong>48</strong></div></div><div class="sub">Where your money goes</div>${cat('Rent', 37, 12000, 'var(--go)')}${cat('Food', 28, 9080, '#e88f6b')}${cat('Shopping', 17, 5500, '#8f79c9')}${cat('Travel', 11, 3560, '#5a9bd0')}${cat('Bills', 7, 2280, '#e0a916')}`,
     bills: bills('m'),
-    cards: `${cards}<div class="sub">Android secure storage</div><p><small>Number and CVV stay on the phone, behind your fingerprint, face or PIN.</small></p><div class="key" style="margin-top:18px;background:#fff">Add card</div>`,
+    cards: `${cards}<div class="sub">Android secure storage</div><p><small>Number and CVV stay on the phone, behind your fingerprint, face or PIN.</small></p><div class="key" style="margin-top:18px;background:var(--card)">Add card</div>`,
   };
   document.querySelectorAll('.mini').forEach((m) => { m.innerHTML = phone(SCREENS[m.dataset.screen]); });
   const byId = (id) => document.getElementById(id);
@@ -153,7 +153,7 @@
   const PRINT = '<svg viewBox="0 0 24 24"><path d="M12 10a2 2 0 0 0-2 2c0 1-.1 2.500-.3 4M14 13.100c0 2.400 0 6.400-1 8.900M17.300 21c.1-.6.4-2.300.5-3M2 12a10 10 0 0 1 18-6M2 16h.01M21.800 16c.2-2 .1-5.400 0-6M5 19.500C5.500 18 6 15 6 12a6 6 0 0 1 .3-2M8.700 22c.2-.7.4-1.300.5-2M9 6.800a6 6 0 0 1 9 5.200v2"/></svg>';
   stage(byId('film-vault'), {
     w: 520, h: 600, smallH: 540,
-    html: phone(`${cards}<div class="key show" style="margin-top:14px;background:#fff">Show number</div><div class="sub">Stored on this phone</div>${bill('v1', 'Online shopping', 'Card', 0).replace(/<small>.*?<\/small>/, '<small>Ends in 1207</small>').replace(/<b class="pay">.*?<\/b>/, '')}`, `<div class="lock"><b>Verify your identity</b><div class="print">${PRINT}</div><small>Touch the sensor to view card details</small></div>`) + TOUCH,
+    html: phone(`${cards}<div class="key show" style="margin-top:14px;background:var(--card)">Show number</div><div class="sub">Stored on this phone</div>${bill('v1', 'Online shopping', 'Card', 0).replace(/<small>.*?<\/small>/, '<small>Ends in 1207</small>').replace(/<b class="pay">.*?<\/b>/, '')}`, `<div class="lock"><b>Verify your identity</b><div class="print">${PRINT}</div><small>Touch the sensor to view card details</small></div>`) + TOUCH,
     async loop(s) {
       const no = s.$('.no'), key = s.$('.show'), lock = s.$('.lock');
       const show = (t, k) => { no.textContent = t; s.on(no, false, 'new'); void no.offsetWidth; s.on(no, true, 'new'); key.textContent = k; };

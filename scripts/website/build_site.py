@@ -91,6 +91,7 @@ ICONS = {
     'code': '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
     'database': '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/>',
     'package': '<path d="m7.5 4.27 9 5.15M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>',
+    'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     'plus': '<path d="M5 12h14M12 5v14"/>',
     'minus': '<path d="M5 12h14"/>',
     'clipboard': '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
@@ -129,6 +130,17 @@ GH_MARK = ('<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focu
            '.68 1.86v2.75c0 .27.18.58.69.48A10.02 10.02 0 0 0 22 12.02C22 6.48 17.52 2 12 2z"/></svg>')
 
 
+# Runs before the first paint, so a dark page never flashes white. site.js handles the switch.
+THEME_JS = ("(function(d,t){try{t=localStorage.getItem('tw-theme')}catch(e){}"
+            "if(t!='dark'&&t!='light')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';"
+            "d.documentElement.setAttribute('data-theme',t);"
+            "if(t=='dark')d.querySelector('meta[name=theme-color]').content='#111211'})(document)")
+
+
+def theme_icon():
+    return ''.join(icon(n).replace('<svg ', f'<svg class="{n}" ', 1) for n in ('moon', 'sun'))
+
+
 def header(root, active):
     links, mobile = [], []
     for href, label, key in NAV:
@@ -146,6 +158,7 @@ def header(root, active):
   <div class="nav-right">
     <a class="nav-icon" href="{DONATE_URL}" target="_blank" rel="noopener noreferrer" title="Buy Me a Coffee" aria-label="Buy Me a Coffee: support Thunder Wallet (opens in a new tab)">{icon('coffee')}</a>
     <a class="nav-icon" href="{REPO}" rel="noopener" title="GitHub" aria-label="Thunder Wallet on GitHub">{GH_MARK}</a>
+    <button class="nav-icon theme" type="button" aria-label="Switch to dark mode">{theme_icon()}</button>
     <a class="nav-dl" href="{root}download/" aria-label="Download v{version}"{cur}><span class="nav-dl-word">Download&nbsp;</span>v{version} <span aria-hidden="true">&nbsp;&darr;</span></a>
     <button class="nav-burger" id="nav-burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span><span></span></button>
   </div>
@@ -154,6 +167,7 @@ def header(root, active):
   {"".join(mobile)}
   <a href="{REPO}" rel="noopener">Source code on GitHub <span class="arrow" aria-hidden="true">&rarr;</span></a>
   <a class="mm-bmc" href="{DONATE_URL}" target="_blank" rel="noopener noreferrer" aria-label="Buy Me a Coffee: support Thunder Wallet (opens in a new tab)"><span>{icon('coffee')}Buy Me a Coffee</span> <span class="arrow" aria-hidden="true">&nearr;</span></a>
+  <button class="theme mm-theme" type="button"><span class="theme-word">Switch to dark mode</span>{theme_icon()}</button>
   <a class="mm-cta" href="{root}download/"{cur}>Download v{version} for Android</a>
 </nav>'''
 
@@ -326,7 +340,8 @@ def render(src):
 <meta name="keywords" content="{keywords}">
 {canonical}<meta name="robots" content="{robots}">
 <meta name="theme-color" content="#ffffff">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
+<script>{THEME_JS}</script>
 {verify}<link rel="icon" href="{root}assets/img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="{root}assets/img/apple-touch-icon.png">
 <link rel="manifest" href="{root}site.webmanifest">
