@@ -45,7 +45,7 @@ jobs:
       - name: Python version
         run: python3 --version
 
-      # docs/ is what GitHub Pages serves, so it must be exactly what the builder produces.
+      # The committed docs/ must be exactly what the builder produces.
       - name: Rebuild website from sources
         run: python3 scripts/website/build_site.py
 

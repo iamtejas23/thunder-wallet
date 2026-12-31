@@ -2,7 +2,7 @@
  "path": "download/",
  "modified": "2026-12-31",
  "title": "Download Thunder Wallet APK for Android: Install Guide",
- "description": "Download the free Thunder Wallet APK v3.5.1 from GitHub. Install guide for Android 10 and later, SHA-256 checksum and safe update instructions.",
+ "description": "Download the free Thunder Wallet APK v{{version}} from GitHub. Install guide for Android 10 and later, SHA-256 checksum and safe update instructions.",
  "nav": "download",
  "software": true,
  "crumbs": [["Download", "download/"]]
@@ -63,16 +63,8 @@
 <section aria-labelledby="new-h">
   <div class="wrap narrow">
     <h2 id="new-h">What is new in v{{version}}</h2>
-    <p>Version {{version}} is a small update:</p>
-    <ul>
-      <li><strong>Edit savings goals:</strong> tap a goal to change its name, target, saved amount or deadline.</li>
-      <li><strong>Cleaner reset:</strong> <strong>Reset all data</strong> also deletes the app's own copies of exported files.</li>
-      <li><strong>Plain icons:</strong> bills and cards no longer use company logos.</li>
-      <li><strong>Easier to read:</strong> the day numbers in the spending calendar have better contrast.</li>
-      <li><strong>Privacy policy:</strong> now linked in <strong>Settings → About</strong>.</li>
-    </ul>
-    <p>If a screen fails to open, the app now shows a message with a <strong>Try again</strong> button.</p>
-    <p>Before it was published, v{{version}} was automatically installed over v3.5.0 to check that the update works and keeps your data.</p>
+    {{whats_new}}
+    <p>Before it was published, v{{version}} was automatically installed over v{{previous}} to check that the update works and keeps your data.</p>
     <h3>Added in v3.4.0</h3>
     <ul>
       <li><strong>Smart Expense Capture in seven currencies.</strong> Payment screenshots and bank or card messages in ₹, $, €, £, C$, A$ and CHF are read, with the symbol or code before or after the number. Amounts are saved as written and are not converted. <a href="{{root}}features/smart-expense-capture/#currencies">How currencies are read</a></li>

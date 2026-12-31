@@ -12,12 +12,14 @@ writes docs/<path>index.html. Only the Python standard library is used.
 It also writes docs/assets/js/capture.js, the app's own payment reader (capture/*.js)
 packed for the "try it" demo on the homepage. The pixel art is drawn by build_art.py.
 
-To release a new app version, update RELEASE below, rebuild and commit docs/.
+Version details come from release.json and "What is new" from release-notes/. The
+"Website publish" workflow refreshes them after each release; nothing needs editing here.
 """
 import hashlib
 import json
 import re
 import sys
+from datetime import datetime
 from html import escape
 from pathlib import Path
 
@@ -27,19 +29,50 @@ DOCS = ROOT / 'docs'
 SITE = 'https://thunder.cloudgrains.com'
 REPO = 'https://github.com/iamtejas23/thunder-wallet'
 
-# Facts about the current production release. Verify against GitHub before changing.
-RELEASE = {
-    'version': '3.5.1',
-    'date': '2026-12-31',
-    'date_human': '31 December 2026',
-    'apk_url': f'{REPO}/releases/download/v3.5.1/thunder-wallet-v3.5.1.apk',
-    'release_url': f'{REPO}/releases/tag/v3.5.1',
-    'sha256': '6b3a9111337064c18583ff3727be9dc6731dd30d8b06d7d12db2d3b0c529a3f4',
-    'cert_sha256': '9b8d9e6622c1d34613562a56f38b2158f62a3ff3d032b3e5ae3b06147ac9a324',
-    'size': '52.0 MB',
-    'min_android': 'Android 10',
-    'package': 'com.tejas8787.thunderwallet',
-}
+
+
+def load_release():
+    """The release the site describes. fetch_release.py refreshes release.json when publishing."""
+    r = json.loads((Path(__file__).resolve().parent / 'release.json').read_text(encoding='utf-8'))
+    rules = {'version': r'\d+\.\d+\.\d+', 'previous': r'\d+\.\d+\.\d+', 'date': r'\d{4}-\d\d-\d\d',
+             'sha256': r'[0-9a-f]{64}', 'size': r'\d+\.\d MB'}
+    for key, rule in rules.items():
+        if not re.fullmatch(rule, r.get(key, '')):
+            raise SystemExit(f'release.json: {key} is not valid: {r.get(key)!r}')
+    day = datetime.strptime(r['date'], '%Y-%m-%d')
+    v = r['version']
+    return {**{k: r[k] for k in rules},
+            'date_human': f'{day.day} {day:%B %Y}',
+            'apk_url': f'{REPO}/releases/download/v{v}/thunder-wallet-v{v}.apk',
+            'release_url': f'{REPO}/releases/tag/v{v}',
+            'cert_sha256': '9b8d9e6622c1d34613562a56f38b2158f62a3ff3d032b3e5ae3b06147ac9a324',
+            'min_android': 'Android 10',
+            'package': 'com.tejas8787.thunderwallet'}
+
+
+def notes_html(version):
+    """release-notes/<version>.md as HTML: '- ' lines, paragraphs and **bold** only."""
+    path = ROOT / 'release-notes' / f'{version}.md'
+    if not path.exists():
+        return '<p>See the release notes on GitHub, linked below.</p>'
+    out, items = [], []
+
+    def flush():
+        if items:
+            out.append('<ul>\n' + '\n'.join(f'      <li>{i}</li>' for i in items) + '\n    </ul>')
+            items.clear()
+    for line in path.read_text(encoding='utf-8').splitlines():
+        text = re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', escape(line.strip(), quote=False))
+        if text.startswith('- '):
+            items.append(text[2:])
+        elif text:
+            flush()
+            out.append(f'<p>{text}</p>')
+    flush()
+    return '\n    '.join(out)
+
+
+RELEASE = load_release()
 LATEST_URL = f'{REPO}/releases/latest'
 DONATE_URL = 'https://buymeacoffee.com/tsmane8787t'
 # Optional support link. Opens the hosted Buy Me a Coffee page in a new tab; no tracking, no scripts.
@@ -291,7 +324,9 @@ def render(src):
     m = re.match(r'\s*<!--meta\s*(\{.*?\})\s*-->\s*', src, re.S)
     if not m:
         raise SystemExit('missing metadata comment')
-    meta = json.loads(m.group(1))
+    meta = json.loads(m.group(1).replace('{{version}}', RELEASE['version']))
+    if '{{whats_new}}' in src:  # this page changes with every release
+        meta['modified'] = max(meta.get('modified', ''), RELEASE['date'])
     body = src[m.end():]
     path = meta['path']
     is404 = meta.get('type') == '404'
@@ -312,6 +347,8 @@ def render(src):
             return POSITIONING
         if key == 'crumbs':
             return crumbs_html(meta, root)
+        if key == 'whats_new':
+            return notes_html(RELEASE['version'])
         if key.startswith('icon:'):
             return icon(key[5:])
         if key in RELEASE:

@@ -580,8 +580,11 @@ jobs:
             fi
             gh release upload "$TAG_NAME" "$APK_PATH"
           else
+            # Text only, read from the built commit. A missing file must not block a release.
+            NOTES=$(gh api -H 'Accept: application/vnd.github.raw+json' \
+              "repos/${GH_REPO}/contents/release-notes/${VERSION_NAME}.md?ref=${BUILT_COMMIT}") || NOTES='Android release APK.'
             gh release create "$TAG_NAME" "$APK_PATH" \
               --verify-tag \
               --title "Thunder Wallet ${TAG_NAME}" \
-              --notes "Lightweight Android release APK built automatically from ${BUILT_COMMIT}."
+              --notes "${NOTES}"$'\n\n'"Built automatically from ${BUILT_COMMIT}."
           fi
