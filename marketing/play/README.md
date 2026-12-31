@@ -2,6 +2,8 @@
 
 Upload the files in [listing/](listing/) in Play Console under **Store presence → Main store listing**.
 
+The app name and descriptions are in [../descriptions.md](../descriptions.md#google-play-listing).
+
 | File | Play Console field |
 |---|---|
 | `icon-512.png` | App icon |
