@@ -98,7 +98,7 @@ Those versions were signed with different certificates, so the current APK canno
 1. In the old version, use **Settings → Backup Data** and save the file outside the app.
 2. Check that the backup file exists and is not empty.
 3. Record your card details separately. Cards and the PIN are **not** included in backups.
-4. Only then uninstall, install the new APK and use **Settings → Restore Data**.
+4. Only then uninstall, install the new APK and use **Settings → Restore from backup**.
 
 Every version from v3.1.1 on shares the current release certificate, so updates from v3.1.1 onwards install in place.
 
