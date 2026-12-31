@@ -1,8 +1,41 @@
-/* Thunder Wallet website: mobile menu and the support message. Homepage scenes are in home.js.
+/* Thunder Wallet website: theme switch, mobile menu and the support message. Homepage scenes are in home.js.
  * No tracking, no third-party requests. The app version is written into the
  * page at build time, so this script never calls the GitHub API. */
 (function () {
   'use strict';
+  /* Theme switch. The script in the page head has already set the starting theme. A choice that
+   * matches the device is not kept, so the site goes back to following the device. */
+  (function themeSwitch() {
+    var root = document.documentElement, dark = window.matchMedia('(prefers-color-scheme: dark)');
+    var buttons = document.querySelectorAll('.theme');
+    function saved() { try { return window.localStorage.getItem('tw-theme'); } catch (e) { return null; } }
+    function apply(theme) {
+      root.setAttribute('data-theme', theme);
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.content = theme === 'dark' ? '#111211' : '#ffffff';
+      buttons.forEach(function (b) {
+        var label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+        var text = b.querySelector('.theme-word');
+        if (text) text.textContent = label; else { b.setAttribute('aria-label', label); b.title = label; }
+      });
+    }
+    function device() { return dark.matches ? 'dark' : 'light'; }
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        try {
+          if (next === device()) window.localStorage.removeItem('tw-theme');
+          else window.localStorage.setItem('tw-theme', next);
+        } catch (e) { /* storage unavailable: the choice lasts for this page */ }
+        apply(next);
+      });
+    });
+    var follow = function () { if (!saved()) apply(device()); };
+    if (dark.addEventListener) dark.addEventListener('change', follow);
+    else if (dark.addListener) dark.addListener(follow);
+    apply(root.getAttribute('data-theme') || 'light');
+  })();
+
   /* Mobile menu */
   var burger = document.getElementById('nav-burger');
   var menu = document.getElementById('mobile-menu');

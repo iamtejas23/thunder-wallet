@@ -3,7 +3,7 @@
 
 Usage (from the repository root):  python3 scripts/website/build_art.py
 
-Three 300x168 landscapes of the same palm hills (day, dusk, stormy night) and the
+Four 300x168 landscapes of the same palm hills (day, dusk, stormy and calm night) and the
 wallet logo. They are tiny indexed PNGs, enlarged in CSS with image-rendering:
 pixelated. Run this only after changing the art; the PNGs are committed.
 """
@@ -167,6 +167,9 @@ def main():
                       '#38295c', '#1b1537', '#cf9a9c', '#a87493', '#e08a8d', [(70, 50, 5), (250, 38, 6)], stars=18),
         'night': scene(['#0a1330', '#101f48', '#1b3163', '#2f4e84'], '#f3efd9', 62, 32, '#24406f', '#172c57', '#0f1f42',
                        '#070f26', '#3d6c86', '#2c5273', '#33477a', [(232, 26, 9), (150, 20, 6), (284, 44, 6)], stars=70, bolt=(236, 29)),
+        # Behind the closing headline in dark mode: moon and clouds stay clear of the words, as in 'day'.
+        'night-calm': scene(['#0a1330', '#101f48', '#1b3163', '#2f4e84'], '#f3efd9', 279, 34, '#24406f', '#172c57', '#0f1f42',
+                            '#070f26', '#3d6c86', '#2c5273', '#33477a', [(26, 25, 6), (262, 70, 5), (62, 74, 4)], stars=45),
         'logo': logo(),
     }
     for name, rows in art.items():
