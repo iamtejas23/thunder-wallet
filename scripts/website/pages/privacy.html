@@ -1,7 +1,7 @@
 <!--meta {
  "path": "privacy/",
- "title": "Thunder Wallet Privacy: What Data Stays on Your Phone",
- "description": "How Thunder Wallet handles your data: it stays on your device, cards use Android secure storage, and the only network request is a GitHub version check.",
+ "title": "Thunder Wallet Privacy Policy: Your Data Stays Local",
+ "description": "How Thunder Wallet handles your data: it stays on your device, cards use Android secure storage, and nothing you enter is ever uploaded.",
  "nav": "privacy",
  "crumbs": [["Privacy", "privacy/"]],
  "modified": "2026-12-31"
@@ -9,9 +9,9 @@
 <div class="wrap page-hero narrow">
   {{crumbs}}
   <span class="eyebrow">Privacy</span>
-  <h1>Privacy and data storage</h1>
-  <p class="lead">Thunder Wallet has no account system, no server and no analytics. This page explains what the app and this website store, and the few cases where anything leaves your phone.</p>
-  <p class="meta">Applies to Thunder Wallet v{{version}} and this website. Last updated {{date_human}}.</p>
+  <h1>Privacy policy</h1>
+  <p class="lead">This is the privacy policy for the Thunder Wallet Android app and this website. Thunder Wallet has no account system, no server and no analytics. This page explains what the app and this website store, and the few cases where anything leaves your phone.</p>
+  <p class="meta">Covers the version from Google Play, the version from GitHub (currently v{{version}}) and this website. Last updated 31 December 2026.</p>
 </div>
 
 <section aria-labelledby="sum-h">
@@ -23,7 +23,8 @@
         <li>No sign-up, no email address and no personal profile.</li>
         <li>No ads, no analytics, no crash-reporting service and no tracking.</li>
         <li>No cloud sync. Android's automatic cloud backup is turned off for the app.</li>
-        <li>The app's only network request is a version check against GitHub.</li>
+        <li>Your data is never sold or shared with anyone.</li>
+        <li>The version from Google Play makes no network requests of its own. The version from GitHub makes one: a check for a newer release.</li>
       </ul>
     </div>
     <figure class="illus">
@@ -58,27 +59,41 @@
         <tr><td>App PIN and lockout state</td><td>Android secure storage and app storage</td><td>Never</td></tr>
         <tr><td>Screenshots and messages used by <a href="{{root}}features/smart-expense-capture/">Smart Expense Capture</a> (v3.3.0 and later)</td><td>Read on your phone with built-in text recognition. A picked screenshot is copied temporarily and the copy is deleted once read. Shared items are not kept</td><td>Never</td></tr>
         <tr><td>Categories learned from your Smart Expense Capture choices</td><td>App storage on your phone</td><td>Never. Not included in backups or exports</td></tr>
-        <tr><td>Update check result (latest version number)</td><td>App storage, refreshed at most every six hours</td><td>No. It is downloaded from GitHub, not uploaded</td></tr>
+        <tr><td>CSV, PDF and backup files you create</td><td>A copy stays in the app's private storage, which other apps cannot open</td><td>Only when you send or save it with the share sheet</td></tr>
+        <tr><td>Update check result (latest version number). GitHub version only</td><td>App storage, refreshed at most every six hours</td><td>No. It is downloaded from GitHub, not uploaded</td></tr>
       </tbody>
     </table></div>
-    <p>Uninstalling the app or using <strong>Settings → Reset all data</strong> deletes this data from your phone. Because nothing is stored elsewhere, deleted data cannot be recovered unless you kept your own backup file.</p>
+    <h3 id="delete">How long data is kept, and how to delete it</h3>
+    <p>Your data stays on your phone until you delete it. We hold no copy, so there is nothing for us to delete and no request to send.</p>
+    <ul>
+      <li><strong>Uninstalling the app</strong> deletes everything it stored on your phone.</li>
+      <li><strong>Settings → Reset all data</strong> deletes your transactions, budgets, savings goals, bills, cards, PIN and learned categories. It does not delete the app's copies of CSV, PDF and backup files, your theme and currency choices, or a safety copy the app keeps if saved data could not be read. Uninstall the app, or clear its storage in Android's settings, to remove those too.</li>
+      <li><strong>Files you saved or sent somewhere else</strong>, such as Downloads, Google Drive or email, stay there until you delete them.</li>
+    </ul>
+    <p>Deleted data cannot be recovered unless you kept your own backup file.</p>
   </div>
 </section>
 
 <section aria-labelledby="net-h">
   <div class="wrap narrow">
     <h2 id="net-h">Network access</h2>
-    <p>Thunder Wallet uses the internet for one purpose: checking whether a newer version has been published. When a connection is available, the app asks GitHub's public API (<code>api.github.com</code>) for the latest release of the Thunder Wallet repository. It does this at most once every six hours, and also when you tap <strong>Check for updates</strong> in Settings.</p>
+    <p>There are two versions of the app. They store your data in the same way and differ only in how they are updated.</p>
+    <h3>Version from Google Play</h3>
+    <p>This version makes no network requests of its own. Google Play installs and updates it. Google handles any information about your use of the Play Store under Google's own privacy policy.</p>
+    <h3>Version from GitHub</h3>
+    <p>This version uses the internet for one purpose: checking whether a newer version has been published. When a connection is available, the app asks GitHub's public API (<code>api.github.com</code>) for the latest release of the Thunder Wallet repository. It does this at most once every six hours, and also when you tap <strong>Check for updates</strong> in Settings.</p>
     <p>That request contains no transactions, balances, cards or personal details. Like any web request, it reveals your IP address and basic device information to GitHub, which handles it under the <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub Privacy Statement</a>. If you are offline, the check fails silently and the app keeps working.</p>
     <p>If you choose to download an update, the APK opens in your browser from GitHub.</p>
+    <h3>Links you tap</h3>
+    <p>Some rows in Settings open a web page in your browser, such as this policy or GitHub. The app adds none of your data to those links. The website you open has its own privacy policy.</p>
 
     <h2 id="permissions">Android permissions</h2>
-    <p>This list comes from the manifest of the released v{{version}} APK. Some permissions are added automatically by the open-source libraries the app is built with, even where Thunder Wallet does not use the feature behind them. The only permission Android asks you to approve is <strong>notifications</strong>, on Android 13 and later. The rest are granted at install without a prompt.</p>
+    <p>This list comes from the manifest of the v{{version}} APK released on GitHub. Some permissions are added automatically by the open-source libraries the app is built with, even where Thunder Wallet does not use the feature behind them. The only permission Android asks you to approve is <strong>notifications</strong>, on Android 13 and later. The rest are granted at install without a prompt.</p>
     <h3>Used by Thunder Wallet</h3>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Permissions used by Thunder Wallet"><table>
       <thead><tr><th scope="col">Permission</th><th scope="col">What it is used for</th></tr></thead>
       <tbody>
-        <tr><td>Internet</td><td>The GitHub version check only.</td></tr>
+        <tr><td>Internet</td><td>The version check in the GitHub version only. The version from Google Play does not use it.</td></tr>
         <tr><td>Post notifications, vibrate</td><td>Bill reminders and the optional Day in Review summary. Notifications are scheduled on the phone.</td></tr>
         <tr><td>Run at start-up (receive boot completed), wake lock</td><td>Added by the notification library so scheduled reminders still fire after the phone restarts.</td></tr>
         <tr><td>Use biometrics, use fingerprint</td><td>Android's own fingerprint or face prompt, used to unlock the app and reveal card numbers. Thunder Wallet never receives your biometric data.</td></tr>
@@ -103,7 +118,13 @@
 
     <h2>Security measures and their limits</h2>
     <p>Thunder Wallet offers an optional PIN with biometric unlock, increasing lockouts after repeated wrong PINs, automatic re-locking after 30 seconds in the background, blocked screenshots and a card vault that needs biometric or device-credential checks. These measures reduce risk, but no app can guarantee absolute security. A rooted, compromised or unpatched phone can undermine any app's protection. Whether Keystore keys are hardware-backed depends on your device.</p>
-    <p>To report a security problem, please open an issue on the <a href="{{repo}}/issues" rel="noopener">Thunder Wallet GitHub issue tracker</a> without including sensitive details, and ask for a private contact.</p>
+
+    <h2 id="contact">Questions and contact</h2>
+    <p>For questions about this policy or your privacy, open an issue on the <a href="{{repo}}/issues" rel="noopener">Thunder Wallet GitHub issue tracker</a>. If you installed the app from Google Play, you can also use the developer email shown on its Play Store page.</p>
+    <p>Issues on GitHub are public, so do not include personal or financial details. To report a security problem, open an issue without the sensitive details and ask for a private contact.</p>
+
+    <h2 id="changes">Changes to this policy</h2>
+    <p>If this policy changes, the new version is posted on this page with a new date at the top.</p>
   </div>
 </section>
 

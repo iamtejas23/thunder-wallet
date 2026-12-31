@@ -192,7 +192,7 @@ def footer(root):
             <li><a href="{root}features/">All app features</a></li>
             <li><a href="{root}features/smart-expense-capture/">Smart Expense Capture</a></li>
             <li><a href="{root}download/">Download and install guide</a></li>
-            <li><a href="{root}privacy/">Privacy and data storage</a></li>
+            <li><a href="{root}privacy/">Privacy policy</a></li>
             <li><a href="{root}tools/">Free budget calculators</a></li>
           </ul>
         </div>
