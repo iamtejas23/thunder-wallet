@@ -39,6 +39,16 @@ import { T } from './Typography';
 import { R, S, elevation } from './Tokens';
 import { Button, Input, Segmented, Sheet } from './Sheet';
 
+const PRIVACY_POLICY_URL = 'https://thunder.cloudgrains.com/privacy/';
+
+async function openPrivacyPolicy() {
+  try {
+    await Linking.openURL(PRIVACY_POLICY_URL);
+  } catch {
+    Alert.alert("Couldn't open your browser", `You can read the privacy policy at ${PRIVACY_POLICY_URL}`);
+  }
+}
+
 // ── Primitives ─────────────────────────────────────────────────────────────────
 
 const THEME_OPTIONS = [
@@ -557,6 +567,15 @@ const SettingsScreen = ({ resetAllData, hideBalanceFeature, onHideBalanceChange,
         </Section>
 
         <Section title="About">
+          <Row
+            icon="shield-checkmark-outline"
+            label="Privacy policy"
+            sublabel="What is stored, and where"
+            accessibilityHint="Opens the privacy policy in your browser"
+            chevron={false}
+            right={<Ionicons name="open-outline" size={16} color={C.text3} />}
+            onPress={openPrivacyPolicy}
+          />
           {!!SUPPORT_SUBLABEL && (
             <Row
               icon="heart-outline"
