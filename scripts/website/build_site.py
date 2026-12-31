@@ -142,7 +142,7 @@ def theme_icon():
     return ''.join(icon(n).replace('<svg ', f'<svg class="{n}" ', 1) for n in ('moon', 'sun'))
 
 
-def header(root, active, donate=True):
+def header(root, active, donate=True, download=True):
     links, mobile = [], []
     for href, label, key in NAV:
         cur = ' aria-current="page"' if key == active else ''
@@ -154,6 +154,10 @@ def header(root, active, donate=True):
 ''' if donate else ''
     donate_row = f'''  <a class="mm-bmc" href="{DONATE_URL}" target="_blank" rel="noopener noreferrer" aria-label="Buy Me a Coffee: support Thunder Wallet (opens in a new tab)"><span>{icon('coffee')}Buy Me a Coffee</span> <span class="arrow" aria-hidden="true">&nearr;</span></a>
 ''' if donate else ''
+    download_btn = f'''    <a class="nav-dl" href="{root}download/" aria-label="Download v{version}"{cur}><span class="nav-dl-word">Download&nbsp;</span>v{version} <span aria-hidden="true">&nbsp;&darr;</span></a>
+''' if download else ''
+    download_row = f'''  <a class="mm-cta" href="{root}download/"{cur}>Download v{version} for Android</a>
+''' if download else ''
     return f'''<a class="skip" href="#main">Skip to content</a>
 <header class="site-nav" id="nav">
   <div class="nav-left">
@@ -163,19 +167,17 @@ def header(root, active, donate=True):
   <div class="nav-right">
 {donate_icon}    <a class="nav-icon" href="{REPO}" rel="noopener" title="GitHub" aria-label="Thunder Wallet on GitHub">{GH_MARK}</a>
     <button class="nav-icon theme" type="button" aria-label="Switch to dark mode">{theme_icon()}</button>
-    <a class="nav-dl" href="{root}download/" aria-label="Download v{version}"{cur}><span class="nav-dl-word">Download&nbsp;</span>v{version} <span aria-hidden="true">&nbsp;&darr;</span></a>
-    <button class="nav-burger" id="nav-burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span><span></span></button>
+{download_btn}    <button class="nav-burger" id="nav-burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span><span></span></button>
   </div>
 </header>
 <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile">
   {"".join(mobile)}
   <a href="{REPO}" rel="noopener">Source code on GitHub <span class="arrow" aria-hidden="true">&rarr;</span></a>
 {donate_row}  <button class="theme mm-theme" type="button"><span class="theme-word">Switch to dark mode</span>{theme_icon()}</button>
-  <a class="mm-cta" href="{root}download/"{cur}>Download v{version} for Android</a>
-</nav>'''
+{download_row}</nav>'''
 
 
-def footer(root, donate=True):
+def footer(root, donate=True, download=True):
     guides = ''.join(f'<li><a href="{root}{h}">{t}</a></li>' for h, t in GUIDES)
     support = f'''        <div class="footer-support">
           <p class="footer-tagline">Thunder Wallet is free. Optional support helps us keep improving it.</p>
@@ -185,6 +187,10 @@ def footer(root, donate=True):
     # site.js shows its support message only on pages that have this link.
     donate_link = f'''            <li><a href="{root}donate/">Donate to Thunder Wallet</a></li>
 ''' if donate else ''
+    download_link = f'''            <li><a href="{root}download/">Download and install guide</a></li>
+''' if download else ''
+    releases_link = f'''            <li><a href="{REPO}/releases" rel="noopener">All release notes</a></li>
+''' if download else ''
     return f'''<footer class="site-footer">
     <div class="footer-top">
       <div class="footer-brand">
@@ -198,8 +204,7 @@ def footer(root, donate=True):
           <ul>
             <li><a href="{root}features/">All app features</a></li>
             <li><a href="{root}features/smart-expense-capture/">Smart Expense Capture</a></li>
-            <li><a href="{root}download/">Download and install guide</a></li>
-            <li><a href="{root}privacy/">Privacy policy</a></li>
+{download_link}            <li><a href="{root}privacy/">Privacy policy</a></li>
             <li><a href="{root}tools/">Free budget calculators</a></li>
           </ul>
         </div>
@@ -211,8 +216,7 @@ def footer(root, donate=True):
           <p class="footer-col-h">Project</p>
           <ul>
             <li><a href="{REPO}" rel="noopener">Source code on GitHub</a></li>
-            <li><a href="{REPO}/releases" rel="noopener">All release notes</a></li>
-            <li><a href="{REPO}/issues" rel="noopener">Report a problem</a></li>
+{releases_link}            <li><a href="{REPO}/issues" rel="noopener">Report a problem</a></li>
 {donate_link}          </ul>
         </div>
       </div>
@@ -372,11 +376,11 @@ def render(src):
 {ld}<script src="{root}assets/js/site.js?v={asset_version('assets/js/site.js')}" defer></script>
 {extra_js}</head>
 <body{body_class}>
-{header(root, meta.get('nav'), meta.get('donate', True))}
+{header(root, meta.get('nav'), meta.get('donate', True), meta.get('download', True))}
 <main id="main">
 {body.strip()}
 </main>
-{footer(root, meta.get('donate', True))}
+{footer(root, meta.get('donate', True), meta.get('download', True))}
 </body>
 </html>
 ''', meta

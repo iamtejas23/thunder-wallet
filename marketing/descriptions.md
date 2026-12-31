@@ -29,7 +29,7 @@ Track your money
 Plan your month
 • Set a monthly budget and limits for each category
 • Get an alert when you go over your daily spending limit
-• Note your savings goals, and record money you set aside or take out
+• Set savings goals, update them as you save, and follow your progress
 
 Remember your bills
 • Keep rent, electricity, internet and other repeating bills in one list

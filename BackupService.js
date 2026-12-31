@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { getCurrencyCode, isSupportedCurrency } from './CurrencyContext';
+import { deleteOldExports } from './ExportFiles';
 
 export const BACKUP_KEYS = [
   'transactions',
@@ -84,6 +85,7 @@ export async function createBackupAndShare() {
   const dir = FileSystem.documentDirectory ?? FileSystem.cacheDirectory;
   if (!dir) throw new Error('No writable directory available on this device.');
 
+  await deleteOldExports();
   const path = `${dir}thunder-wallet-backup-${Date.now()}.json`;
   await FileSystem.writeAsStringAsync(path, payload, { encoding: FileSystem.EncodingType.UTF8 });
   await Sharing.shareAsync(path, {
